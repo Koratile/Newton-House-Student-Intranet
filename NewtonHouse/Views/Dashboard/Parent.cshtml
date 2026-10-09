@@ -1,0 +1,136 @@
+@{
+    ViewData["Title"] = "Parent Dashboard";
+    ViewData["WelcomeUser"] = "Parent User";
+
+    var trend = new List<ChartSeries>
+    {
+        new ChartSeries { Name = "English", Color = "#00a8b9", Values = new double[] { 79, 80, 82, 84 } },
+        new ChartSeries { Name = "Maths",   Color = "#d9722e", Values = new double[] { 72, 75, 78, 80 } },
+        new ChartSeries { Name = "Science", Color = "#5f5fc4", Values = new double[] { 70, 72, 74, 77 } }
+    };
+    var labels = new[] { "T4 '25", "T1", "T2", "T3" };
+    var children = new[]
+    {
+        (Initials: "SJ", Name: "Sarah Johnson", Grade: "Grade 10"),
+        (Initials: "JJ", Name: "John Johnson Jr", Grade: "Grade 8")
+    };
+    var timetable = new[]
+    {
+        ("08:00", "English – Mr. Smith"),
+        ("08:30", "Mathematics – Mrs. Johnson"),
+        ("09:00", "Natural Sciences – Mrs. Adams")
+    };
+}
+
+<div class="dash-head">
+    <h1>Dashboard</h1>
+    <p>An overview of your children's school day and progress.</p>
+</div>
+
+<div class="alert-banner">
+    <div class="content">
+        <span class="t">Emergency Alert</span>
+        <span class="s">Weather warning &ndash; heavy rain expected. Please arrange safe transport for collection.</span>
+    </div>
+</div>
+
+<div class="stat-row">
+    <div class="stat-tile"><div class="n">2</div><div class="l">My children</div></div>
+    <div class="stat-tile"><div class="n">98%</div><div class="l">Attendance</div></div>
+    <div class="stat-tile"><div class="n">3</div><div class="l">Pending forms</div></div>
+    <div class="stat-tile"><div class="n">5</div><div class="l">Messages</div></div>
+</div>
+
+<div class="dash-grid">
+
+    <div class="dash-card">
+        <h2>Attendance</h2>
+        <div class="dash-card-body">
+            <div class="attend-wrap">
+                <ul class="attend-legend">
+                    <li><span class="dot dot-green"></span> Present</li>
+                    <li><span class="dot dot-gold"></span> Absent</li>
+                    <li><span class="dot dot-red"></span> Late</li>
+                </ul>
+                @Html.Raw(Charts.Donut(96, 1, 3, "96%", "Present"))
+            </div>
+        </div>
+    </div>
+
+    <div class="dash-card">
+        <h2>My Children</h2>
+        <div class="dash-card-body">
+            @foreach (var c in children)
+            {
+                <div class="child-row">
+                    <span class="child-avatar">@c.Initials</span>
+                    <span class="child-info"><span class="t">@c.Name</span><span class="s">@c.Grade</span></span>
+                    <span class="status-pill present">Present</span>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="dash-card">
+        <h2>Today's Timetable</h2>
+        <div class="dash-card-body">
+            @foreach (var (time, subject) in timetable)
+            {
+                <div class="tt-row">
+                    <span class="tt-icon">📘</span>
+                    <span class="tt-text"><strong>@time</strong> @subject</span>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="dash-card">
+        <h2>Upcoming Assessments</h2>
+        <div class="dash-card-body">
+            <ul class="list-plain">
+                <li><span><span class="gold-bar"></span><span class="item-label">Maths Test</span></span><span class="date-pill">Nov 25</span></li>
+                <li><span><span class="gold-bar"></span><span class="item-label">SS Project Due</span></span><span class="date-pill">Nov 26</span></li>
+            </ul>
+            <div class="card-actions"><a class="dash-btn" asp-controller="Academic" asp-action="Assessments">View All &rsaquo;</a></div>
+        </div>
+    </div>
+
+    <div class="dash-card">
+        <h2>Latest Notices</h2>
+        <div class="dash-card-body">
+            @foreach (var notice in new[] { "Power Outage Tomorrow", "Cross Country Event Info", "Parent Meeting Reminder" })
+            {
+                <div class="notice-item"><span class="sq-gold"></span> @notice</div>
+            }
+            <div class="card-actions"><a class="dash-btn" asp-controller="Notices" asp-action="Index">Read More &rsaquo;</a></div>
+        </div>
+    </div>
+
+    <div class="dash-card">
+        <h2>Upcoming Events</h2>
+        <div class="dash-card-body">
+            <div class="event-row">
+                <span class="event-badge"><span class="m">Nov</span><span class="d">27</span></span>
+                <span class="event-info"><span class="t">Cultural Evening</span><span class="s">6:00 PM &ndash; School Hall</span></span>
+            </div>
+            <div class="event-row">
+                <span class="event-badge"><span class="m">Dec</span><span class="d">2</span></span>
+                <span class="event-info"><span class="t">Cross Country Meet</span><span class="s">8:00 AM &ndash; Sports Fields</span></span>
+            </div>
+            <div class="card-actions"><a class="dash-btn" href="#">View Calendar &rsaquo;</a></div>
+        </div>
+    </div>
+
+    <div class="dash-card wide">
+        <h2>Academic Trends</h2>
+        <div class="dash-card-body">
+            @Html.Raw(Charts.LineChart(labels, trend, 50, 100))
+            <div class="trend-legend">
+                <span><span class="tl-line" style="background:#00a8b9;"></span> English</span>
+                <span><span class="tl-line" style="background:#d9722e;"></span> Maths</span>
+                <span><span class="tl-line" style="background:#5f5fc4;"></span> Science</span>
+            </div>
+        </div>
+    </div>
+
+</div>

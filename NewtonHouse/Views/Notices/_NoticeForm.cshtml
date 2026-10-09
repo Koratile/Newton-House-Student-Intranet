@@ -1,0 +1,21 @@
+﻿@model NewtonHouse.Core.Dtos.Notice.NoticeDto
+
+<div asp-validation-summary="ModelOnly" class="nh-alert nh-alert-danger"></div>
+
+<div class="form-row">
+    <label asp-for="Title">Title</label>
+    <input asp-for="Title" class="nh-input" />
+    <span asp-validation-for="Title" class="nh-error"></span>
+</div>
+
+<div class="form-row">
+    <label asp-for="NoticeType">Type</label>
+    <select asp-for="NoticeType" class="nh-input"
+            asp-items="Html.GetEnumSelectList<NewtonHouse.Core.Data.NoticeTypes>()"></select>
+</div>
+
+<div class="form-row">
+    <label asp-for="Description">Body</label>
+    <textarea asp-for="Description" rows="6" class="nh-input"></textarea>
+    <span asp-validation-for="Description" class="nh-error"></span>
+</div>

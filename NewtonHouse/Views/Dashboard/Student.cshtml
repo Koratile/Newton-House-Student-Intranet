@@ -1,0 +1,97 @@
+@{
+    ViewData["Title"] = "Student Dashboard";
+    ViewData["WelcomeUser"] = "Student";
+
+    var trend = new List<ChartSeries>
+    {
+        new ChartSeries { Name = "English", Color = "#00a8b9", Values = new double[] { 79, 80, 82, 84 } },
+        new ChartSeries { Name = "Maths",   Color = "#d9722e", Values = new double[] { 72, 75, 78, 80 } },
+        new ChartSeries { Name = "Science", Color = "#5f5fc4", Values = new double[] { 70, 72, 74, 77 } }
+    };
+    var labels = new[] { "T4 '25", "T1", "T2", "T3" };
+    var timetable = new[]
+    {
+        ("08:00", "Mathematics – Room 101"),
+        ("09:00", "Science – Lab 3"),
+        ("10:00", "English – Room 205"),
+        ("11:00", "History – Room 302")
+    };
+}
+
+<div class="dash-head">
+    <h1>Dashboard</h1>
+    <p>Your timetable, assessments and progress at a glance.</p>
+</div>
+
+<div class="stat-row">
+    <div class="stat-tile"><div class="n">98%</div><div class="l">Attendance</div></div>
+    <div class="stat-tile"><div class="n">5</div><div class="l">Days to next test</div></div>
+    <div class="stat-tile"><div class="n">Grade 10</div><div class="l">Current grade</div></div>
+    <div class="stat-tile"><div class="n">Red</div><div class="l">House</div></div>
+</div>
+
+<div class="dash-grid">
+
+    <div class="dash-card">
+        <h2>Today's Timetable</h2>
+        <div class="dash-card-body">
+            @foreach (var (time, subject) in timetable)
+            {
+                <div class="tt-row">
+                    <span class="tt-icon">📘</span>
+                    <span class="tt-text"><strong>@time</strong> @subject</span>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="dash-card">
+        <h2>Upcoming Assessments</h2>
+        <div class="dash-card-body">
+            <ul class="list-plain">
+                <li><span><span class="gold-bar"></span><span class="item-label">English Essay</span></span><span class="date-pill">3 days</span></li>
+                <li><span><span class="gold-bar"></span><span class="item-label">Maths Test</span></span><span class="date-pill">5 days</span></li>
+                <li><span><span class="gold-bar"></span><span class="item-label">Science Project</span></span><span class="date-pill">10 days</span></li>
+            </ul>
+            <div class="card-actions"><a class="dash-btn" asp-controller="Academic" asp-action="Assessments">View All &rsaquo;</a></div>
+        </div>
+    </div>
+
+    <div class="dash-card">
+        <h2>Latest Notices</h2>
+        <div class="dash-card-body">
+            @foreach (var notice in new[] { "Weather Alert – Heavy rain tomorrow", "Netball fixtures this Saturday", "Library books due Friday" })
+            {
+                <div class="notice-item"><span class="sq-gold"></span> @notice</div>
+            }
+            <div class="card-actions"><a class="dash-btn" asp-controller="Notices" asp-action="Index">Read More &rsaquo;</a></div>
+        </div>
+    </div>
+
+    <div class="dash-card">
+        <h2>Sports &amp; Culture</h2>
+        <div class="dash-card-body">
+            <div class="event-row">
+                <span class="event-badge"><span class="m">Sat</span><span class="d">23</span></span>
+                <span class="event-info"><span class="t">Netball vs St. Mary's</span><span class="s">09:00 &ndash; Home courts</span></span>
+            </div>
+            <div class="event-row">
+                <span class="event-badge"><span class="m">Tue</span><span class="d">26</span></span>
+                <span class="event-info"><span class="t">Choir Practice</span><span class="s">14:30 &ndash; Music Room</span></span>
+            </div>
+        </div>
+    </div>
+
+    <div class="dash-card wide">
+        <h2>My Academic Trends</h2>
+        <div class="dash-card-body">
+            @Html.Raw(Charts.LineChart(labels, trend, 50, 100))
+            <div class="trend-legend">
+                <span><span class="tl-line" style="background:#00a8b9;"></span> English</span>
+                <span><span class="tl-line" style="background:#d9722e;"></span> Maths</span>
+                <span><span class="tl-line" style="background:#5f5fc4;"></span> Science</span>
+            </div>
+        </div>
+    </div>
+
+</div>

@@ -1,0 +1,107 @@
+@model NewtonHouse.ViewModels.SettingsViewModel
+@using NewtonHouse.Core.Security
+@{
+    ViewData["Title"] = "Settings";
+    var cp = Model.ChangePassword;
+}
+
+<div class="nh-page-head">
+    <h1>Settings</h1>
+    <p>Your account details and security.</p>
+</div>
+
+<div class="nh-settings-grid">
+
+    <section class="nh-panel" aria-labelledby="profile-title">
+        <div class="nh-panel-head">
+            <h2 id="profile-title">My profile</h2>
+        </div>
+        <div class="nh-panel-body">
+            <div class="nh-profile">
+                <span class="nh-avatar nh-avatar-lg" aria-hidden="true">@User.GetInitials()</span>
+                <div>
+                    <div class="nh-profile-name">@Model.DisplayName</div>
+                    <span class="nh-role-badge">@Model.Role</span>
+                </div>
+            </div>
+            <dl class="nh-details">
+                <dt>Username</dt>
+                <dd>@Model.Username</dd>
+                <dt>Email</dt>
+                <dd>@(string.IsNullOrWhiteSpace(Model.Email) ? "Not provided" : Model.Email)</dd>
+                @if (Model.MemberSince is not null)
+                {
+                    <dt>Member since</dt>
+                    <dd>@Model.MemberSince.Value.ToString("dd MMMM yyyy")</dd>
+                }
+            </dl>
+            <p class="nh-help">To update your name or email, please contact the school office.</p>
+        </div>
+    </section>
+
+    <section class="nh-panel" aria-labelledby="password-title">
+        <div class="nh-panel-head">
+            <h2 id="password-title">Change password</h2>
+        </div>
+        <div class="nh-panel-body">
+            <form asp-controller="Settings" asp-action="ChangePassword" method="post" novalidate data-loading>
+                <div asp-validation-summary="ModelOnly" class="nh-alert nh-alert-danger" role="alert"></div>
+
+                <div class="nh-field">
+                    <label asp-for="ChangePassword.CurrentPassword" class="nh-label"></label>
+                    <div class="nh-input-group">
+                        <input asp-for="ChangePassword.CurrentPassword" class="nh-input" autocomplete="current-password" maxlength="128" />
+                        <button type="button" class="nh-input-addon" data-toggle-password="ChangePassword_CurrentPassword" aria-pressed="false" aria-label="Show password">Show</button>
+                    </div>
+                    <span asp-validation-for="ChangePassword.CurrentPassword" class="nh-field-error"></span>
+                </div>
+
+                <div class="nh-field">
+                    <label asp-for="ChangePassword.NewPassword" class="nh-label"></label>
+                    <div class="nh-input-group">
+                        <input asp-for="ChangePassword.NewPassword" class="nh-input" autocomplete="new-password" maxlength="128" aria-describedby="password-rules" data-password-rules="password-rules" />
+                        <button type="button" class="nh-input-addon" data-toggle-password="ChangePassword_NewPassword" aria-pressed="false" aria-label="Show password">Show</button>
+                    </div>
+                    <span asp-validation-for="ChangePassword.NewPassword" class="nh-field-error"></span>
+                    <ul class="nh-rules" id="password-rules">
+                        <li data-rule="length">At least 8 characters</li>
+                        <li data-rule="upper">An upper case letter</li>
+                        <li data-rule="lower">A lower case letter</li>
+                        <li data-rule="digit">A number</li>
+                        <li data-rule="symbol">A symbol, like ! or @@</li>
+                    </ul>
+                </div>
+
+                <div class="nh-field">
+                    <label asp-for="ChangePassword.ConfirmPassword" class="nh-label"></label>
+                    <input asp-for="ChangePassword.ConfirmPassword" class="nh-input" autocomplete="new-password" maxlength="128" />
+                    <span asp-validation-for="ChangePassword.ConfirmPassword" class="nh-field-error"></span>
+                </div>
+
+                <button type="submit" class="nh-btn nh-btn-primary" data-loading-text="Updating&hellip;">
+                    <span class="nh-btn-spinner" aria-hidden="true"></span>
+                    <span class="nh-btn-label">Update password</span>
+                </button>
+            </form>
+        </div>
+    </section>
+
+    <section class="nh-panel nh-panel-wide" aria-labelledby="security-title">
+        <div class="nh-panel-head">
+            <h2 id="security-title">Staying safe</h2>
+        </div>
+        <div class="nh-panel-body">
+            <ul class="nh-tips">
+                <li>You'll be signed out automatically after 30 minutes without activity. We'll warn you 2 minutes before.</li>
+                <li>Always sign out when using a shared or school computer.</li>
+                <li>Never share your password. Newton House staff will never ask you for it.</li>
+                <li>After 5 incorrect sign-in attempts, your account is locked for 15 minutes.</li>
+            </ul>
+        </div>
+    </section>
+
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

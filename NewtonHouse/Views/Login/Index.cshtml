@@ -1,0 +1,84 @@
+@model NewtonHouse.ViewModels.LoginViewModel
+@{
+    ViewData["Title"] = "Login in";
+    Layout = "_AuthLayout";
+    var sessionExpired = ViewData["SessionExpired"] as bool? == true;
+    var throttled = ViewData["Throttled"] as bool? == true;
+    var statusMessage = TempData["StatusMessage"] as string;
+    var hasErrors = !ViewData.ModelState.IsValid;
+}
+
+<section class="nh-auth-body" aria-labelledby="login-title">
+    <h1 id="login-title" class="nh-auth-title">Welcome back</h1>
+    <p class="nh-auth-subtitle">Login in to the Newton House Intranet.</p>
+
+    @if (!string.IsNullOrEmpty(statusMessage) && !sessionExpired)
+    {
+        <div class="nh-alert nh-alert-success" role="status">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M8 12.5 L11 15.5 L16.5 9" /></svg>
+            <span>@statusMessage</span>
+        </div>
+    }
+
+    @if (sessionExpired && !hasErrors)
+    {
+        <div class="nh-alert nh-alert-info" role="status">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M12 7 V12 L15 14" /></svg>
+            <span><span class="nh-alert-title">Your session has expired</span>For your security you were logged out after 30 minutes of inactivity. Please sign in again.</span>
+        </div>
+    }
+
+    @if (throttled)
+    {
+        <div class="nh-alert nh-alert-warning" role="alert">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3 L22 20 H2 Z" /><line x1="12" y1="10" x2="12" y2="14" /><circle cx="12" cy="17" r="0.6" fill="currentColor" /></svg>
+            <span><span class="nh-alert-title">Too many sign-in attempts</span>Please wait a minute before trying again.</span>
+        </div>
+    }
+
+    <form asp-controller="Login" asp-action="Index" method="post" novalidate data-loading>
+        <div asp-validation-summary="ModelOnly" class="nh-alert nh-alert-danger" role="alert"></div>
+
+        <input type="hidden" asp-for="ReturnUrl" />
+
+        <div class="nh-field">
+            <label asp-for="Username" class="nh-label"></label>
+            <input asp-for="Username" class="nh-input" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="100" autofocus aria-describedby="Username-error" />
+            <span asp-validation-for="Username" id="Username-error" class="nh-field-error"></span>
+        </div>
+
+        <div class="nh-field">
+            <label asp-for="Password" class="nh-label"></label>
+            <div class="nh-input-group">
+                <input asp-for="Password" class="nh-input" autocomplete="current-password" maxlength="128" aria-describedby="Password-error" />
+                <button type="button" class="nh-input-addon" data-toggle-password="Password" aria-pressed="false" aria-label="Show password">Show</button>
+            </div>
+            <span asp-validation-for="Password" id="Password-error" class="nh-field-error"></span>
+        </div>
+
+        <div class="nh-auth-actions">
+            <button type="submit" class="nh-btn nh-btn-primary nh-btn-block" data-loading-text="Signing in&hellip;">
+                <span class="nh-btn-spinner" aria-hidden="true"></span>
+                <span class="nh-btn-label">Sign in</span>
+            </button>
+        </div>
+    </form>
+    <div class="login-hint">
+        <code>
+            <strong>Demo accounts:</strong><br>
+            Admin: <code>admin / Admin@123</code><br>
+            Teacher: <code>jsmith / Teacher@123</code><br>
+            Student: <code>john.johnson / Student@123</code><br>
+            Parent: <code>sjohnson / Parent@123</code>
+        </code>
+    </div>
+</section>
+
+@section Footer {
+    <span>Forgotten your password? Please contact the school office.</span>
+}
+
+@section Scripts {
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <partial name="_ValidationScriptsPartial" />
+}

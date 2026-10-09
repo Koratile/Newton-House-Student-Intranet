@@ -1,0 +1,202 @@
+html,
+body.nh-auth {
+    height: 100%;
+}
+
+body.nh-auth {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: var(--nh-space-5) var(--nh-space-4);
+    box-sizing: border-box;
+    background: var(--nh-bg);
+    color: var(--nh-text);
+    font-family: var(--nh-font-body);
+    font-size: 16px;
+    line-height: 1.5;
+}
+
+body.nh-auth *,
+body.nh-auth *::before,
+body.nh-auth *::after {
+    box-sizing: border-box;
+}
+
+.nh-auth-card {
+    width: 100%;
+    max-width: 420px;
+    background: var(--nh-surface);
+    border: 1px solid var(--nh-border-soft);
+    border-radius: var(--nh-radius-lg);
+    box-shadow: var(--nh-shadow-lg);
+    overflow: hidden;
+}
+
+.nh-auth-head {
+    padding: var(--nh-space-5) var(--nh-space-5) var(--nh-space-4);
+    background: var(--nh-header-bg);
+    border-bottom: 4px solid var(--nh-accent-line);
+    box-shadow: 0 1px 0 var(--nh-teal-300);
+    text-align: center;
+}
+
+.nh-auth-head .nh-logo {
+    margin: 0 auto;
+}
+
+.nh-auth-product {
+    margin-top: var(--nh-space-3);
+    color: var(--nh-header-text);
+    font-family: var(--nh-font-heading);
+    font-size: var(--nh-text-sm);
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+}
+
+.nh-auth-body {
+    padding: var(--nh-space-5) var(--nh-space-5) var(--nh-space-4);
+}
+
+.nh-auth-title {
+    margin: 0 0 var(--nh-space-1);
+    color: var(--nh-ink);
+    font-family: var(--nh-font-heading);
+    font-size: var(--nh-text-xl);
+    font-weight: 700;
+}
+
+.nh-auth-subtitle {
+    margin: 0 0 var(--nh-space-5);
+    color: var(--nh-muted);
+    font-size: var(--nh-text-sm);
+}
+
+.nh-auth-actions {
+    margin-top: var(--nh-space-5);
+}
+
+.nh-auth-actions .nh-btn + .nh-btn,
+.nh-auth-actions .nh-btn + form {
+    margin-top: var(--nh-space-3);
+}
+
+.nh-auth-foot {
+    padding: var(--nh-space-3) var(--nh-space-5);
+    background: var(--nh-surface-alt);
+    border-top: 1px solid var(--nh-border-soft);
+    color: var(--nh-muted);
+    font-size: var(--nh-text-xs);
+    text-align: center;
+}
+
+.nh-auth-foot a {
+    color: var(--nh-brand-text);
+    font-weight: 600;
+}
+
+.nh-auth-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    margin: 0 auto var(--nh-space-4);
+    border-radius: 50%;
+    background: var(--nh-danger-bg);
+    color: var(--nh-danger);
+}
+
+.nh-auth-icon-info {
+    background: var(--nh-teal-150);
+    color: var(--nh-teal-700);
+}
+
+.nh-auth-code {
+    margin: 0 0 var(--nh-space-1);
+    color: var(--nh-teal-700);
+    font-family: var(--nh-font-heading);
+    font-size: var(--nh-text-xs);
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+.nh-auth-icon svg {
+    width: 28px;
+    height: 28px;
+}
+
+.nh-auth-center {
+    text-align: center;
+}
+
+.nh-auth-meta {
+    margin: var(--nh-space-3) 0 0;
+    color: var(--nh-muted);
+    font-size: var(--nh-text-sm);
+    word-break: break-all;
+}
+
+@media (max-width: 420px) {
+    .nh-auth-body {
+        padding: var(--nh-space-4);
+    }
+}
+
+.login-hint {
+    margin-top: var(--nh-space-5);
+    padding: var(--nh-space-3) var(--nh-space-4);
+    border: 1px dashed var(--nh-teal-300);
+    border-radius: var(--nh-radius);
+    background: var(--nh-teal-50);
+    color: var(--nh-text);
+    font-size: var(--nh-text-sm);
+}
+
+.login-hint-title {
+    margin: 0 0 var(--nh-space-2);
+    color: var(--nh-teal-800);
+    font-family: var(--nh-font-heading);
+    font-size: var(--nh-text-xs);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.login-hint-list {
+    display: grid;
+    gap: var(--nh-space-1);
+    margin: 0;
+}
+
+.login-hint-list div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--nh-space-2);
+}
+
+.login-hint-list dt {
+    min-width: 4.5rem;
+    color: var(--nh-ink);
+    font-weight: 600;
+}
+
+.login-hint-list dd {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--nh-space-1);
+    margin: 0;
+}
+
+.login-hint code {
+    padding: 0.1rem 0.4rem;
+    border: 1px solid var(--nh-teal-200);
+    border-radius: var(--nh-radius-sm, 4px);
+    background: var(--nh-surface);
+    color: var(--nh-teal-800);
+    font-size: var(--nh-text-xs);
+}

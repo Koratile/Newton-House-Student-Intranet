@@ -1,0 +1,40 @@
+@model IEnumerable<NewtonHouse.ViewModels.SubjectSummary>
+@{
+    ViewData["Title"] = "Subjects";
+    string MarkClass(double m) => m >= 80 ? "badge-green" : m >= 60 ? "badge-blue" : m >= 50 ? "badge-gold" : "badge-red";
+}
+
+<div class="academic-page">
+
+    <div class="academic-header">
+        <h1>Subjects</h1>
+        <p>All subjects @ViewBag.StudentName is enrolled in for @ViewBag.Grade.</p>
+    </div>
+
+    <partial name="_AcademicHeader" />
+    <partial name="_AcademicNav" />
+
+    @if (!Model.Any())
+    {
+        <partial name="_EmptyState" model="@(new NewtonHouse.ViewModels.EmptyStateViewModel { Icon = "book", Title = "No subjects yet", Message = "Subjects will appear here once enrolment has been finalised." })" />
+    }
+
+    <div class="subject-grid">
+        @foreach (var s in Model)
+        {
+            <div class="subject-card">
+                <h2>@s.SubjectName</h2>
+                <div class="teacher">@s.TeacherName</div>
+                <p class="desc">@s.Description</p>
+
+                <div>
+                    <div class="mark-bar">
+                        <span style="width:@(s.CurrentMark)%;"></span>
+                    </div>
+                    <span class="mark-value">@s.CurrentMark.ToString("0.#")%</span>
+                    <span class="badge-ac @MarkClass(s.CurrentMark)" style="float:right;">Current mark</span>
+                </div>
+            </div>
+        }
+    </div>
+</div>

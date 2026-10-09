@@ -1,0 +1,49 @@
+@using NewtonHouse.Core.Security
+@{
+    ViewData["Title"] = "Access denied";
+    Layout = "_AuthLayout";
+    var returnUrl = ViewData["ReturnUrl"] as string;
+    var role = User.GetRole();
+}
+
+<section class="nh-auth-body nh-auth-center" aria-labelledby="denied-title">
+    <div class="nh-auth-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11 V7 A4 4 0 0 1 16 7 V11" /></svg>
+    </div>
+
+    <h1 id="denied-title" class="nh-auth-title">You don't have access to this page</h1>
+
+    <p class="nh-auth-subtitle">
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <span>You're signed in as <strong>@User.GetDisplayName()</strong>@(role is null ? "" : $" ({role})"), and this area is restricted to other users.</span>
+        }
+        else
+        {
+            <span>Please sign in with an account that has permission to view this page.</span>
+        }
+    </p>
+
+    <div class="nh-auth-actions">
+        <a class="nh-btn nh-btn-primary nh-btn-block" asp-controller="Dashboard" asp-action="Index">Go to my dashboard</a>
+
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <form asp-controller="Login" asp-action="Logout" method="post" data-loading>
+                <button type="submit" class="nh-btn nh-btn-outline nh-btn-block" data-loading-text="Signing out&hellip;">
+                    <span class="nh-btn-spinner" aria-hidden="true"></span>
+                    <span class="nh-btn-label">Sign in as someone else</span>
+                </button>
+            </form>
+        }
+    </div>
+
+    @if (!string.IsNullOrEmpty(returnUrl))
+    {
+        <p class="nh-auth-meta">Requested page: <code>@returnUrl</code></p>
+    }
+</section>
+
+@section Footer {
+    <span>If you think you should have access, please contact the school office.</span>
+}

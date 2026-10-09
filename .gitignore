@@ -1,0 +1,122 @@
+# ============================================================
+# .NET / Visual Studio
+# ============================================================
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.userprefs
+
+# Build results
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Aa][Rr][Mm]/
+[Aa][Rr][Mm]64/
+bld/
+[Bb]uild/
+[Bb]uild[Ll]og/
+[Bb]uildResults/
+[Ll]og/
+[Ll]ogs/
+
+# ============================================================
+# ASP.NET Core / IIS
+# ============================================================
+*.pidb
+*.svclog
+*.psess
+*.vsp
+*.vspx
+*.sap
+project.lock.json
+project.fragment.lock.json
+artifacts/
+
+# Publish output
+publish/
+*.publishsettings
+publishprofiles/
+
+# ============================================================
+# Visual Studio Code
+# ============================================================
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+*.code-workspace
+
+# ============================================================
+# Rider / JetBrains
+# ============================================================
+.idea/
+*.sln.iml
+
+# ============================================================
+# User-specific / secrets
+# ============================================================
+appsettings.Development.json
+appsettings.*.Local.json
+*.local.json
+secrets.json
+*.pfx
+*.p12
+*.snk
+
+# Entity Framework tooling
+efpt.config.json.user
+dotnet-tools.json.user
+
+# ============================================================
+# Data Protection keys (local dev)
+# ============================================================
+.newtonhouse-keys/
+
+# ============================================================
+# NuGet
+# ============================================================
+*.nupkg
+*.snupkg
+packages/
+!packages/build/
+.nuget/
+*.nuget.props
+*.nuget.targets
+
+# ============================================================
+# Logs / OS
+# ============================================================
+*.log
+*.log.*
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# ============================================================
+# Test results
+# ============================================================
+[Tt]est[Rr]esult*/
+TestResults/
+coverage*.json
+coverage*.xml
+coverage*.info
+
+# ============================================================
+# Local databases / scripts
+# ============================================================
+*.mdf
+*.ldf
+*.ndf

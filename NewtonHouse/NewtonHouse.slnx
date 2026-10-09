@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="../NewtonHouse.Api/NewtonHouse.Api.csproj" />
+  <Project Path="../NewtonHouse.Core/NewtonHouse.Core.csproj" />
+  <Project Path="../NewtonHouse.Tests/NewtonHouse.Tests.csproj" />
+  <Project Path="NewtonHouse.csproj" />
+</Solution>

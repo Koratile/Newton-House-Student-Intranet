@@ -1,0 +1,172 @@
+﻿#nullable disable
+using AutoMapper;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using NewtonHouse.Core.Data;
+using NewtonHouse.Core.Dtos.Assessment;
+using NewtonHouse.Core.Dtos.Common;
+using NewtonHouse.Core.Models;
+
+namespace NewtonHouse.Api.Controllers;
+
+[ApiController]
+[Route("api/[controller]")]
+[Authorize]
+public class AssessmentsController : ControllerBase
+{
+    private readonly DBContext _context;
+    private readonly IMapper _mapper;
+
+    public AssessmentsController(DBContext context, IMapper mapper)
+    {
+        _context = context;
+        _mapper = mapper;
+    }
+
+    [HttpGet]
+    public async Task<ActionResult<ApiResponse<IEnumerable<AssessmentDto>>>> GetAll()
+    {
+        var list = await _context.Assessments
+            .AsNoTracking()
+            .Include(a => a.Subject)
+            .Include(a => a.Grade)
+            .Include(a => a.CreatedByStaff).ThenInclude(cs => cs.User)
+            .Include(a => a.AssessmentResults).ThenInclude(r => r.Student).ThenInclude(s => s.User)
+            .ToListAsync();
+
+        return Ok(ApiResponse<IEnumerable<AssessmentDto>>.Ok(_mapper.Map<List<AssessmentDto>>(list)));
+    }
+
+    [HttpGet("{id:int}")]
+    public async Task<ActionResult<ApiResponse<AssessmentDto>>> GetById(int id)
+    {
+        var assessment = await _context.Assessments
+            .AsNoTracking()
+            .Include(a => a.Subject)
+            .Include(a => a.Grade)
+            .Include(a => a.CreatedByStaff).ThenInclude(cs => cs.User)
+            .Include(a => a.AssessmentResults).ThenInclude(r => r.Student).ThenInclude(s => s.User)
+            .FirstOrDefaultAsync(a => a.AssessmentID == id);
+
+        if (assessment == null)
+            return NotFound(ApiResponse<AssessmentDto>.NotFound($"Assessment {id} not found."));
+
+        return Ok(ApiResponse<AssessmentDto>.Ok(_mapper.Map<AssessmentDto>(assessment)));
+    }
+
+    [HttpPost]
+    [Authorize(Roles = "Teacher,Admin")]
+    public async Task<ActionResult<ApiResponse<AssessmentDto>>> Create([FromBody] CreateAssessmentDto dto)
+    {
+        if (!ModelState.IsValid) return BadRequest(ModelState);
+
+        if (!await _context.Subjects.AnyAsync(s => s.SubjectID == dto.SubjectID))
+            return BadRequest(ApiResponse<AssessmentDto>.Fail($"Subject {dto.SubjectID} does not exist."));
+
+        if (!await _context.Grades.AnyAsync(g => g.GradeID == dto.GradeID))
+            return BadRequest(ApiResponse<AssessmentDto>.Fail($"Grade {dto.GradeID} does not exist."));
+
+        var assessment = _mapper.Map<Assessment>(dto);
+        assessment.CreatedAt = DateTime.UtcNow;
+
+        _context.Assessments.Add(assessment);
+        await _context.SaveChangesAsync();
+
+        var created = await _context.Assessments
+            .Include(a => a.Subject)
+            .Include(a => a.Grade)
+            .Include(a => a.CreatedByStaff).ThenInclude(cs => cs.User)
+            .Include(a => a.AssessmentResults).ThenInclude(r => r.Student).ThenInclude(s => s.User)
+            .FirstAsync(a => a.AssessmentID == assessment.AssessmentID);
+
+        return CreatedAtAction(nameof(GetById),
+            new { id = created.AssessmentID },
+            ApiResponse<AssessmentDto>.Ok(_mapper.Map<AssessmentDto>(created), "Assessment created."));
+    }
+
+    [HttpPut("{id:int}")]
+    [Authorize(Roles = "Teacher,Admin")]
+    public async Task<ActionResult<ApiResponse<AssessmentDto>>> Update(int id, [FromBody] UpdateAssessmentDto dto)
+    {
+        if (!ModelState.IsValid) return BadRequest(ModelState);
+        if (id != dto.AssessmentID) return BadRequest(ApiResponse<AssessmentDto>.Fail("ID mismatch."));
+
+        var assessment = await _context.Assessments.FindAsync(id);
+        if (assessment == null)
+            return NotFound(ApiResponse<AssessmentDto>.NotFound($"Assessment {id} not found."));
+
+        if (!await _context.Subjects.AnyAsync(s => s.SubjectID == dto.SubjectID))
+            return BadRequest(ApiResponse<AssessmentDto>.Fail($"Subject {dto.SubjectID} does not exist."));
+
+        if (!await _context.Grades.AnyAsync(g => g.GradeID == dto.GradeID))
+            return BadRequest(ApiResponse<AssessmentDto>.Fail($"Grade {dto.GradeID} does not exist."));
+
+        assessment.AssessmentName = dto.AssessmentName;
+        assessment.AssessmentDate = dto.AssessmentDate;
+        assessment.DueDate = dto.DueDate;
+        assessment.TotalMarks = dto.TotalMarks;
+        assessment.AssessmentType = dto.AssessmentType;
+        assessment.AssessmentStatus = dto.AssessmentStatus ?? assessment.AssessmentStatus;
+        assessment.SubjectID = dto.SubjectID;
+        assessment.GradeID = dto.GradeID;
+
+        await _context.SaveChangesAsync();
+
+        var updated = await _context.Assessments
+            .Include(a => a.Subject)
+            .Include(a => a.Grade)
+            .Include(a => a.CreatedByStaff).ThenInclude(cs => cs.User)
+            .Include(a => a.AssessmentResults).ThenInclude(r => r.Student).ThenInclude(s => s.User)
+            .FirstAsync(a => a.AssessmentID == id);
+
+        return Ok(ApiResponse<AssessmentDto>.Ok(_mapper.Map<AssessmentDto>(updated), "Assessment updated."));
+    }
+
+    [HttpDelete("{id:int}")]
+    [Authorize(Roles = "Admin")]
+    public async Task<ActionResult<ApiResponse<object>>> Delete(int id)
+    {
+        var assessment = await _context.Assessments.FindAsync(id);
+        if (assessment == null)
+            return NotFound(ApiResponse<object>.NotFound($"Assessment {id} not found."));
+
+        _context.Assessments.Remove(assessment);
+        await _context.SaveChangesAsync();
+        return Ok(ApiResponse<object>.Ok(null, "Assessment deleted."));
+    }
+
+    // ---- per-student results ----
+
+    [HttpPost("{assessmentId:int}/results")]
+    [Authorize(Roles = "Teacher,Admin")]
+    public async Task<ActionResult<ApiResponse<AssessmentResultDto>>> AddResult(
+        int assessmentId, [FromQuery] int studentId, [FromBody] decimal? mark)
+    {
+        if (!await _context.Assessments.AnyAsync(a => a.AssessmentID == assessmentId))
+            return NotFound(ApiResponse<AssessmentResultDto>.NotFound($"Assessment {assessmentId} not found."));
+
+        if (!await _context.Students.AnyAsync(s => s.StudentID == studentId))
+            return BadRequest(ApiResponse<AssessmentResultDto>.Fail($"Student {studentId} does not exist."));
+
+        if (await _context.AssessmentResults.AnyAsync(r => r.AssessmentID == assessmentId && r.StudentID == studentId))
+            return BadRequest(ApiResponse<AssessmentResultDto>.Fail("Result already exists for this student."));
+
+        var result = new AssessmentResult
+        {
+            AssessmentID = assessmentId,
+            StudentID = studentId,
+            Mark = mark,
+            RecordedAt = DateTime.UtcNow
+        };
+        _context.AssessmentResults.Add(result);
+        await _context.SaveChangesAsync();
+
+        var created = await _context.AssessmentResults
+            .Include(r => r.Student).ThenInclude(s => s.User)
+            .Include(r => r.Assessment)
+            .FirstAsync(r => r.ResultID == result.ResultID);
+
+        return Ok(ApiResponse<AssessmentResultDto>.Ok(_mapper.Map<AssessmentResultDto>(created), "Result added."));
+    }
+}
