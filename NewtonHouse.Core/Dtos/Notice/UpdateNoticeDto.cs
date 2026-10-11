@@ -4,7 +4,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace NewtonHouse.Core.Dtos.Notice;
 
-public class EditNoticeDto
+public class UpdateNoticeDto
 {
     [Required]
     [Display(Name = "Notice ID")]
@@ -13,7 +13,7 @@ public class EditNoticeDto
     [Required]
     [StringLength(150, MinimumLength = 2)]
     [Display(Name = "Title")]
-    public string Title { get; set; }
+    public string NoticeName { get; set; }
 
     [StringLength(2000)]
     [Display(Name = "Description")]
