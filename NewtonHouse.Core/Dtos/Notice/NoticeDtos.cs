@@ -11,7 +11,7 @@ public class NoticeDto
     public int NoticeID { get; set; }
 
     [Display(Name = "Title")]
-    public string Title { get; set; }
+    public string NoticeName { get; set; }
 
     [Display(Name = "Description")]
     public string Description { get; set; }

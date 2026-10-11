@@ -290,7 +290,7 @@ public class MappingProfile : Profile
             .ForMember(d => d.DatePosted, o => o.MapFrom(_ => DateTime.UtcNow))
             .ForMember(d => d.UpdatedAt, o => o.Ignore());
 
-        CreateMap<EditNoticeDto, Notice>()
+        CreateMap<UpdateNoticeDto, Notice>()
             .ForMember(d => d.Staff, o => o.Ignore())
             .ForMember(d => d.DatePosted, o => o.Ignore())
             .ForMember(d => d.UpdatedAt, o => o.MapFrom(_ => DateTime.UtcNow));
