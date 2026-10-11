@@ -10,7 +10,7 @@
 
 <div class="dash-card">
     <div class="dash-card-body">
-        <p><strong>@Model.Title</strong></p>
+        <p><strong>@Model.NoticeName</strong></p>
         <p>@Model.NoticeType &middot; @Model.DatePosted.ToString("dd MMM yyyy")</p>
 
         <form asp-action="DeleteNotice" asp-route-id="@Model.NoticeID" method="post">

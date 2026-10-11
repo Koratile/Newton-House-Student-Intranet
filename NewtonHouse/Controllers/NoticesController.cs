@@ -15,7 +15,7 @@ public class NoticesController : Controller
         _api = api;
     }
 
-    // GET: /Notices
+    // 1 - GET: /Notices
     public async Task<IActionResult> Index()
     {
         var notices = await _api.GetAsync<List<NoticeDto>>("/api/notices")
@@ -24,7 +24,7 @@ public class NoticesController : Controller
         return View(notices);
     }
 
-    // GET: /Notices/Details/5
+    // 2 - GET: /Notices/Details
     public async Task<IActionResult> Details(int id)
     {
         var notice = await _api.GetAsync<NoticeDto>($"/api/notices/{id}");
@@ -32,18 +32,18 @@ public class NoticesController : Controller
         return View(notice);
     }
 
-    // GET: /Notices/Create
+    // 3 - GET: /Notices/Create
     [Authorize(Roles = "Admin,Staff")]
-    public IActionResult Create()
+    public IActionResult CreateNotice()
     {
         return View(new NoticeDto());
     }
 
-    // POST: /Notices/Create
+    // 3 - POST: /Notices/CreateNotice
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize(Roles = "Admin,Staff")]
-    public async Task<IActionResult> Create(NoticeDto model)
+    public async Task<IActionResult> CreateNotice(NoticeDto model)
     {
         if (!ModelState.IsValid) return View(model);
 
@@ -58,24 +58,24 @@ public class NoticesController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    // GET: /Notices/Edit/5
+    // 4 - GET: /Notices/UpdateNotice
     [Authorize(Roles = "Admin,Staff")]
-    public async Task<IActionResult> Edit(int id)
+    public async Task<IActionResult> UpdateNotice(int id)
     {
-        var notice = await _api.GetAsync<NoticeDto>($"/api/notices/{id}");
+        var notice = await _api.GetAsync<UpdateNoticeDto>($"/api/notices/{id}");
         if (notice is null) return NotFound();
         return View(notice);
     }
 
-    // POST: /Notices/Edit/5
+    // 4 - POST: /Notices/UpdateNotice
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize(Roles = "Admin,Staff")]
-    public async Task<IActionResult> Edit(int id, NoticeDto model)
+    public async Task<IActionResult> UpdateNotice(int id, UpdateNoticeDto model)
     {
         if (!ModelState.IsValid) return View(model);
 
-        var updated = await _api.PostAsync<NoticeDto, NoticeDto>($"/api/notices/{id}", model);
+        var updated = await _api.PostAsync<UpdateNoticeDto, UpdateNoticeDto>($"/api/notices/{id}", model);
         if (updated is null)
         {
             ModelState.AddModelError("", "Failed to update notice. Please try again.");
@@ -86,7 +86,7 @@ public class NoticesController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    // GET: /Notices/Delete/5
+    // 5 - GET: /Notices/DeleteNotice
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> DeleteNotice(int id)
     {
@@ -95,8 +95,8 @@ public class NoticesController : Controller
         return View(notice);
     }
 
-    // POST: /Notices/Delete/5
-    [HttpPost, ActionName("Delete")]
+    // 5 - POST: /Notices/DeleteNotice
+    [HttpPost, ActionName("DeleteNotice")]
     [ValidateAntiForgeryToken]
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> DeleteConfirmed(int id)

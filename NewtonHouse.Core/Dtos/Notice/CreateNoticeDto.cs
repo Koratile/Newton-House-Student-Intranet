@@ -9,7 +9,7 @@ public class CreateNoticeDto
     [Required]
     [StringLength(150, MinimumLength = 2)]
     [Display(Name = "Title")]
-    public string Title { get; set; }
+    public string NoticeName { get; set; }
 
     [StringLength(2000)]
     [Display(Name = "Description")]
