@@ -24,8 +24,8 @@ namespace NewtonHouse.Api.Controllers
             {
                 // 1. Top Stats
                 var totalUsers = await _context.Users.CountAsync();
-                var students = await _context.Users.CountAsync(u => u.UserRole == "Student");
-                var parents = await _context.Users.CountAsync(u => u.UserRole == "Parent");
+                var students = await _context.Users.CountAsync(u => u.UserRole.ToString() == "Student");
+                var parents = await _context.Users.CountAsync(u => u.UserRole.ToString() == "Parent");
                 var pendingApprovals = await _context.Users.CountAsync(u => u.IsActive == false);
 
                 // 2. Staff Overview

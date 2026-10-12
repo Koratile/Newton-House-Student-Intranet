@@ -9,30 +9,21 @@ using NewtonHouse.ViewModels;
 namespace NewtonHouse.Controllers;
 
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public class LoginController : Controller
+public class LoginController(
+    SignInManager<User> signInManager,
+    UserManager<User> userManager,
+    IPasswordHasher<User> passwordHasher,
+    LoginAttemptTracker attempts,
+    ILogger<LoginController> logger) : Controller
 {
     private const string TimingGuardPassword = "NewtonHouse-Timing-Guard";
     private static string? _timingGuardHash;
 
-    private readonly SignInManager<User> _signInManager;
-    private readonly UserManager<User> _userManager;
-    private readonly IPasswordHasher<User> _passwordHasher;
-    private readonly LoginAttemptTracker _attempts;
-    private readonly ILogger<LoginController> _logger;
-
-    public LoginController(
-        SignInManager<User> signInManager,
-        UserManager<User> userManager,
-        IPasswordHasher<User> passwordHasher,
-        LoginAttemptTracker attempts,
-        ILogger<LoginController> logger)
-    {
-        _signInManager = signInManager;
-        _userManager = userManager;
-        _passwordHasher = passwordHasher;
-        _attempts = attempts;
-        _logger = logger;
-    }
+    private readonly SignInManager<User> _signInManager = signInManager;
+    private readonly UserManager<User> _userManager = userManager;
+    private readonly IPasswordHasher<User> _passwordHasher = passwordHasher;
+    private readonly LoginAttemptTracker _attempts = attempts;
+    private readonly ILogger<LoginController> _logger = logger;
 
     [HttpGet]
     [AllowAnonymous]

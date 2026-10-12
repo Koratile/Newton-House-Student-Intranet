@@ -25,7 +25,7 @@ public static class IdentitySeeder
         using var scope = services.CreateScope();
         var configuration = scope.ServiceProvider.GetRequiredService<IConfiguration>();
         var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger(nameof(IdentitySeeder));
-        var seedUsers = configuration.GetSection(SectionName).Get<List<SeedUserOptions>>() ?? new List<SeedUserOptions>();
+        var seedUsers = configuration.GetSection(SectionName).Get<List<SeedUserOptions>>() ?? [];
 
         if (seedUsers.Count == 0)
         {
@@ -55,7 +55,7 @@ public static class IdentitySeeder
                     Firstname = string.IsNullOrWhiteSpace(seed.Fullname) ? seed.Username.Trim() : seed.Fullname.Trim(),
                     Lastname = string.IsNullOrWhiteSpace(seed.Fullname) ? seed.Username.Trim() : seed.Fullname.Trim(),
                     Email = seed.Email?.Trim(),
-                    UserRole = seed.Role.ToString(),
+                    UserRole = seed.Role,
                     IsActive = true,
                     DateCreated = DateTime.UtcNow
                 };

@@ -37,18 +37,18 @@ public static class DBSeeder
             ("sjohnson",      "Parent@123",  "Susan",  "Johnson",  "susan.johnson@gmail.com",          UserRoles.Parent)
         };
 
-        foreach (var u in users)
+        foreach (var (Username, Password, Firstname, Lastname, Email, Role) in users)
         {
             context.Users.Add(new User
             {
-                Username = u.Username,
-                PasswordHash = hashPassword(u.Password),
-                Firstname = u.Firstname,
-                Lastname = u.Lastname,
-                Email = u.Email,
+                Username = Username,
+                PasswordHash = hashPassword(Password),
+                Firstname = Firstname,
+                Lastname = Lastname,
+                Email = Email,
                 DateCreated = DateTime.UtcNow,
                 IsActive = true,
-                UserRole = u.Role.ToString()   // 👈 string column in DB
+                UserRole = Role  
             });
         }
 
@@ -73,16 +73,16 @@ public static class DBSeeder
             ("lbotha",    StaffMembers.Teacher,          "082 555 1005")
         };
 
-        foreach (var s in staffData)
+        foreach (var (Username, JobRole, ContactNumber) in staffData)
         {
-            var user = await context.Users.FirstOrDefaultAsync(u => u.Username == s.Username);
+            var user = await context.Users.FirstOrDefaultAsync(u => u.Username == Username);
             if (user == null) continue;
 
             context.Staff.Add(new Staff
             {
                 UserID = user.UserID,
-                JobRole = s.JobRole,        // if stored as string: s.JobRole.ToString()
-                ContactNumber = s.ContactNumber,
+                JobRole = JobRole,        // if stored as string: s.JobRole.ToString()
+                ContactNumber = ContactNumber,
                 CreatedAt = DateTime.UtcNow
             });
         }
@@ -104,17 +104,17 @@ public static class DBSeeder
             ("sjohnson", Relationships.Mother, "083 555 2003", "8 Maple Avenue, Pretoria")
         };
 
-        foreach (var p in parentData)
+        foreach (var (Username, Relationship, ContactNumber, Address) in parentData)
         {
-            var user = await context.Users.FirstOrDefaultAsync(u => u.Username == p.Username);
+            var user = await context.Users.FirstOrDefaultAsync(u => u.Username == Username);
             if (user == null) continue;
 
             context.Parents.Add(new Parent
             {
                 UserID = user.UserID,
-                Relationship = p.Relationship,   // or .ToString() if stored as string
-                ContactNumber = p.ContactNumber,
-                Address = p.Address,
+                Relationship = Relationship,   // or .ToString() if stored as string
+                ContactNumber = ContactNumber,
+                Address = Address,
                 CreatedAt = DateTime.UtcNow
             });
         }
@@ -137,16 +137,16 @@ public static class DBSeeder
             (Grades.Grade10, ClassSymbols.B, "dwilliams")
         };
 
-        foreach (var g in grades)
+        foreach (var (Level, Symbol, ClassTeacherUsername) in grades)
         {
             var teacher = await context.Staff
                 .Include(s => s.User)
-                .FirstOrDefaultAsync(s => s.User.Username == g.ClassTeacherUsername);
+                .FirstOrDefaultAsync(s => s.User.Username == ClassTeacherUsername);
 
             context.Grades.Add(new Grade
             {
-                GradeLevel = g.Level,
-                ClassSymbol = g.Symbol,
+                GradeLevel = Level,
+                ClassSymbol = Symbol,
                 ClassTeacherStaffID = teacher?.StaffID
             });
         }
@@ -170,21 +170,21 @@ public static class DBSeeder
             ("zoe.dlamini",   "2005-11-30", new DateOnly(2023, 9, 1), Grades.Grade10, ClassSymbols.A)
         };
 
-        foreach (var s in studentData)
+        foreach (var (Username, DOB, EnrolmentDate, Level, Symbol) in studentData)
         {
-            var user = await context.Users.FirstOrDefaultAsync(u => u.Username == s.Username);
+            var user = await context.Users.FirstOrDefaultAsync(u => u.Username == Username);
             if (user == null) continue;
 
             var grade = await context.Grades
-                .FirstOrDefaultAsync(g => g.GradeLevel == s.Level && g.ClassSymbol == s.Symbol);
+                .FirstOrDefaultAsync(g => g.GradeLevel == Level && g.ClassSymbol == Symbol);
 
             if (grade == null) continue;
 
             context.Students.Add(new Student
             {
                 UserID = user.UserID,
-                DOB = DateOnly.Parse(s.DOB),
-                EnrolmentDate = s.EnrolmentDate,
+                DOB = DateOnly.Parse(DOB),
+                EnrolmentDate = EnrolmentDate,
                 GradeID = grade.GradeID,
                 CreatedAt = DateTime.UtcNow
             });
@@ -204,7 +204,7 @@ public static class DBSeeder
             .Include(p => p.Students)
             .FirstOrDefaultAsync(p => p.User.Username == "sjohnson");
 
-        if (susan != null && !susan.Students.Any())
+        if (susan != null && susan.Students.Count == 0)
         {
             var children = await context.Students
                 .Include(s => s.User)
@@ -223,7 +223,7 @@ public static class DBSeeder
             .Include(p => p.Students)
             .FirstOrDefaultAsync(p => p.User.Username == "mdlamini");
 
-        if (mandla != null && !mandla.Students.Any())
+        if (mandla != null && mandla.Students.Count == 0)
         {
             var zoe = await context.Students
                 .Include(s => s.User)
@@ -242,7 +242,7 @@ public static class DBSeeder
             .Include(p => p.Students)
             .FirstOrDefaultAsync(p => p.User.Username == "rsingh");
 
-        if (rajesh != null && !rajesh.Students.Any())
+        if (rajesh != null && rajesh.Students.Count == 0)
         {
             var liam = await context.Students
                 .Include(s => s.User)

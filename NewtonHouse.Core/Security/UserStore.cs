@@ -7,14 +7,9 @@ using NewtonHouse.Core.Models;
 
 namespace NewtonHouse.Core.Security;
 
-public class UserStore : IUserPasswordStore<User>, IUserRoleStore<User>
+public class UserStore(DBContext context) : IUserPasswordStore<User>, IUserRoleStore<User>
 {
-    private readonly DBContext _context;
-
-    public UserStore(DBContext context)
-    {
-        _context = context;
-    }
+    private readonly DBContext _context = context;
 
     public Task<string> GetUserIdAsync(User user, CancellationToken cancellationToken)
     {
@@ -53,7 +48,7 @@ public class UserStore : IUserPasswordStore<User>, IUserRoleStore<User>
         {
             return IdentityResult.Failed(new IdentityError
             {
-                Code = "DuplicateUserName",
+                Code = "DuplicateUsername",
                 Description = "That username is already taken."
             });
         }
@@ -105,8 +100,7 @@ public class UserStore : IUserPasswordStore<User>, IUserRoleStore<User>
 
         // Username is stored as-is; compare case-insensitively
         return await _context.Users
-            .FirstOrDefaultAsync(u => u.Username.ToUpper() == normalizedUserName.ToUpper(),
-                                 cancellationToken);
+            .FirstOrDefaultAsync(u => u.Username == normalizedUserName, cancellationToken);
     }
 
     public Task SetPasswordHashAsync(User user, string passwordHash, CancellationToken cancellationToken)
@@ -149,7 +143,7 @@ public class UserStore : IUserPasswordStore<User>, IUserRoleStore<User>
     public Task<IList<string>> GetRolesAsync(User user, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(user);
-        IList<string> roles = new List<string> { user.UserRole.ToString() };
+        IList<string> roles = [user.UserRole.ToString()];
         return Task.FromResult(roles);
     }
 
@@ -166,7 +160,7 @@ public class UserStore : IUserPasswordStore<User>, IUserRoleStore<User>
         cancellationToken.ThrowIfCancellationRequested();
 
         if (!TryParseRole(roleName, out var role))
-            return new List<User>();
+            return [];
 
         var roleString = role.ToString();
         var users = await _context.Users

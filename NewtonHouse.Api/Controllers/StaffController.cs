@@ -13,16 +13,10 @@ namespace NewtonHouse.Api.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
-public class StaffController : ControllerBase
+public class StaffController(DBContext context, IMapper mapper) : ControllerBase
 {
-    private readonly DBContext _context;
-    private readonly IMapper _mapper;
-
-    public StaffController(DBContext context, IMapper mapper)
-    {
-        _context = context;
-        _mapper = mapper;
-    }
+    private readonly DBContext _context = context;
+    private readonly IMapper _mapper = mapper;
 
     [HttpGet]
     public async Task<ActionResult<ApiResponse<IEnumerable<StaffDto>>>> GetAll()
@@ -55,7 +49,7 @@ public class StaffController : ControllerBase
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);
 
-        if (!Enum.IsDefined(typeof(StaffMembers), dto.JobRole))
+        if (!Enum.IsDefined(dto.JobRole))
             return BadRequest(ApiResponse<StaffDto>.Fail("Invalid job role."));
 
         if (await _context.Users.AnyAsync(u => u.Username == dto.Username))
@@ -71,7 +65,7 @@ public class StaffController : ControllerBase
             Firstname = dto.Firstname,
             Lastname = dto.Lastname,
             Email = dto.Email,
-            UserRole = MapJobRoleToUserRole(dto.JobRole).ToString(),
+            UserRole = MapJobRoleToUserRole(dto.JobRole),
             DateCreated = DateTime.UtcNow,
             IsActive = true
         };
@@ -98,7 +92,7 @@ public class StaffController : ControllerBase
         if (!ModelState.IsValid) return BadRequest(ModelState);
         if (id != dto.StaffID) return BadRequest(ApiResponse<StaffDto>.Fail("ID mismatch."));
 
-        if (!Enum.IsDefined(typeof(StaffMembers), dto.JobRole))
+        if (!Enum.IsDefined(dto.JobRole))
             return BadRequest(ApiResponse<StaffDto>.Fail("Invalid job role."));
 
         var staff = await _context.Staff.Include(s => s.User)
@@ -111,7 +105,7 @@ public class StaffController : ControllerBase
         staff.User.Lastname = dto.Lastname;
         staff.User.Email = dto.Email;
         staff.User.UpdatedAt = DateTime.UtcNow;
-        staff.User.UserRole = MapJobRoleToUserRole(dto.JobRole).ToString();
+        staff.User.UserRole = MapJobRoleToUserRole(dto.JobRole);
         staff.ContactNumber = dto.ContactNumber;
         staff.JobRole = dto.JobRole;
 
