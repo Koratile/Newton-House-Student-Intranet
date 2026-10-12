@@ -1,5 +1,6 @@
 ﻿
 #nullable disable
+using NewtonHouse.Core.Data;
 using System;
 using System.Collections.Generic;
 
@@ -25,7 +26,7 @@ public partial class User
 
     public bool IsActive { get; set; }
 
-    public string UserRole { get; set; }
+    public UserRoles UserRole { get; set; }
 
     public virtual Parent Parent { get; set; }
 

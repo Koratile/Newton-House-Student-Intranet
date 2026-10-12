@@ -135,7 +135,7 @@ public class UserStore : IUserPasswordStore<User>, IUserRoleStore<User>
         if (!TryParseRole(roleName, out var role))
             throw new InvalidOperationException($"'{roleName}' is not a valid role.");
 
-        user.UserRole = role.ToString();
+        user.UserRole = role;
         return Task.CompletedTask;
     }
 
@@ -149,7 +149,7 @@ public class UserStore : IUserPasswordStore<User>, IUserRoleStore<User>
     public Task<IList<string>> GetRolesAsync(User user, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(user);
-        IList<string> roles = new List<string> { user.UserRole };
+        IList<string> roles = new List<string> { user.UserRole.ToString() };
         return Task.FromResult(roles);
     }
 
@@ -158,7 +158,7 @@ public class UserStore : IUserPasswordStore<User>, IUserRoleStore<User>
         ArgumentNullException.ThrowIfNull(user);
         return Task.FromResult(
             TryParseRole(roleName, out var role)
-            && string.Equals(user.UserRole, role.ToString(), StringComparison.OrdinalIgnoreCase));
+            && string.Equals(user.UserRole.ToString(), role.ToString(), StringComparison.OrdinalIgnoreCase));
     }
 
     public async Task<IList<User>> GetUsersInRoleAsync(string roleName, CancellationToken cancellationToken)
@@ -170,7 +170,7 @@ public class UserStore : IUserPasswordStore<User>, IUserRoleStore<User>
 
         var roleString = role.ToString();
         var users = await _context.Users
-            .Where(u => u.UserRole == roleString)
+            .Where(u => u.UserRole.ToString() == roleString)
             .ToListAsync(cancellationToken);
 
         return users;
