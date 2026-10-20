@@ -12,11 +12,9 @@ namespace NewtonHouse.Api.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
-public class DashboardController : ControllerBase
+public class DashboardController(DBContext context) : ControllerBase
 {
-    private readonly DBContext _context;
-
-    public DashboardController(DBContext context) => _context = context;
+    private readonly DBContext _context = context;
 
     [HttpGet("stats")]
     public async Task<ActionResult<ApiResponse<DashboardStatsDto>>> GetStats()

@@ -153,7 +153,7 @@ public class AssessmentDto
     public string CreatedByName { get; set; }
 
     public DateTime CreatedAt { get; set; }
-    public List<AssessmentResultDto> Results { get; set; } = new();
+    public List<AssessmentResultDto> Results { get; set; } = [];
 }
 
 public class CreateAssessmentDto

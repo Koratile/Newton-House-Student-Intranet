@@ -11,7 +11,14 @@ public class MarkRecordDto
     public decimal TotalMarks { get; set; }
     public DateTime DateRecorded { get; set; }
 }
-
+public class TeacherSummaryDto
+{
+    public int StaffID { get; set; }
+    public string FullName { get; set; }
+    public string Subject { get; set; }
+    public string Email { get; set; }
+    public string Phone { get; set; }
+}
 public class SubjectSummaryDto
 {
     public int SubjectID { get; set; }

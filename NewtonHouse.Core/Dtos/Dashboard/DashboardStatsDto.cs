@@ -16,7 +16,7 @@ public class DashboardStatsDto
 
     // Academic Stats (Student/Parent)
     public double AttendanceRate { get; set; }
-    public List<UpcomingAssessmentDto> UpcomingAssessments { get; set; } = new();
+    public List<UpcomingAssessmentDto> UpcomingAssessments { get; set; } = [];
 
     // Teacher Stats
     public int ClassesToday { get; set; }
