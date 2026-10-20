@@ -1,9 +1,11 @@
-﻿using Microsoft.AspNetCore.Authorization;
+﻿#nullable disable
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using NewtonHouse.Core.Data;
 using NewtonHouse.Core.Dtos.Common;
 using NewtonHouse.Core.Dtos.Staff;
+using NewtonHouse.Core.Models;
 
 namespace NewtonHouse.Api.Controllers;
 
@@ -20,7 +22,6 @@ public class ContactsController : ControllerBase
     {
         var teachers = await _context.Staff
             .AsNoTracking()
-            .Include(s => s.User)
             .Where(s => s.JobRole == StaffMembers.Teacher
                      || s.JobRole == StaffMembers.HeadOfDepartment
                      || s.JobRole == StaffMembers.Principal
@@ -29,15 +30,15 @@ public class ContactsController : ControllerBase
             .Select(s => new TeacherContactDto
             {
                 StaffID = s.StaffID,
-                Fullname = (s.User.Firstname + " " + s.User.Lastname).Trim(),
+                Fullname = s.User.FullName,
                 JobRole = s.JobRole,
                 Email = s.User.Email,
                 ContactNumber = s.ContactNumber,
                 ClassTeacherOf = _context.Grades
                     .Where(g => g.ClassTeacherStaffID == s.StaffID)
-                    .Select(g => g.GradeLevel.ToString() + " " + g.ClassSymbol.ToString())
+                    .Select(g => g.GradeLevel + " " + g.ClassSymbol)
                     .ToList(),
-                SubjectsTaught = _context.SubjectStaffs
+                SubjectsTaught = _context.StaffSubjects
                     .Where(ss => ss.StaffID == s.StaffID)
                     .Select(ss => ss.Subject.Description)
                     .Distinct()

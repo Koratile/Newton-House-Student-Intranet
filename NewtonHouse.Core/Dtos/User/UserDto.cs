@@ -1,35 +1,36 @@
 ﻿#nullable disable
-using NewtonHouse.Core.Data;
-using System;
-using System.ComponentModel.DataAnnotations;
-
 namespace NewtonHouse.Core.Dtos.User;
 
 public class UserDto
 {
-    [Display(Name = "User ID")]
     public int UserID { get; set; }
-
-    [Display(Name = "Username")]
     public string Username { get; set; }
-
-    [Required, StringLength(100, MinimumLength = 2)]
     public string Firstname { get; set; }
-
-    [Required, StringLength(100, MinimumLength = 2)]
     public string Lastname { get; set; }
-
-    [Display(Name = "Email Address")]
-    [DataType(DataType.EmailAddress)]
+    public string FullName { get; set; }
     public string Email { get; set; }
-
-    [Display(Name = "Date Created")]
-    [DataType(DataType.DateTime)]
-    public DateTime DateCreated { get; set; }
-
-    [Display(Name = "Active")]
+    public string UserRole { get; set; }
     public bool IsActive { get; set; }
+    public DateTime DateCreated { get; set; }
+    public DateTime? ModifiedAt { get; set; }
+}
 
-    [Display(Name = "Role")]
-    public UserRoles UserRole { get; set; }
+public class CreateUserDto
+{
+    public string Username { get; set; }
+    public string Password { get; set; }
+    public string Firstname { get; set; }
+    public string Lastname { get; set; }
+    public string Email { get; set; }
+    public string UserRole { get; set; }
+}
+
+public class UpdateUserDto
+{
+    public int UserID { get; set; }
+    public string Firstname { get; set; }
+    public string Lastname { get; set; }
+    public string Email { get; set; }
+    public string UserRole { get; set; }
+    public bool IsActive { get; set; }
 }

@@ -1,271 +1,173 @@
 ﻿#nullable disable
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using NewtonHouse.Core.Models;
 
 namespace NewtonHouse.Core.Data;
 
 public static class DBSeeder
 {
-    // ============================================================
-    // USERS
-    // ============================================================
-    public static async Task SeedUsersAsync(DBContext context, Func<string, string> hashPassword)
+    public static async Task SeedAsync(DBContext context, Microsoft.AspNetCore.Identity.IPasswordHasher<AppUser> hasher, ILogger logger = null)
     {
-        if (await context.Users.AnyAsync()) return;
+        await SeedLookupsAsync(context, logger);
+        await SeedUsersAsync(context, hasher, logger);
+        await SeedSubjectsAsync(context, logger);
+        await SeedGradesAsync(context, logger);
+        await SeedLocationsAsync(context, logger);
+    }
 
-        var users = new List<(string Username, string Password, string Firstname, string Lastname, string Email, UserRoles Role)>
+    // ----------------------------------------------------------
+    // LOOKUP TABLES
+    // ----------------------------------------------------------
+    private static async Task SeedLookupsAsync(DBContext context, ILogger logger)
+    {
+        // AttendanceStatus
+        if (!await context.AttendanceStatuses.AnyAsync())
         {
-            // Admin
-            ("admin",         "Admin@123",   "Sipho",  "Ndlovu",   "sipho.ndlovu@NewtonHouse.Core.co.za",   UserRoles.Admin),
+            context.AttendanceStatuses.AddRange(
+                new AttendanceStatus { StatusID = 1, Code = "Present", DisplayName = "Present", IsPresent = true, SortOrder = 1 },
+                new AttendanceStatus { StatusID = 2, Code = "Absent", DisplayName = "Absent", IsPresent = false, SortOrder = 2 },
+                new AttendanceStatus { StatusID = 3, Code = "Late", DisplayName = "Late", IsPresent = true, SortOrder = 3 },
+                new AttendanceStatus { StatusID = 4, Code = "Excused", DisplayName = "Excused (approved)", IsPresent = false, SortOrder = 4 });
+            logger?.LogInformation("Seeded AttendanceStatus.");
+        }
 
-            // Teachers
-            ("jsmith",        "Teacher@123", "Jane",   "Smith",    "jane.smith@NewtonHouse.Core.co.za",     UserRoles.Teacher),
-            ("pjones",        "Teacher@123", "Peter",  "Jones",    "peter.jones@NewtonHouse.Core.co.za",    UserRoles.Teacher),
-            ("mnaidoo",       "Teacher@123", "Priya",  "Naidoo",   "priya.naidoo@NewtonHouse.Core.co.za",   UserRoles.Teacher),
-            ("dwilliams",     "Teacher@123", "David",  "Williams", "david.williams@NewtonHouse.Core.co.za", UserRoles.Teacher),
-            ("lbotha",        "Teacher@123", "Lara",   "Botha",    "lara.botha@NewtonHouse.Core.co.za",     UserRoles.Teacher),
-
-            // Students
-            ("john.johnson",  "Student@123", "John",   "Johnson",  "john.johnson@NewtonHouse.Core.co.za",   UserRoles.Student),
-            ("sarah.johnson", "Student@123", "Sarah",  "Johnson",  "sarah.johnson@NewtonHouse.Core.co.za",  UserRoles.Student),
-            ("liam.pillay",   "Student@123", "Liam",   "Pillay",   "liam.pillay@NewtonHouse.Core.co.za",    UserRoles.Student),
-            ("zoe.dlamini",   "Student@123", "Zoe",    "Dlamini",  "zoe.dlamini@NewtonHouse.Core.co.za",    UserRoles.Student),
-
-            // Parents
-            ("rsingh",        "Parent@123",  "Rajesh", "Singh",    "rajesh.singh@gmail.com",           UserRoles.Parent),
-            ("mdlamini",      "Parent@123",  "Mandla", "Dlamini",  "mandla.dlamini@gmail.com",         UserRoles.Parent),
-            ("sjohnson",      "Parent@123",  "Susan",  "Johnson",  "susan.johnson@gmail.com",          UserRoles.Parent)
-        };
-
-        foreach (var (Username, Password, Firstname, Lastname, Email, Role) in users)
+        // AssessmentType
+        if (!await context.AssessmentTypes.AnyAsync())
         {
-            context.Users.Add(new User
+            context.AssessmentTypes.AddRange(
+                new AssessmentType { AssessmentTypeID = 1, Code = "Test", DisplayName = "Test", SortOrder = 1 },
+                new AssessmentType { AssessmentTypeID = 2, Code = "Assignment", DisplayName = "Assignment", SortOrder = 2 },
+                new AssessmentType { AssessmentTypeID = 3, Code = "Exam", DisplayName = "Exam", SortOrder = 3 },
+                new AssessmentType { AssessmentTypeID = 4, Code = "Project", DisplayName = "Project", SortOrder = 4 },
+                new AssessmentType { AssessmentTypeID = 5, Code = "Practical", DisplayName = "Practical", SortOrder = 5 });
+            logger?.LogInformation("Seeded AssessmentType.");
+        }
+
+        // AssessmentStatus
+        if (!await context.AssessmentStatuses.AnyAsync())
+        {
+            context.AssessmentStatuses.AddRange(
+                new AssessmentStatus { AssessmentStatusID = 1, Code = "Draft", DisplayName = "Draft", SortOrder = 1 },
+                new AssessmentStatus { AssessmentStatusID = 2, Code = "Published", DisplayName = "Published", SortOrder = 2 },
+                new AssessmentStatus { AssessmentStatusID = 3, Code = "Closed", DisplayName = "Closed", SortOrder = 3 },
+                new AssessmentStatus { AssessmentStatusID = 4, Code = "Marking", DisplayName = "Marking", SortOrder = 4 });
+            logger?.LogInformation("Seeded AssessmentStatus.");
+        }
+
+        // ConsentType
+        if (!await context.ConsentTypes.AnyAsync())
+        {
+            context.ConsentTypes.AddRange(
+                new ConsentType { ConsentTypeID = 1, Code = "Indemnity", DisplayName = "Indemnity Form", IsRequired = true, Version = 1, SortOrder = 1 },
+                new ConsentType { ConsentTypeID = 2, Code = "Media", DisplayName = "Media Consent", IsRequired = false, Version = 1, SortOrder = 2 },
+                new ConsentType { ConsentTypeID = 3, Code = "Medical", DisplayName = "Medical Consent", IsRequired = true, Version = 1, SortOrder = 3 },
+                new ConsentType { ConsentTypeID = 4, Code = "Trip", DisplayName = "Trip Permission", IsRequired = false, Version = 1, SortOrder = 4 });
+            logger?.LogInformation("Seeded ConsentType.");
+        }
+
+        await context.SaveChangesAsync();
+    }
+
+    // ----------------------------------------------------------
+    // ADMIN USER
+    // ----------------------------------------------------------
+    private static async Task SeedUsersAsync(DBContext context, IPasswordHasher<AppUser> hasher, ILogger logger)
+    {
+        var seeds = new[]
+        {
+        new { Username = "admin",        Password = "Admin@123",   Role = UserRoles.Admin,            First = "System", Last = "Administrator", Email = "admin@newtonhouse.co.za" },
+        new { Username = "jsmith",       Password = "Teacher@123", Role = UserRoles.Teacher,          First = "Jane",   Last = "Smith",         Email = "jsmith@newtonhouse.co.za" },
+        new { Username = "john.johnson", Password = "Student@123", Role = UserRoles.Student,          First = "John",   Last = "Johnson",       Email = "john.johnson@newtonhouse.co.za" },
+        new { Username = "sjohnson",     Password = "Parent@123",  Role = UserRoles.Parent,           First = "Sarah",  Last = "Johnson",       Email = "sjohnson@gmail.com" }
+    };
+
+        foreach (var seed in seeds)
+        {
+            if (await context.AppUsers.AnyAsync(u => u.Username == seed.Username))
+                continue;
+
+            var user = new AppUser
             {
-                Username = Username,
-                PasswordHash = hashPassword(Password),
-                Firstname = Firstname,
-                Lastname = Lastname,
-                Email = Email,
-                DateCreated = DateTime.UtcNow,
+                Username = seed.Username,
+                PasswordHash = hasher.HashPassword(null, seed.Password),
+                Firstname = seed.First,
+                Lastname = seed.Last,
+                Email = seed.Email,
+                UserRole = seed.Role,
                 IsActive = true,
-                UserRole = Role  
-            });
+                DateCreated = DateTime.UtcNow
+            };
+            context.AppUsers.Add(user);
         }
 
         await context.SaveChangesAsync();
+        logger?.LogInformation("Seeded default users.");
     }
 
-    // ============================================================
-    // STAFF (teachers + admin)
-    // ============================================================
-    public static async Task SeedStaffAsync(DBContext context)
+    // ----------------------------------------------------------
+    // SUBJECTS
+    // ----------------------------------------------------------
+    private static async Task SeedSubjectsAsync(DBContext context, ILogger logger)
     {
-        if (await context.Staff.AnyAsync()) return;
+        if (await context.Subjects.AnyAsync())
+            return;
 
-        // username → JobRole
-        var staffData = new List<(string Username, StaffMembers JobRole, string ContactNumber)>
-        {
-            ("admin",     StaffMembers.Administrator,            "011 555 0001"),
-            ("jsmith",    StaffMembers.Teacher,          "082 555 1001"),
-            ("pjones",    StaffMembers.Teacher,          "082 555 1002"),
-            ("mnaidoo",   StaffMembers.HeadOfDepartment, "082 555 1003"),
-            ("dwilliams", StaffMembers.Teacher,          "082 555 1004"),
-            ("lbotha",    StaffMembers.Teacher,          "082 555 1005")
-        };
-
-        foreach (var (Username, JobRole, ContactNumber) in staffData)
-        {
-            var user = await context.Users.FirstOrDefaultAsync(u => u.Username == Username);
-            if (user == null) continue;
-
-            context.Staff.Add(new Staff
-            {
-                UserID = user.UserID,
-                JobRole = JobRole,        // if stored as string: s.JobRole.ToString()
-                ContactNumber = ContactNumber,
-                CreatedAt = DateTime.UtcNow
-            });
-        }
+        context.Subjects.AddRange(
+            new Subject { Description = "Mathematics", SubjectType = SubjectTypes.Core },
+            new Subject { Description = "English Home Language", SubjectType = SubjectTypes.Core },
+            new Subject { Description = "Afrikaans First Add Lang", SubjectType = SubjectTypes.Core },
+            new Subject { Description = "Life Sciences", SubjectType = SubjectTypes.Elective },
+            new Subject { Description = "Physical Sciences", SubjectType = SubjectTypes.Elective },
+            new Subject { Description = "Information Technology", SubjectType = SubjectTypes.Elective },
+            new Subject { Description = "Accounting", SubjectType = SubjectTypes.Elective },
+            new Subject { Description = "Life Orientation", SubjectType = SubjectTypes.Core });
 
         await context.SaveChangesAsync();
+        logger?.LogInformation("Seeded subjects.");
     }
 
-    // ============================================================
-    // PARENTS
-    // ============================================================
-    public static async Task SeedParentsAsync(DBContext context)
+    // ----------------------------------------------------------
+    // GRADES
+    // ----------------------------------------------------------
+    private static async Task SeedGradesAsync(DBContext context, ILogger logger)
     {
-        if (await context.Parents.AnyAsync()) return;
+        if (await context.Grades.AnyAsync())
+            return;
 
-        var parentData = new List<(string Username, Relationships Relationship, string ContactNumber, string Address)>
+        var grades = new List<Grade>();
+        foreach (var level in new[] { "8", "9", "10", "11", "12" })
         {
-            ("rsingh",   Relationships.Father, "083 555 2001", "12 Oak Street, Johannesburg"),
-            ("mdlamini", Relationships.Father, "083 555 2002", "45 Acacia Road, Soweto"),
-            ("sjohnson", Relationships.Mother, "083 555 2003", "8 Maple Avenue, Pretoria")
-        };
-
-        foreach (var (Username, Relationship, ContactNumber, Address) in parentData)
-        {
-            var user = await context.Users.FirstOrDefaultAsync(u => u.Username == Username);
-            if (user == null) continue;
-
-            context.Parents.Add(new Parent
+            foreach (var sym in new[] { "A", "B" })
             {
-                UserID = user.UserID,
-                Relationship = Relationship,   // or .ToString() if stored as string
-                ContactNumber = ContactNumber,
-                Address = Address,
-                CreatedAt = DateTime.UtcNow
-            });
-        }
-
-        await context.SaveChangesAsync();
-    }
-
-    // ============================================================
-    // GRADES (need Staff to exist first for ClassTeacherStaffID)
-    // ============================================================
-    public static async Task SeedGradesAsync(DBContext context)
-    {
-        if (await context.Grades.AnyAsync()) return;
-
-        var grades = new List<(Grades Level, ClassSymbols Symbol, string ClassTeacherUsername)>
-        {
-            (Grades.Grade8,  ClassSymbols.A, "jsmith"),
-            (Grades.Grade9,  ClassSymbols.A, "pjones"),
-            (Grades.Grade10, ClassSymbols.A, "mnaidoo"),
-            (Grades.Grade10, ClassSymbols.B, "dwilliams")
-        };
-
-        foreach (var (Level, Symbol, ClassTeacherUsername) in grades)
-        {
-            var teacher = await context.Staff
-                .Include(s => s.User)
-                .FirstOrDefaultAsync(s => s.User.Username == ClassTeacherUsername);
-
-            context.Grades.Add(new Grade
-            {
-                GradeLevel = Level,
-                ClassSymbol = Symbol,
-                ClassTeacherStaffID = teacher?.StaffID
-            });
-        }
-
-        await context.SaveChangesAsync();
-    }
-
-    // ============================================================
-    // STUDENTS
-    // ============================================================
-    public static async Task SeedStudentsAsync(DBContext context)
-    {
-        if (await context.Students.AnyAsync()) return;
-
-        // username → (DOB, EnrolmentDate, gradeLevel, classSymbol)
-        var studentData = new List<(string Username, string DOB, DateOnly EnrolmentDate, Grades Level, ClassSymbols Symbol)>
-        {
-            ("john.johnson",  "2005-05-15", new DateOnly(2023, 9, 1), Grades.Grade10, ClassSymbols.A),
-            ("sarah.johnson", "2007-08-22", new DateOnly(2023, 9, 1), Grades.Grade8,  ClassSymbols.A),
-            ("liam.pillay",   "2006-03-10", new DateOnly(2023, 9, 1), Grades.Grade9,  ClassSymbols.A),
-            ("zoe.dlamini",   "2005-11-30", new DateOnly(2023, 9, 1), Grades.Grade10, ClassSymbols.A)
-        };
-
-        foreach (var (Username, DOB, EnrolmentDate, Level, Symbol) in studentData)
-        {
-            var user = await context.Users.FirstOrDefaultAsync(u => u.Username == Username);
-            if (user == null) continue;
-
-            var grade = await context.Grades
-                .FirstOrDefaultAsync(g => g.GradeLevel == Level && g.ClassSymbol == Symbol);
-
-            if (grade == null) continue;
-
-            context.Students.Add(new Student
-            {
-                UserID = user.UserID,
-                DOB = DateOnly.Parse(DOB),
-                EnrolmentDate = EnrolmentDate,
-                GradeID = grade.GradeID,
-                CreatedAt = DateTime.UtcNow
-            });
-        }
-
-        await context.SaveChangesAsync();
-    }
-
-    // ============================================================
-    // LINK PARENTS → STUDENTS (via Parent.Students many-to-many)
-    // ============================================================
-    public static async Task SeedParentStudentLinksAsync(DBContext context)
-    {
-        // Susan Johnson → Sarah Johnson and John Johnson
-        var susan = await context.Parents
-            .Include(p => p.User)
-            .Include(p => p.Students)
-            .FirstOrDefaultAsync(p => p.User.Username == "sjohnson");
-
-        if (susan != null && susan.Students.Count == 0)
-        {
-            var children = await context.Students
-                .Include(s => s.User)
-                .Where(s => s.User.Username == "sarah.johnson" || s.User.Username == "john.johnson")
-                .ToListAsync();
-
-            foreach (var child in children)
-                susan.Students.Add(child);
-
-            await context.SaveChangesAsync();
-        }
-
-        // Mandla Dlamini → Zoe Dlamini
-        var mandla = await context.Parents
-            .Include(p => p.User)
-            .Include(p => p.Students)
-            .FirstOrDefaultAsync(p => p.User.Username == "mdlamini");
-
-        if (mandla != null && mandla.Students.Count == 0)
-        {
-            var zoe = await context.Students
-                .Include(s => s.User)
-                .FirstOrDefaultAsync(s => s.User.Username == "zoe.dlamini");
-
-            if (zoe != null)
-            {
-                mandla.Students.Add(zoe);
-                await context.SaveChangesAsync();
+                grades.Add(new Grade { GradeLevel = level, ClassSymbol = sym });
             }
         }
 
-        // Rajesh Singh → Liam Pillay (example)
-        var rajesh = await context.Parents
-            .Include(p => p.User)
-            .Include(p => p.Students)
-            .FirstOrDefaultAsync(p => p.User.Username == "rsingh");
-
-        if (rajesh != null && rajesh.Students.Count == 0)
-        {
-            var liam = await context.Students
-                .Include(s => s.User)
-                .FirstOrDefaultAsync(s => s.User.Username == "liam.pillay");
-
-            if (liam != null)
-            {
-                rajesh.Students.Add(liam);
-                await context.SaveChangesAsync();
-            }
-        }
+        context.Grades.AddRange(grades);
+        await context.SaveChangesAsync();
+        logger?.LogInformation("Seeded {Count} grades.", grades.Count);
     }
 
-    // ============================================================
-    // MASTER SEED (call this from Program.cs)
-    // ============================================================
-    public static async Task SeedAllAsync(DBContext context, Func<string, string> hashPassword)
+    // ----------------------------------------------------------
+    // LOCATIONS
+    // ----------------------------------------------------------
+    private static async Task SeedLocationsAsync(DBContext context, ILogger logger)
     {
-        await SeedUsersAsync(context, hashPassword);
-        await SeedStaffAsync(context);
-        await SeedParentsAsync(context);
-        await SeedGradesAsync(context);
-        await SeedStudentsAsync(context);
-        await SeedParentStudentLinksAsync(context);
+        if (await context.Locations.AnyAsync())
+            return;
+
+        context.Locations.AddRange(
+            new Location { LocationName = "Main Campus — Sandton", LocationType = "Campus" },
+            new Location { LocationName = "Room 101", LocationType = "Classroom" },
+            new Location { LocationName = "Room 102", LocationType = "Classroom" },
+            new Location { LocationName = "Science Lab", LocationType = "Laboratory" },
+            new Location { LocationName = "Computer Lab", LocationType = "Laboratory" },
+            new Location { LocationName = "Library", LocationType = "Facility" },
+            new Location { LocationName = "Sports Field", LocationType = "Outdoor" });
+
+        await context.SaveChangesAsync();
+        logger?.LogInformation("Seeded locations.");
     }
 }

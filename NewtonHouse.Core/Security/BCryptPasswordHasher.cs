@@ -3,17 +3,17 @@ using NewtonHouse.Core.Models;
 
 namespace NewtonHouse.Core.Security;
 
-public class BCryptPasswordHasher : IPasswordHasher<User>
+public class BCryptPasswordHasher : IPasswordHasher<AppUser>
 {
     public const int WorkFactor = 12;
 
-    public string HashPassword(User user, string password)
+    public string HashPassword(AppUser user, string password)
     {
         ArgumentException.ThrowIfNullOrEmpty(password);
         return BCrypt.Net.BCrypt.HashPassword(password, WorkFactor);
     }
 
-    public PasswordVerificationResult VerifyHashedPassword(User user, string hashedPassword, string providedPassword)
+    public PasswordVerificationResult VerifyHashedPassword(AppUser user, string hashedPassword, string providedPassword)
     {
         if (string.IsNullOrEmpty(hashedPassword) || string.IsNullOrEmpty(providedPassword))
         {

@@ -7,7 +7,6 @@ using NewtonHouse.Core.Data;
 using NewtonHouse.Core.Dtos.Common;
 using NewtonHouse.Core.Dtos.Student;
 using NewtonHouse.Core.Models;
-using Org.BouncyCastle.Crypto.Generators;
 
 namespace NewtonHouse.Api.Controllers;
 
@@ -45,53 +44,29 @@ public class StudentsController(DBContext context, IMapper mapper) : ControllerB
 
         return Ok(ApiResponse<StudentDto>.Ok(_mapper.Map<StudentDto>(student)));
     }
-
-    [HttpPost]
-    [Authorize(Roles = "Admin,Teacher")]
-    public async Task<ActionResult<ApiResponse<StudentDto>>> Create([FromBody] CreateStudentDto dto)
+    [HttpGet("by-user/{userId:int}")]
+    [AllowAnonymous]  // or [Authorize] — depends on how you want to secure it
+    public async Task<ActionResult<ApiResponse<int?>>> GetStudentIdByUserId(int userId)
     {
-        if (!ModelState.IsValid) return BadRequest(ModelState);
+        var studentId = await _context.Students
+            .Where(s => s.UserID == userId)
+            .Select(s => (int?)s.StudentID)
+            .FirstOrDefaultAsync();
 
-        if (!await _context.Grades.AnyAsync(g => g.GradeID == dto.GradeID))
-            return BadRequest(ApiResponse<StudentDto>.Fail($"Grade {dto.GradeID} does not exist."));
-
-        if (await _context.Users.AnyAsync(u => u.Username == dto.Username))
-            return BadRequest(ApiResponse<StudentDto>.Fail("Username already exists."));
-
-        if (await _context.Users.AnyAsync(u => u.Email == dto.Email))
-            return BadRequest(ApiResponse<StudentDto>.Fail("Email already exists."));
-
-        // 1. Create the User
-        var user = new User
-        {
-            Username = dto.Username,
-            PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password),
-            Firstname = dto.Firstname,
-            Lastname = dto.Lastname,
-            Email = dto.Email,
-            UserRole = UserRoles.Student,
-            DateCreated = DateTime.UtcNow,
-            IsActive = true
-        };
-        _context.Users.Add(user);
-        await _context.SaveChangesAsync();
-
-        // 2. Create the Student linked to that User
-        var student = _mapper.Map<Student>(dto);
-        student.UserID = user.UserID;
-        _context.Students.Add(student);
-        await _context.SaveChangesAsync();
-
-        var created = await _context.Students
-            .Include(s => s.User)
-            .Include(s => s.Grade).ThenInclude(g => g.ClassTeacherStaff).ThenInclude(ct => ct.User)
-            .FirstAsync(s => s.StudentID == student.StudentID);
-
-        return CreatedAtAction(nameof(GetById),
-            new { id = created.StudentID },
-            ApiResponse<StudentDto>.Ok(_mapper.Map<StudentDto>(created), "Student created."));
+        return Ok(ApiResponse<int?>.Ok(studentId));
     }
 
+    [HttpGet("by-parent-user/{userId:int}")]
+    [AllowAnonymous]
+    public async Task<ActionResult<ApiResponse<int?>>> GetFirstChildIdByParentUserId(int userId)
+    {
+        var studentId = await _context.Students
+            .Where(s => s.Parents.Any(p => p.UserID == userId))
+            .Select(s => (int?)s.StudentID)
+            .FirstOrDefaultAsync();
+
+        return Ok(ApiResponse<int?>.Ok(studentId));
+    }
     [HttpPut("{id:int}")]
     [Authorize(Roles = "Admin,Teacher")]
     public async Task<ActionResult<ApiResponse<StudentDto>>> Update(int id, [FromBody] UpdateStudentDto dto)
@@ -112,7 +87,7 @@ public class StudentsController(DBContext context, IMapper mapper) : ControllerB
         student.User.Firstname = dto.Firstname;
         student.User.Lastname = dto.Lastname;
         student.User.Email = dto.Email;
-        student.User.UpdatedAt = DateTime.UtcNow;
+        student.User.ModifiedAt = DateTime.UtcNow;
 
         student.DOB = dto.DOB;
         student.EnrolmentDate = dto.EnrolmentDate;

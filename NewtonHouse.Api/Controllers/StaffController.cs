@@ -13,10 +13,16 @@ namespace NewtonHouse.Api.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
-public class StaffController(DBContext context, IMapper mapper) : ControllerBase
+public class StaffController : ControllerBase
 {
-    private readonly DBContext _context = context;
-    private readonly IMapper _mapper = mapper;
+    private readonly DBContext _context;
+    private readonly IMapper _mapper;
+
+    public StaffController(DBContext context, IMapper mapper)
+    {
+        _context = context;
+        _mapper = mapper;
+    }
 
     [HttpGet]
     public async Task<ActionResult<ApiResponse<IEnumerable<StaffDto>>>> GetAll()
@@ -49,16 +55,16 @@ public class StaffController(DBContext context, IMapper mapper) : ControllerBase
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);
 
-        if (!Enum.IsDefined(dto.JobRole))
+        if (!StaffMembers.All.Contains(dto.JobRole, StringComparer.OrdinalIgnoreCase))
             return BadRequest(ApiResponse<StaffDto>.Fail("Invalid job role."));
 
-        if (await _context.Users.AnyAsync(u => u.Username == dto.Username))
+        if (await _context.AppUsers.AnyAsync(u => u.Username == dto.Username))
             return BadRequest(ApiResponse<StaffDto>.Fail("Username already exists."));
 
-        if (await _context.Users.AnyAsync(u => u.Email == dto.Email))
+        if (await _context.AppUsers.AnyAsync(u => u.Email == dto.Email))
             return BadRequest(ApiResponse<StaffDto>.Fail("Email already exists."));
 
-        var user = new User
+        var user = new AppUser
         {
             Username = dto.Username,
             PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password),
@@ -69,7 +75,7 @@ public class StaffController(DBContext context, IMapper mapper) : ControllerBase
             DateCreated = DateTime.UtcNow,
             IsActive = true
         };
-        _context.Users.Add(user);
+        _context.AppUsers.Add(user);
         await _context.SaveChangesAsync();
 
         var staff = _mapper.Map<Staff>(dto);
@@ -92,7 +98,7 @@ public class StaffController(DBContext context, IMapper mapper) : ControllerBase
         if (!ModelState.IsValid) return BadRequest(ModelState);
         if (id != dto.StaffID) return BadRequest(ApiResponse<StaffDto>.Fail("ID mismatch."));
 
-        if (!Enum.IsDefined(dto.JobRole))
+        if (!StaffMembers.All.Contains(dto.JobRole, StringComparer.OrdinalIgnoreCase))
             return BadRequest(ApiResponse<StaffDto>.Fail("Invalid job role."));
 
         var staff = await _context.Staff.Include(s => s.User)
@@ -104,7 +110,7 @@ public class StaffController(DBContext context, IMapper mapper) : ControllerBase
         staff.User.Firstname = dto.Firstname;
         staff.User.Lastname = dto.Lastname;
         staff.User.Email = dto.Email;
-        staff.User.UpdatedAt = DateTime.UtcNow;
+        staff.User.ModifiedAt = DateTime.UtcNow;
         staff.User.UserRole = MapJobRoleToUserRole(dto.JobRole);
         staff.ContactNumber = dto.ContactNumber;
         staff.JobRole = dto.JobRole;
@@ -130,37 +136,37 @@ public class StaffController(DBContext context, IMapper mapper) : ControllerBase
         return Ok(ApiResponse<object>.Ok(null, "Staff deleted."));
     }
 
-    private static UserRoles MapJobRoleToUserRole(StaffMembers jobRole) => jobRole switch
+    // Returns the UserRole (string) for a given job role.
+    private static string MapJobRoleToUserRole(string jobRole) => jobRole switch
     {
         StaffMembers.Teacher => UserRoles.Teacher,
-        StaffMembers.HeadOfDepartment => UserRoles.Teacher,
+        StaffMembers.HeadOfDepartment => UserRoles.HeadOfDepartment,
         StaffMembers.Principal => UserRoles.Admin,
         StaffMembers.VicePrincipal => UserRoles.Admin,
-        StaffMembers.Receptionist => UserRoles.Admin,
-        _ => UserRoles.Staff
+        StaffMembers.Administrator => UserRoles.Admin,
+        _ => UserRoles.Teacher   // Support → default
     };
 
     [HttpGet("contacts")]
-    [AllowAnonymous]   // or [Authorize] — your choice
+    [AllowAnonymous]
     public async Task<ActionResult<ApiResponse<IEnumerable<TeacherContactDto>>>> GetTeacherContacts()
     {
         var teachers = await _context.Staff
             .AsNoTracking()
-            .Include(s => s.User)
             .Where(s => s.JobRole == StaffMembers.Teacher
                      || s.JobRole == StaffMembers.HeadOfDepartment)
             .Select(s => new TeacherContactDto
             {
                 StaffID = s.StaffID,
-                Fullname = s.User.Firstname + " " + s.User.Lastname,
+                Fullname = s.User.FullName,
                 JobRole = s.JobRole,
                 Email = s.User.Email,
                 ContactNumber = s.ContactNumber,
                 ClassTeacherOf = _context.Grades
                     .Where(g => g.ClassTeacherStaffID == s.StaffID)
-                    .Select(g => g.GradeLevel.ToString() + " " + g.ClassSymbol.ToString())
+                    .Select(g => g.GradeLevel + " " + g.ClassSymbol)
                     .ToList(),
-                SubjectsTaught = _context.SubjectStaffs
+                SubjectsTaught = _context.StaffSubjects
                     .Where(ss => ss.StaffID == s.StaffID)
                     .Select(ss => ss.Subject.Description)
                     .Distinct()
@@ -170,5 +176,5 @@ public class StaffController(DBContext context, IMapper mapper) : ControllerBase
             .ToListAsync();
 
         return Ok(ApiResponse<IEnumerable<TeacherContactDto>>.Ok(teachers));
-    }   
-}
+    }
+}   

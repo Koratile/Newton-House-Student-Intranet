@@ -1,4 +1,5 @@
-﻿@model NewtonHouse.Core.Dtos.Notice.NoticeDto
+﻿@using NewtonHouse.Core.Data
+@model NewtonHouse.Core.Dtos.Notice.NoticeDto
 
 <div asp-validation-summary="ModelOnly" class="nh-alert nh-alert-danger"></div>
 
@@ -10,8 +11,13 @@
 
 <div class="form-row">
     <label asp-for="NoticeType">Type</label>
-    <select asp-for="NoticeType" class="nh-input"
-            asp-items="Html.GetEnumSelectList<NewtonHouse.Core.Data.NoticeTypes>()"></select>
+    <select asp-for="NoticeType" class="nh-input">
+        <option value="@NoticeTypes.General">General</option>
+        <option value="@NoticeTypes.Academic">Academic</option>
+        <option value="@NoticeTypes.Event">Event</option>
+        <option value="@NoticeTypes.Urgent">Urgent</option>
+        <option value="@NoticeTypes.Holiday">Holiday</option>
+    </select>
 </div>
 
 <div class="form-row">

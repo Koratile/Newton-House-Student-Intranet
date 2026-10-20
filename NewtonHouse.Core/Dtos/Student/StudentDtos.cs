@@ -24,10 +24,10 @@ public class StudentDto
     public int GradeID { get; set; }
 
     [Display(Name = "Grade")]
-    public Grades? GradeLevel { get; set; }
+    public string GradeLevel { get; set; }
 
     [Display(Name = "Class")]
-    public ClassSymbols? ClassSymbol { get; set; }
+    public string ClassSymbol { get; set; }
 
     [Display(Name = "Class Teacher")]
     public string ClassTeacher { get; set; }

@@ -7,17 +7,12 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using NewtonHouse.Core.Data;
 
-namespace NewtonHouse.Infrastructure;
+namespace NewtonHouse.Core.Infrastructure;
 
-public class DatabaseHealthCheck : IHealthCheck
+public class DatabaseHealthCheck(DBContext db) : IHealthCheck
 {
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);
-    private readonly DBContext _db;
-
-    public DatabaseHealthCheck(DBContext db)
-    {
-        _db = db;
-    }
+    private readonly DBContext _db = db;
 
     public async Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancellationToken = default)
     {

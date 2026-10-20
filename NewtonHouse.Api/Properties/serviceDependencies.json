@@ -5,8 +5,7 @@
     },
     "mssql1": {
       "type": "mssql",
-      "connectionId": "ConnectionStrings:DBConnection",
-      "dynamicId": null
+      "connectionId": "ConnectionStrings:DBConnection"
     }
   }
 }

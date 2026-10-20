@@ -1,20 +1,26 @@
-@using ReportCardStatus = NewtonHouse.Core.Data.ReportCardStatus
+@using NewtonHouse.Core.Data
 @model IEnumerable<NewtonHouse.ViewModels.ReportCardSummary>
 @{
     ViewData["Title"] = "Report Cards";
 
-    string StatusText(ReportCardStatus s) => s switch
+    string StatusText(string code) => code switch
     {
-        ReportCardStatus.SentToParents => "Sent to Parents",
-        _ => s.ToString()
+        ReportCardStatuses.Draft => "Draft",
+        ReportCardStatuses.PendingReview => "Pending Review",
+        ReportCardStatuses.Approved => "Approved",
+        ReportCardStatuses.Published => "Published",
+        ReportCardStatuses.Archived => "Archived",
+        ReportCardStatuses.Withdrawn => "Withdrawn",
+        _ => code ?? "—"
     };
-    string StatusClass(ReportCardStatus s) => s switch
+    string StatusClass(string code) => code switch
     {
-        ReportCardStatus.SentToParents => "badge-green",
-        ReportCardStatus.Published => "badge-blue",
-        ReportCardStatus.Reviewed => "badge-blue",
-        ReportCardStatus.Draft => "badge-gold",
-        ReportCardStatus.Archived => "badge-grey",
+        ReportCardStatuses.Published => "badge-green",
+        ReportCardStatuses.Approved => "badge-blue",
+        ReportCardStatuses.PendingReview => "badge-blue",
+        ReportCardStatuses.Draft => "badge-gold",
+        ReportCardStatuses.Archived => "badge-grey",
+        ReportCardStatuses.Withdrawn => "badge-red",
         _ => "badge-grey"
     };
 }
@@ -54,7 +60,7 @@
                     @foreach (var r in Model)
                     {
                         <tr>
-                            <td><strong style="color:#2b2f33;">Term @((int)r.Term)</strong></td>
+                            <td><strong style="color:#2b2f33;">Term @(r.Term)</strong></td>
                             <td>@r.Year</td>
                             <td>@r.Grade</td>
                             <td>@r.AverageMark.ToString("0.#")%</td>
@@ -62,7 +68,7 @@
                             <td><span class="badge-ac @StatusClass(r.Status)">@StatusText(r.Status)</span></td>
                             <td>@r.DateIssued.ToString("dd MMM yyyy")</td>
                             <td>
-                                @if (r.Status == ReportCardStatus.Draft)
+                                @if (r.Status == ReportCardStatuses.Draft)
                                 {
                                     <span class="ac-muted">In progress</span>
                                 }

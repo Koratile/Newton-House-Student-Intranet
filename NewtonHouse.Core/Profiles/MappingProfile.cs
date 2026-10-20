@@ -1,21 +1,16 @@
 ﻿#nullable disable
 using AutoMapper;
 using NewtonHouse.Core.Data;
-using NewtonHouse.Core.Dtos.Assessment;
+using NewtonHouse.Core.Dtos.Academic;
+using NewtonHouse.Core.Dtos.Admin;
 using NewtonHouse.Core.Dtos.Attendance;
-using NewtonHouse.Core.Dtos.Form;
-using NewtonHouse.Core.Dtos.Grade;
 using NewtonHouse.Core.Dtos.Homework;
 using NewtonHouse.Core.Dtos.Location;
 using NewtonHouse.Core.Dtos.Media;
 using NewtonHouse.Core.Dtos.Notice;
 using NewtonHouse.Core.Dtos.Parent;
-using NewtonHouse.Core.Dtos.SignedForm;
 using NewtonHouse.Core.Dtos.Staff;
 using NewtonHouse.Core.Dtos.Student;
-using NewtonHouse.Core.Dtos.Subject;
-using NewtonHouse.Core.Dtos.TeacherComment;
-using NewtonHouse.Core.Dtos.Timetable;
 using NewtonHouse.Core.Dtos.User;
 using NewtonHouse.Core.Models;
 
@@ -28,83 +23,89 @@ public class MappingProfile : Profile
         // ============================================================
         // USER
         // ============================================================
-        CreateMap<User, UserDto>();
-        CreateMap<CreateUserDto, User>()
+        CreateMap<AppUser, UserDto>();
+        CreateMap<CreateUserDto, AppUser>()
             .ForMember(d => d.PasswordHash, o => o.Ignore())
             .ForMember(d => d.DateCreated, o => o.MapFrom(_ => DateTime.UtcNow))
             .ForMember(d => d.IsActive, o => o.MapFrom(_ => true))
             .ForMember(d => d.Student, o => o.Ignore())
             .ForMember(d => d.Parent, o => o.Ignore())
             .ForMember(d => d.Staff, o => o.Ignore())
-            .ForMember(d => d.UpdatedAt, o => o.Ignore());
-        CreateMap<UpdateUserDto, User>()
+            .ForMember(d => d.ModifiedAt, o => o.Ignore());
+        CreateMap<UpdateUserDto, AppUser>()
             .ForMember(d => d.PasswordHash, o => o.Ignore())
             .ForMember(d => d.DateCreated, o => o.Ignore())
             .ForMember(d => d.Student, o => o.Ignore())
             .ForMember(d => d.Parent, o => o.Ignore())
             .ForMember(d => d.Staff, o => o.Ignore())
-            .ForMember(d => d.UpdatedAt, o => o.MapFrom(_ => DateTime.UtcNow));
+            .ForMember(d => d.ModifiedAt, o => o.MapFrom(_ => DateTime.UtcNow));
 
         // ============================================================
         // STUDENT
         // ============================================================
         CreateMap<Student, StudentDto>()
-            // Fullname comes from User
             .ForMember(d => d.Fullname,
-                o => o.MapFrom(s => s.User.Firstname + " " + s.User.Lastname))
-            // Grade info via Grade navigation
+                o => o.MapFrom(s => s.User.FullName))
             .ForMember(d => d.GradeLevel,
-                o => o.MapFrom(s => s.Grade != null ? (Grades?)s.Grade.GradeLevel : null))
+                o => o.MapFrom(s => s.Grade != null ? s.Grade.GradeLevel : null))
             .ForMember(d => d.ClassSymbol,
-                o => o.MapFrom(s => s.Grade != null ? (ClassSymbols?)s.Grade.ClassSymbol : null))
-            // Class teacher name comes from Grade -> Staff -> User
+                o => o.MapFrom(s => s.Grade != null ? s.Grade.ClassSymbol : null))
             .ForMember(d => d.ClassTeacher,
                 o => o.MapFrom(s => s.Grade != null && s.Grade.ClassTeacherStaff != null
-                    ? s.Grade.ClassTeacherStaff.User.Firstname + " " + s.Grade.ClassTeacherStaff.User.Lastname
+                    ? s.Grade.ClassTeacherStaff.User.FullName
                     : null))
-            // AttendanceRate comes from the view — leave null here,
-            // the service layer will set it after querying vw_StudentAttendanceRate
-            .ForMember(d => d.AttendanceRate, o => o.Ignore());
+            .ForMember(d => d.AttendanceRate, o => o.Ignore())
+            .ForMember(d => d.Age, o => o.Ignore());
 
         CreateMap<CreateStudentDto, Student>()
-            .ForMember(d => d.UserID, o => o.Ignore())  // set in service after User is created
+            .ForMember(d => d.UserID, o => o.Ignore())
             .ForMember(d => d.User, o => o.Ignore())
             .ForMember(d => d.Grade, o => o.Ignore())
-            .ForMember(d => d.CreatedAt, o => o.MapFrom(_ => DateTime.UtcNow));
+            .ForMember(d => d.StudentSubjects, o => o.Ignore())
+            .ForMember(d => d.CreatedAt, o => o.MapFrom(_ => DateTime.UtcNow))
+            .ForMember(d => d.ModifiedAt, o => o.Ignore())
+            .ForMember(d => d.IsActive, o => o.MapFrom(_ => true))
+            .ForMember(d => d.DeletedAt, o => o.Ignore());
 
         CreateMap<UpdateStudentDto, Student>()
             .ForMember(d => d.UserID, o => o.Ignore())
             .ForMember(d => d.User, o => o.Ignore())
             .ForMember(d => d.Grade, o => o.Ignore())
-            .ForMember(d => d.CreatedAt, o => o.Ignore());
+            .ForMember(d => d.StudentSubjects, o => o.Ignore())
+            .ForMember(d => d.CreatedAt, o => o.Ignore())
+            .ForMember(d => d.ModifiedAt, o => o.MapFrom(_ => DateTime.UtcNow))
+            .ForMember(d => d.IsActive, o => o.Ignore())
+            .ForMember(d => d.DeletedAt, o => o.Ignore());
 
         // ============================================================
         // STAFF
         // ============================================================
         CreateMap<Staff, StaffDto>()
-            .ForMember(d => d.Fullname,
-                o => o.MapFrom(s => s.User.Firstname + " " + s.User.Lastname))
-            .ForMember(d => d.Email,
-                o => o.MapFrom(s => s.User.Email));
+            .ForMember(d => d.Fullname, o => o.MapFrom(s => s.User.FullName))
+            .ForMember(d => d.Email, o => o.MapFrom(s => s.User.Email));
 
         CreateMap<CreateStaffDto, Staff>()
             .ForMember(d => d.UserID, o => o.Ignore())
             .ForMember(d => d.User, o => o.Ignore())
-            .ForMember(d => d.CreatedAt, o => o.MapFrom(_ => DateTime.UtcNow));
+            .ForMember(d => d.CreatedAt, o => o.MapFrom(_ => DateTime.UtcNow))
+            .ForMember(d => d.ModifiedAt, o => o.Ignore())
+            .ForMember(d => d.IsActive, o => o.MapFrom(_ => true))
+            .ForMember(d => d.DeletedAt, o => o.Ignore());
 
         CreateMap<UpdateStaffDto, Staff>()
             .ForMember(d => d.UserID, o => o.Ignore())
             .ForMember(d => d.User, o => o.Ignore())
-            .ForMember(d => d.CreatedAt, o => o.Ignore());
+            .ForMember(d => d.CreatedAt, o => o.Ignore())
+            .ForMember(d => d.ModifiedAt, o => o.MapFrom(_ => DateTime.UtcNow))
+            .ForMember(d => d.IsActive, o => o.Ignore())
+            .ForMember(d => d.DeletedAt, o => o.Ignore());
 
         // ============================================================
         // PARENT
         // ============================================================
         CreateMap<Parent, ParentDto>()
-            .ForMember(d => d.Fullname,
-                o => o.MapFrom(p => p.User.Firstname + " " + p.User.Lastname))
-            .ForMember(d => d.Email,
-                o => o.MapFrom(p => p.User.Email))
+            .ForMember(d => d.Fullname, o => o.MapFrom(p => p.User.FullName))
+            .ForMember(d => d.Email, o => o.MapFrom(p => p.User.Email))
             .ForMember(d => d.ChildCount,
                 o => o.MapFrom(p => p.Students != null ? p.Students.Count : 0));
 
@@ -112,91 +113,166 @@ public class MappingProfile : Profile
             .ForMember(d => d.UserID, o => o.Ignore())
             .ForMember(d => d.User, o => o.Ignore())
             .ForMember(d => d.Students, o => o.Ignore())
-            .ForMember(d => d.CreatedAt, o => o.MapFrom(_ => DateTime.UtcNow));
+            .ForMember(d => d.CreatedAt, o => o.MapFrom(_ => DateTime.UtcNow))
+            .ForMember(d => d.ModifiedAt, o => o.Ignore())
+            .ForMember(d => d.IsActive, o => o.MapFrom(_ => true))
+            .ForMember(d => d.DeletedAt, o => o.Ignore());
 
         CreateMap<UpdateParentDto, Parent>()
             .ForMember(d => d.UserID, o => o.Ignore())
             .ForMember(d => d.User, o => o.Ignore())
             .ForMember(d => d.Students, o => o.Ignore())
-            .ForMember(d => d.CreatedAt, o => o.Ignore());
+            .ForMember(d => d.CreatedAt, o => o.Ignore())
+            .ForMember(d => d.ModifiedAt, o => o.MapFrom(_ => DateTime.UtcNow))
+            .ForMember(d => d.IsActive, o => o.Ignore())
+            .ForMember(d => d.DeletedAt, o => o.Ignore());
 
         // ============================================================
-        // GRADE
+        // ACADEMIC — GRADE
         // ============================================================
         CreateMap<Grade, GradeDto>()
             .ForMember(d => d.ClassTeacherName,
                 o => o.MapFrom(g => g.ClassTeacherStaff != null
-                    ? g.ClassTeacherStaff.User.Firstname + " " + g.ClassTeacherStaff.User.Lastname
+                    ? g.ClassTeacherStaff.User.FullName
                     : null))
             .ForMember(d => d.StudentCount,
                 o => o.MapFrom(g => g.Students != null ? g.Students.Count : 0));
 
         CreateMap<CreateGradeDto, Grade>()
+            .ForMember(d => d.GradeID, o => o.Ignore())
             .ForMember(d => d.ClassTeacherStaff, o => o.Ignore())
             .ForMember(d => d.Students, o => o.Ignore())
-            .ForMember(d => d.ClassTeacherStaffID, o => o.MapFrom(s => s.ClassTeacherStaffID));
+            .ForMember(d => d.StaffSubjects, o => o.Ignore());
 
         CreateMap<UpdateGradeDto, Grade>()
             .ForMember(d => d.ClassTeacherStaff, o => o.Ignore())
             .ForMember(d => d.Students, o => o.Ignore())
-            .ForMember(d => d.ClassTeacherStaffID, o => o.MapFrom(s => s.ClassTeacherStaffID));
+            .ForMember(d => d.StaffSubjects, o => o.Ignore());
 
         // ============================================================
-        // SUBJECT
+        // ACADEMIC — SUBJECT
         // ============================================================
         CreateMap<Subject, SubjectDto>();
-        CreateMap<CreateSubjectDto, Subject>();
-        CreateMap<UpdateSubjectDto, Subject>();
+        CreateMap<CreateSubjectDto, Subject>()
+            .ForMember(d => d.SubjectID, o => o.Ignore())
+            .ForMember(d => d.Assessments, o => o.Ignore())
+            .ForMember(d => d.Homeworks, o => o.Ignore())
+            .ForMember(d => d.StudentSubjects, o => o.Ignore())
+            .ForMember(d => d.StaffSubject, o => o.Ignore())
+            .ForMember(d => d.Timetables, o => o.Ignore())
+            .ForMember(d => d.Grades, o => o.Ignore());
+
+        CreateMap<UpdateSubjectDto, Subject>()
+            .ForMember(d => d.Assessments, o => o.Ignore())
+            .ForMember(d => d.Homeworks, o => o.Ignore())
+            .ForMember(d => d.StudentSubjects, o => o.Ignore())
+            .ForMember(d => d.StaffSubject, o => o.Ignore())
+            .ForMember(d => d.Timetables, o => o.Ignore())
+            .ForMember(d => d.Grades, o => o.Ignore());
 
         // ============================================================
-        // ASSESSMENT
+        // ACADEMIC — ASSESSMENT LOOKUPS
+        // ============================================================
+        CreateMap<AssessmentType, AssessmentTypeDto>();
+        CreateMap<AssessmentStatus, AssessmentStatusDto>();
+
+        // ============================================================
+        // ACADEMIC — ASSESSMENT
         // ============================================================
         CreateMap<Assessment, AssessmentDto>()
-            .ForMember(d => d.Subject,
-                o => o.MapFrom(a => a.Subject != null ? a.Subject.SubjectType : default))
+            .ForMember(d => d.AssessmentTypeCode,
+                o => o.MapFrom(a => a.AssessmentType.Code))
+            .ForMember(d => d.AssessmentTypeName,
+                o => o.MapFrom(a => a.AssessmentType.DisplayName))
+            .ForMember(d => d.AssessmentStatusCode,
+                o => o.MapFrom(a => a.AssessmentStatus.Code))
+            .ForMember(d => d.AssessmentStatusName,
+                o => o.MapFrom(a => a.AssessmentStatus.DisplayName))
             .ForMember(d => d.GradeName,
                 o => o.MapFrom(a => a.Grade != null
-                    ? $"{a.Grade.GradeLevel}{a.Grade.ClassSymbol}"
+                    ? a.Grade.GradeLevel + " " + a.Grade.ClassSymbol
+                    : null))
+            .ForMember(d => d.SubjectName,
+                o => o.MapFrom(a => a.Subject != null
+                    ? a.Subject.Description
                     : null))
             .ForMember(d => d.CreatedByName,
                 o => o.MapFrom(a => a.CreatedByStaff != null
-                    ? a.CreatedByStaff.User.Firstname + " " + a.CreatedByStaff.User.Lastname
+                    ? a.CreatedByStaff.User.FullName
                     : null))
-            .ForMember(d => d.Results, o => o.MapFrom(a => a.AssessmentResults));
+            .ForMember(d => d.Results,
+                o => o.MapFrom(a => a.AssessmentResults));
 
         CreateMap<AssessmentResult, AssessmentResultDto>()
             .ForMember(d => d.StudentName,
-                o => o.MapFrom(r => r.Student.User.Firstname + " " + r.Student.User.Lastname))
+                o => o.MapFrom(r => r.Student.User.FullName))
             .ForMember(d => d.TotalMarks,
-                o => o.MapFrom(r => r.Assessment.TotalMarks));
+                o => o.MapFrom(r => r.Assessment != null
+                    ? r.Assessment.TotalMarks
+                    : 0));
 
         CreateMap<CreateAssessmentDto, Assessment>()
-            .ForMember(d => d.Subject, o => o.Ignore())
+            .ForMember(d => d.AssessmentID, o => o.Ignore())
+            .ForMember(d => d.AssessmentType, o => o.Ignore())
+            .ForMember(d => d.AssessmentStatus, o => o.Ignore())
             .ForMember(d => d.Grade, o => o.Ignore())
+            .ForMember(d => d.Subject, o => o.Ignore())
             .ForMember(d => d.CreatedByStaff, o => o.Ignore())
             .ForMember(d => d.AssessmentResults, o => o.Ignore())
-            .ForMember(d => d.CreatedAt, o => o.MapFrom(_ => DateTime.UtcNow));
+            .ForMember(d => d.CreatedAt, o => o.MapFrom(_ => DateTime.UtcNow))
+            .ForMember(d => d.ModifiedAt, o => o.Ignore());
 
         CreateMap<UpdateAssessmentDto, Assessment>()
-            .ForMember(d => d.Subject, o => o.Ignore())
+            .ForMember(d => d.AssessmentType, o => o.Ignore())
+            .ForMember(d => d.AssessmentStatus, o => o.Ignore())
             .ForMember(d => d.Grade, o => o.Ignore())
+            .ForMember(d => d.Subject, o => o.Ignore())
             .ForMember(d => d.CreatedByStaff, o => o.Ignore())
             .ForMember(d => d.AssessmentResults, o => o.Ignore())
-            .ForMember(d => d.CreatedAt, o => o.Ignore());
+            .ForMember(d => d.CreatedAt, o => o.Ignore())
+            .ForMember(d => d.ModifiedAt, o => o.MapFrom(_ => DateTime.UtcNow));
+
+        // ============================================================
+        // ACADEMIC — TIMETABLE
+        // ============================================================
+        CreateMap<Timetable, TimetableDto>()
+            .ForMember(d => d.GradeName,
+                o => o.MapFrom(t => t.Grade != null
+                    ? t.Grade.GradeLevel + " " + t.Grade.ClassSymbol
+                    : null))
+            .ForMember(d => d.SubjectName,
+                o => o.MapFrom(t => t.Subject != null ? t.Subject.Description : null))
+            .ForMember(d => d.StaffName,
+                o => o.MapFrom(t => t.Staff != null ? t.Staff.User.FullName : null))
+            .ForMember(d => d.LocationName,
+                o => o.MapFrom(t => t.Location != null ? t.Location.LocationName : null));
+
+        CreateMap<CreateTimetableDto, Timetable>()
+            .ForMember(d => d.TimetableID, o => o.Ignore())
+            .ForMember(d => d.Grade, o => o.Ignore())
+            .ForMember(d => d.Subject, o => o.Ignore())
+            .ForMember(d => d.Staff, o => o.Ignore())
+            .ForMember(d => d.Location, o => o.Ignore());
 
         // ============================================================
         // ATTENDANCE
         // ============================================================
         CreateMap<AttendanceRecord, AttendanceRecordDto>()
             .ForMember(d => d.StudentName,
-                o => o.MapFrom(a => a.Student.User.Firstname + " " + a.Student.User.Lastname))
+                o => o.MapFrom(a => a.Student.User.FullName))
+            .ForMember(d => d.StatusCode,
+                o => o.MapFrom(a => a.Status != null ? a.Status.Code : null))
+            .ForMember(d => d.StatusName,
+                o => o.MapFrom(a => a.Status != null ? a.Status.DisplayName : null))
             .ForMember(d => d.RecordedByStaffName,
                 o => o.MapFrom(a => a.RecordedByStaff != null
-                    ? a.RecordedByStaff.User.Firstname + " " + a.RecordedByStaff.User.Lastname
+                    ? a.RecordedByStaff.User.FullName
                     : null));
 
         CreateMap<CreateAttendanceDto, AttendanceRecord>()
+            .ForMember(d => d.AttendanceID, o => o.Ignore())
             .ForMember(d => d.Student, o => o.Ignore())
+            .ForMember(d => d.Status, o => o.Ignore())
             .ForMember(d => d.RecordedByStaff, o => o.Ignore());
 
         CreateMap<UpdateAttendanceDto, AttendanceRecord>()
@@ -204,34 +280,8 @@ public class MappingProfile : Profile
             .ForMember(d => d.Student, o => o.Ignore())
             .ForMember(d => d.AttendanceDate, o => o.Ignore())
             .ForMember(d => d.RecordedByStaffID, o => o.Ignore())
-            .ForMember(d => d.RecordedByStaff, o => o.Ignore());
-
-        // ============================================================
-        // FORM
-        // ============================================================
-        CreateMap<Form, FormDto>()
-            .ForMember(d => d.SignedCount,
-                o => o.MapFrom(f => f.SignedForms != null ? f.SignedForms.Count : 0));
-
-        CreateMap<CreateFormDto, Form>();
-        CreateMap<UpdateFormDto, Form>();
-
-        // ============================================================
-        // SIGNED FORM
-        // ============================================================
-        CreateMap<SignedForm, SignedFormDto>()
-            .ForMember(d => d.FormName,
-                o => o.MapFrom(sf => sf.Form.DigitalForm))
-            .ForMember(d => d.StudentName,
-                o => o.MapFrom(sf => sf.Student.User.Firstname + " " + sf.Student.User.Lastname))
-            .ForMember(d => d.ParentName,
-                o => o.MapFrom(sf => sf.Parent.User.Firstname + " " + sf.Parent.User.Lastname));
-
-        CreateMap<CreateSignedFormDto, SignedForm>()
-            .ForMember(d => d.Form, o => o.Ignore())
-            .ForMember(d => d.Student, o => o.Ignore())
-            .ForMember(d => d.Parent, o => o.Ignore())
-            .ForMember(d => d.SignedDate, o => o.MapFrom(_ => DateTime.UtcNow));
+            .ForMember(d => d.RecordedByStaff, o => o.Ignore())
+            .ForMember(d => d.Status, o => o.Ignore());
 
         // ============================================================
         // HOMEWORK
@@ -241,26 +291,35 @@ public class MappingProfile : Profile
                 o => o.MapFrom(h => h.Subject != null ? h.Subject.Description : null))
             .ForMember(d => d.GradeName,
                 o => o.MapFrom(h => h.Grade != null
-                    ? $"{h.Grade.GradeLevel}{h.Grade.ClassSymbol}"
+                    ? h.Grade.GradeLevel + " " + h.Grade.ClassSymbol
+                    : null))
+            .ForMember(d => d.AssignedByStaffName,
+                o => o.MapFrom(h => h.AssignedByStaff != null
+                    ? h.AssignedByStaff.User.FullName
                     : null));
 
         CreateMap<CreateHomeworkDto, Homework>()
+            .ForMember(d => d.HomeworkID, o => o.Ignore())
             .ForMember(d => d.Subject, o => o.Ignore())
             .ForMember(d => d.Grade, o => o.Ignore())
             .ForMember(d => d.AssignedByStaff, o => o.Ignore())
-            .ForMember(d => d.CreatedAt, o => o.MapFrom(_ => DateTime.UtcNow));
+            .ForMember(d => d.CreatedAt, o => o.MapFrom(_ => DateTime.UtcNow))
+            .ForMember(d => d.ModifiedAt, o => o.Ignore());
 
         CreateMap<UpdateHomeworkDto, Homework>()
             .ForMember(d => d.Subject, o => o.Ignore())
             .ForMember(d => d.Grade, o => o.Ignore())
             .ForMember(d => d.AssignedByStaff, o => o.Ignore())
-            .ForMember(d => d.CreatedAt, o => o.Ignore());
+            .ForMember(d => d.CreatedAt, o => o.Ignore())
+            .ForMember(d => d.ModifiedAt, o => o.MapFrom(_ => DateTime.UtcNow));
 
         // ============================================================
         // LOCATION
         // ============================================================
         CreateMap<Location, LocationDto>();
-        CreateMap<CreateLocationDto, Location>();
+        CreateMap<CreateLocationDto, Location>()
+            .ForMember(d => d.LocationID, o => o.Ignore())
+            .ForMember(d => d.Timetables, o => o.Ignore());
 
         // ============================================================
         // MEDIA
@@ -268,10 +327,15 @@ public class MappingProfile : Profile
         CreateMap<Media, MediaDto>()
             .ForMember(d => d.GradeName,
                 o => o.MapFrom(m => m.Grade != null
-                    ? $"{m.Grade.GradeLevel}{m.Grade.ClassSymbol}"
+                    ? m.Grade.GradeLevel + " " + m.Grade.ClassSymbol
+                    : null))
+            .ForMember(d => d.UploadedByStaffName,
+                o => o.MapFrom(m => m.UploadedByStaff != null
+                    ? m.UploadedByStaff.User.FullName
                     : null));
 
         CreateMap<CreateMediaDto, Media>()
+            .ForMember(d => d.MediaID, o => o.Ignore())
             .ForMember(d => d.Grade, o => o.Ignore())
             .ForMember(d => d.UploadedByStaff, o => o.Ignore())
             .ForMember(d => d.UploadedAt, o => o.MapFrom(_ => DateTime.UtcNow));
@@ -282,10 +346,11 @@ public class MappingProfile : Profile
         CreateMap<Notice, NoticeDto>()
             .ForMember(d => d.StaffName,
                 o => o.MapFrom(n => n.Staff != null
-                    ? n.Staff.User.Firstname + " " + n.Staff.User.Lastname
+                    ? n.Staff.User.FullName
                     : null));
 
         CreateMap<CreateNoticeDto, Notice>()
+            .ForMember(d => d.NoticeID, o => o.Ignore())
             .ForMember(d => d.Staff, o => o.Ignore())
             .ForMember(d => d.DatePosted, o => o.MapFrom(_ => DateTime.UtcNow))
             .ForMember(d => d.UpdatedAt, o => o.Ignore());
@@ -300,14 +365,16 @@ public class MappingProfile : Profile
         // ============================================================
         CreateMap<TeacherComment, TeacherCommentDto>()
             .ForMember(d => d.StudentName,
-                o => o.MapFrom(tc => tc.Student.User.Firstname + " " + tc.Student.User.Lastname))
+                o => o.MapFrom(tc => tc.Student.User.FullName))
             .ForMember(d => d.StaffName,
-                o => o.MapFrom(tc => tc.Staff.User.Firstname + " " + tc.Staff.User.Lastname));
+                o => o.MapFrom(tc => tc.Staff.User.FullName));
 
         CreateMap<CreateTeacherCommentDto, TeacherComment>()
+            .ForMember(d => d.CommentID, o => o.Ignore())
             .ForMember(d => d.Student, o => o.Ignore())
             .ForMember(d => d.Staff, o => o.Ignore())
-            .ForMember(d => d.CreatedAt, o => o.MapFrom(_ => DateTime.UtcNow));
+            .ForMember(d => d.CreatedAt, o => o.MapFrom(_ => DateTime.UtcNow))
+            .ForMember(d => d.ModifiedAt, o => o.Ignore());
 
         CreateMap<UpdateTeacherCommentDto, TeacherComment>()
             .ForMember(d => d.StudentID, o => o.Ignore())
@@ -315,29 +382,7 @@ public class MappingProfile : Profile
             .ForMember(d => d.CommentDate, o => o.Ignore())
             .ForMember(d => d.Student, o => o.Ignore())
             .ForMember(d => d.Staff, o => o.Ignore())
-            .ForMember(d => d.CreatedAt, o => o.Ignore());
-
-        // ============================================================
-        // TIMETABLE
-        // ============================================================
-        CreateMap<Timetable, TimetableDto>()
-            .ForMember(d => d.GradeName,
-                o => o.MapFrom(t => t.Grade != null
-                    ? $"{t.Grade.GradeLevel}{t.Grade.ClassSymbol}"
-                    : null))
-            .ForMember(d => d.SubjectName,
-                o => o.MapFrom(t => t.Subject != null ? t.Subject.Description : null))
-            .ForMember(d => d.StaffName,
-                o => o.MapFrom(t => t.Staff != null
-                    ? t.Staff.User.Firstname + " " + t.Staff.User.Lastname
-                    : null))
-            .ForMember(d => d.LocationName,
-                o => o.MapFrom(t => t.Location != null ? t.Location.LocationName : null));
-
-        CreateMap<CreateTimetableDto, Timetable>()
-            .ForMember(d => d.Grade, o => o.Ignore())
-            .ForMember(d => d.Subject, o => o.Ignore())
-            .ForMember(d => d.Staff, o => o.Ignore())
-            .ForMember(d => d.Location, o => o.Ignore());
+            .ForMember(d => d.CreatedAt, o => o.Ignore())
+            .ForMember(d => d.ModifiedAt, o => o.MapFrom(_ => DateTime.UtcNow));
     }
 }

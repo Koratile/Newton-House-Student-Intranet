@@ -6,58 +6,198 @@ using NewtonHouse.Core.Models;
 
 namespace NewtonHouse.Core.Data;
 
-public partial class DBContext(DbContextOptions<DBContext> options) : DbContext(options)
+public partial class DBContext : DbContext
 {
+    public DBContext(DbContextOptions<DBContext> options)
+        : base(options)
+    {
+    }
+
+    public virtual DbSet<AppUser> AppUsers { get; set; }
+
     public virtual DbSet<Assessment> Assessments { get; set; }
+
     public virtual DbSet<AssessmentResult> AssessmentResults { get; set; }
+
+    public virtual DbSet<AssessmentStatus> AssessmentStatuses { get; set; }
+
+    public virtual DbSet<AssessmentType> AssessmentTypes { get; set; }
+
     public virtual DbSet<AttendanceRecord> AttendanceRecords { get; set; }
-    public virtual DbSet<Form> Forms { get; set; }
+
+    public virtual DbSet<AttendanceStatus> AttendanceStatuses { get; set; }
+
+    public virtual DbSet<AuditLog> AuditLogs { get; set; }
+
+    public virtual DbSet<ConsentType> ConsentTypes { get; set; }
+
+    public virtual DbSet<FeeType> FeeTypes { get; set; }
+
     public virtual DbSet<Grade> Grades { get; set; }
+
     public virtual DbSet<Homework> Homeworks { get; set; }
+
+    public virtual DbSet<Incident> Incidents { get; set; }
+
+    public virtual DbSet<Invoice> Invoices { get; set; }
+
     public virtual DbSet<Location> Locations { get; set; }
+
     public virtual DbSet<Media> Media { get; set; }
+
     public virtual DbSet<Notice> Notices { get; set; }
+
     public virtual DbSet<Parent> Parents { get; set; }
-    public virtual DbSet<SignedForm> SignedForms { get; set; }
+
+    public virtual DbSet<Payment> Payments { get; set; }
+
+    public virtual DbSet<PaymentMethod> PaymentMethods { get; set; }
+
+    public virtual DbSet<PaymentStatus> PaymentStatuses { get; set; }
+
+    public virtual DbSet<ReportCard> ReportCards { get; set; }
+
+    public virtual DbSet<ReportCardStatus> ReportCardStatuses { get; set; }
+
     public virtual DbSet<Staff> Staff { get; set; }
+
+    public virtual DbSet<StaffSubject> StaffSubjects { get; set; }
+
     public virtual DbSet<Student> Students { get; set; }
+
+    public virtual DbSet<StudentConsent> StudentConsents { get; set; }
+
+    public virtual DbSet<StudentSubject> StudentSubjects { get; set; }
+
     public virtual DbSet<Subject> Subjects { get; set; }
-    public virtual DbSet<SubjectStaff> SubjectStaffs { get; set; }
+
+    public virtual DbSet<SupportNote> SupportNotes { get; set; }
+
     public virtual DbSet<TeacherComment> TeacherComments { get; set; }
+
     public virtual DbSet<Timetable> Timetables { get; set; }
-    public virtual DbSet<User> Users { get; set; }
+
+    public virtual DbSet<WellnessCategory> WellnessCategories { get; set; }
+
+    public virtual DbSet<WellnessCheckin> WellnessCheckins { get; set; }
+
+    public virtual DbSet<vw_InvoiceSummary> vw_InvoiceSummaries { get; set; }
+
+    public virtual DbSet<vw_ReportCardSummary> vw_ReportCardSummaries { get; set; }
+
     public virtual DbSet<vw_StudentAttendanceRate> vw_StudentAttendanceRates { get; set; }
+
+    public virtual DbSet<vw_StudentBalance> vw_StudentBalances { get; set; }
+
+    public virtual DbSet<vw_StudentConsentCurrent> vw_StudentConsentCurrents { get; set; }
+
+    public virtual DbSet<vw_StudentPendingConsent> vw_StudentPendingConsents { get; set; }
+
+    public virtual DbSet<vw_StudentWellnessSummary> vw_StudentWellnessSummaries { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<AppUser>(entity =>
+        {
+            entity.HasKey(e => e.UserID);
+
+            entity.ToTable("AppUser");
+
+            entity.HasIndex(e => e.FullName, "IX_AppUser_FullName");
+
+            entity.HasIndex(e => new { e.UserRole, e.IsActive }, "IX_AppUser_Role_Active");
+
+            entity.HasIndex(e => e.Email, "UQ_AppUser_Email").IsUnique();
+
+            entity.HasIndex(e => e.Username, "UQ_AppUser_Username").IsUnique();
+
+            entity.Property(e => e.DateCreated).HasDefaultValueSql("(sysutcdatetime())", "DF_AppUser_DateCreated");
+            entity.Property(e => e.Email)
+                .IsRequired()
+                .HasMaxLength(150);
+            entity.Property(e => e.Firstname)
+                .IsRequired()
+                .HasMaxLength(150);
+            entity.Property(e => e.FullName)
+                .IsRequired()
+                .HasMaxLength(301)
+                .HasComputedColumnSql("(([Firstname]+N' ')+[Lastname])", true);
+            entity.Property(e => e.IsActive).HasDefaultValue(true, "DF_AppUser_IsActive");
+            entity.Property(e => e.Lastname)
+                .IsRequired()
+                .HasMaxLength(150);
+            entity.Property(e => e.PasswordHash)
+                .IsRequired()
+                .HasMaxLength(255);
+            entity.Property(e => e.UserRole)
+                .IsRequired()
+                .HasMaxLength(30);
+            entity.Property(e => e.Username)
+                .IsRequired()
+                .HasMaxLength(100);
+        });
+
         modelBuilder.Entity<Assessment>(entity =>
         {
-            entity.HasKey(e => e.AssessmentID).HasName("PK__Assessme__3D2BF83E84D1EAC2");
             entity.ToTable("Assessment");
 
-            entity.Property(e => e.AssessmentName).IsRequired().HasMaxLength(100);
-            entity.Property(e => e.AssessmentStatus).HasMaxLength(20);
-            entity.Property(e => e.AssessmentType).IsRequired().HasMaxLength(20);
+            entity.HasIndex(e => e.CreatedByStaffID, "IX_Assessment_CreatedByStaff");
+
+            entity.HasIndex(e => e.AssessmentDate, "IX_Assessment_Date").IsDescending();
+
+            entity.HasIndex(e => e.GradeID, "IX_Assessment_GradeID");
+
+            entity.HasIndex(e => new { e.GradeID, e.SubjectID, e.AssessmentStatusID }, "IX_Assessment_GradeSubject_Status");
+
+            entity.HasIndex(e => e.AssessmentStatusID, "IX_Assessment_StatusID");
+
+            entity.HasIndex(e => e.SubjectID, "IX_Assessment_SubjectID");
+
+            entity.HasIndex(e => e.AssessmentTypeID, "IX_Assessment_TypeID");
+
+            entity.Property(e => e.AssessmentName)
+                .IsRequired()
+                .HasMaxLength(100);
+            entity.Property(e => e.AssessmentStatusID).HasDefaultValue((byte)1, "DF_Assessment_Status");
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysutcdatetime())", "DF_Assessment_CreatedAt");
-            entity.Property(e => e.TotalMarks).HasDefaultValue(100m, "DF_Assessment_TotalMarks").HasColumnType("decimal(5, 2)");
+            entity.Property(e => e.TotalMarks)
+                .HasDefaultValue(100m, "DF_Assessment_TotalMarks")
+                .HasColumnType("decimal(5, 2)");
+
+            entity.HasOne(d => d.AssessmentStatus).WithMany(p => p.Assessments)
+                .HasForeignKey(d => d.AssessmentStatusID)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Assessment_Status");
+
+            entity.HasOne(d => d.AssessmentType).WithMany(p => p.Assessments)
+                .HasForeignKey(d => d.AssessmentTypeID)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Assessment_Type");
 
             entity.HasOne(d => d.CreatedByStaff).WithMany(p => p.Assessments)
-                .HasForeignKey(d => d.CreatedByStaffID).OnDelete(DeleteBehavior.SetNull)
+                .HasForeignKey(d => d.CreatedByStaffID)
+                .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("FK_Assessment_Staff");
 
             entity.HasOne(d => d.Grade).WithMany(p => p.Assessments)
-                .HasForeignKey(d => d.GradeID).OnDelete(DeleteBehavior.ClientSetNull)
+                .HasForeignKey(d => d.GradeID)
+                .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Assessment_Grade");
 
             entity.HasOne(d => d.Subject).WithMany(p => p.Assessments)
                 .HasForeignKey(d => d.SubjectID)
+                .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Assessment_Subject");
         });
 
         modelBuilder.Entity<AssessmentResult>(entity =>
         {
-            entity.HasKey(e => e.ResultID).HasName("PK__Assessme__97690228DBB91DDD");
+            entity.HasKey(e => e.ResultID);
+
             entity.ToTable("AssessmentResult");
+
+            entity.HasIndex(e => e.StudentID, "IX_AssessmentResult_Student");
+
             entity.HasIndex(e => new { e.AssessmentID, e.StudentID }, "UQ_Result_AssessmentStudent").IsUnique();
 
             entity.Property(e => e.Mark).HasColumnType("decimal(5, 2)");
@@ -72,43 +212,152 @@ public partial class DBContext(DbContextOptions<DBContext> options) : DbContext(
                 .HasConstraintName("FK_Result_Student");
         });
 
+        modelBuilder.Entity<AssessmentStatus>(entity =>
+        {
+            entity.ToTable("AssessmentStatus");
+
+            entity.HasIndex(e => e.Code, "UQ_AssessmentStatus_Code").IsUnique();
+
+            entity.Property(e => e.Code)
+                .IsRequired()
+                .HasMaxLength(20);
+            entity.Property(e => e.DisplayName)
+                .IsRequired()
+                .HasMaxLength(40);
+        });
+
+        modelBuilder.Entity<AssessmentType>(entity =>
+        {
+            entity.ToTable("AssessmentType");
+
+            entity.HasIndex(e => e.Code, "UQ_AssessmentType_Code").IsUnique();
+
+            entity.Property(e => e.Code)
+                .IsRequired()
+                .HasMaxLength(20);
+            entity.Property(e => e.DisplayName)
+                .IsRequired()
+                .HasMaxLength(40);
+        });
+
         modelBuilder.Entity<AttendanceRecord>(entity =>
         {
-            entity.HasKey(e => e.AttendanceID).HasName("PK__Attendan__8B69263CED18EE46");
+            entity.HasKey(e => e.AttendanceID).HasName("PK_Attendance");
+
             entity.ToTable("AttendanceRecord");
+
+            entity.HasIndex(e => e.AttendanceDate, "IX_Attendance_Date").IsDescending();
+
+            entity.HasIndex(e => e.StatusID, "IX_Attendance_Status");
+
+            entity.HasIndex(e => new { e.StudentID, e.AttendanceDate }, "IX_Attendance_Student_Date").IsDescending(false, true);
+
             entity.HasIndex(e => new { e.StudentID, e.AttendanceDate }, "UQ_Attendance_StudentDate").IsUnique();
 
             entity.Property(e => e.Remarks).HasMaxLength(500);
-            entity.Property(e => e.Status).IsRequired().HasMaxLength(20);
 
             entity.HasOne(d => d.RecordedByStaff).WithMany(p => p.AttendanceRecords)
-                .HasForeignKey(d => d.RecordedByStaffID).OnDelete(DeleteBehavior.SetNull)
+                .HasForeignKey(d => d.RecordedByStaffID)
+                .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("FK_Attendance_Staff");
+
+            entity.HasOne(d => d.Status).WithMany(p => p.AttendanceRecords)
+                .HasForeignKey(d => d.StatusID)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Attendance_Status");
 
             entity.HasOne(d => d.Student).WithMany(p => p.AttendanceRecords)
                 .HasForeignKey(d => d.StudentID)
                 .HasConstraintName("FK_Attendance_Student");
         });
 
-        modelBuilder.Entity<Form>(entity =>
+        modelBuilder.Entity<AttendanceStatus>(entity =>
         {
-            entity.HasKey(e => e.FormID).HasName("PK__Form__FB05B7BDE00FF87D");
-            entity.ToTable("Form");
+            entity.HasKey(e => e.StatusID);
 
-            entity.Property(e => e.DigitalForm).IsRequired().HasMaxLength(200);
-            entity.Property(e => e.FormType).IsRequired().HasMaxLength(20);
+            entity.ToTable("AttendanceStatus");
+
+            entity.HasIndex(e => e.Code, "UQ_AttendanceStatus_Code").IsUnique();
+
+            entity.Property(e => e.Code)
+                .IsRequired()
+                .HasMaxLength(20);
+            entity.Property(e => e.DisplayName)
+                .IsRequired()
+                .HasMaxLength(40);
+        });
+
+        modelBuilder.Entity<AuditLog>(entity =>
+        {
+            entity.HasKey(e => e.AuditID);
+
+            entity.ToTable("AuditLog");
+
+            entity.HasIndex(e => e.ChangedAt, "IX_AuditLog_ChangedAt").IsDescending();
+
+            entity.HasIndex(e => new { e.TableName, e.RowID }, "IX_AuditLog_Table_Row");
+
+            entity.Property(e => e.Action)
+                .IsRequired()
+                .HasMaxLength(10);
+            entity.Property(e => e.ChangedAt).HasDefaultValueSql("(sysutcdatetime())", "DF_AuditLog_ChangedAt");
+            entity.Property(e => e.TableName)
+                .IsRequired()
+                .HasMaxLength(100);
+
+            entity.HasOne(d => d.ChangedByNavigation).WithMany(p => p.AuditLogs)
+                .HasForeignKey(d => d.ChangedBy)
+                .HasConstraintName("FK_AuditLog_User");
+        });
+
+        modelBuilder.Entity<ConsentType>(entity =>
+        {
+            entity.ToTable("ConsentType");
+
+            entity.HasIndex(e => e.Code, "UQ_ConsentType_Code").IsUnique();
+
+            entity.Property(e => e.Code)
+                .IsRequired()
+                .HasMaxLength(30);
+            entity.Property(e => e.DisplayName)
+                .IsRequired()
+                .HasMaxLength(80);
+            entity.Property(e => e.IsRequired).HasDefaultValue(true, "DF_ConsentType_IsRequired");
+            entity.Property(e => e.Version).HasDefaultValue(1, "DF_ConsentType_Version");
+        });
+
+        modelBuilder.Entity<FeeType>(entity =>
+        {
+            entity.ToTable("FeeType");
+
+            entity.HasIndex(e => e.Code, "UQ_FeeType_Code").IsUnique();
+
+            entity.Property(e => e.Code)
+                .IsRequired()
+                .HasMaxLength(30);
+            entity.Property(e => e.DisplayName)
+                .IsRequired()
+                .HasMaxLength(60);
         });
 
         modelBuilder.Entity<Grade>(entity =>
         {
-            entity.HasKey(e => e.GradeID).HasName("PK__Grade__54F87A375E6DF092");
             entity.ToTable("Grade");
+
+            entity.HasIndex(e => e.ClassTeacherStaffID, "IX_Grade_ClassTeacherStaffID");
+
             entity.HasIndex(e => new { e.GradeLevel, e.ClassSymbol }, "UQ_Grade_LevelSymbol").IsUnique();
 
-            entity.Property(e => e.ClassSymbol).HasMaxLength(10);
+            entity.Property(e => e.ClassSymbol)
+                .IsRequired()
+                .HasMaxLength(20);
+            entity.Property(e => e.GradeLevel)
+                .IsRequired()
+                .HasMaxLength(20);
 
             entity.HasOne(d => d.ClassTeacherStaff).WithMany(p => p.Grades)
-                .HasForeignKey(d => d.ClassTeacherStaffID).OnDelete(DeleteBehavior.SetNull)
+                .HasForeignKey(d => d.ClassTeacherStaffID)
+                .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("FK_Grade_ClassTeacher");
 
             entity.HasMany(d => d.Subjects).WithMany(p => p.Grades)
@@ -124,20 +373,31 @@ public partial class DBContext(DbContextOptions<DBContext> options) : DbContext(
                     {
                         j.HasKey("GradeID", "SubjectID");
                         j.ToTable("GradeSubject");
+                        j.HasIndex(new[] { "SubjectID" }, "IX_GradeSubject_Subject");
                     });
         });
 
         modelBuilder.Entity<Homework>(entity =>
         {
-            entity.HasKey(e => e.HomeworkID).HasName("PK__Homework__FDE46A921F5F7A94");
             entity.ToTable("Homework");
+
+            entity.HasIndex(e => e.DueDate, "IX_Homework_DueDate").IsDescending();
+
+            entity.HasIndex(e => e.GradeID, "IX_Homework_GradeID");
+
+            entity.HasIndex(e => e.AssignedByStaffID, "IX_Homework_Staff");
+
+            entity.HasIndex(e => e.SubjectID, "IX_Homework_SubjectID");
 
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysutcdatetime())", "DF_Homework_CreatedAt");
             entity.Property(e => e.Description).HasMaxLength(2000);
-            entity.Property(e => e.Title).IsRequired().HasMaxLength(200);
+            entity.Property(e => e.Title)
+                .IsRequired()
+                .HasMaxLength(200);
 
             entity.HasOne(d => d.AssignedByStaff).WithMany(p => p.Homeworks)
-                .HasForeignKey(d => d.AssignedByStaffID).OnDelete(DeleteBehavior.ClientSetNull)
+                .HasForeignKey(d => d.AssignedByStaffID)
+                .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Homework_Staff");
 
             entity.HasOne(d => d.Grade).WithMany(p => p.Homeworks)
@@ -149,62 +409,165 @@ public partial class DBContext(DbContextOptions<DBContext> options) : DbContext(
                 .HasConstraintName("FK_Homework_Subject");
         });
 
+        modelBuilder.Entity<Incident>(entity =>
+        {
+            entity.ToTable("Incident", tb => tb.HasTrigger("trg_Incident_Audit"));
+
+            entity.HasIndex(e => e.Severity, "IX_Incident_Severity").IsDescending();
+
+            entity.HasIndex(e => e.Status, "IX_Incident_Status").HasFilter("([Status]<>'Resolved')");
+
+            entity.HasIndex(e => new { e.StudentID, e.OccurredAt }, "IX_Incident_Student").IsDescending(false, true);
+
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysutcdatetime())");
+            entity.Property(e => e.Description)
+                .IsRequired()
+                .HasMaxLength(2000);
+            entity.Property(e => e.Resolution).HasMaxLength(2000);
+            entity.Property(e => e.Status)
+                .IsRequired()
+                .HasMaxLength(30)
+                .HasDefaultValue("Open");
+
+            entity.HasOne(d => d.Category).WithMany(p => p.Incidents)
+                .HasForeignKey(d => d.CategoryID)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Incident_Category");
+
+            entity.HasOne(d => d.ReportedByStaff).WithMany(p => p.Incidents)
+                .HasForeignKey(d => d.ReportedByStaffID)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("FK_Incident_Staff");
+
+            entity.HasOne(d => d.Student).WithMany(p => p.Incidents)
+                .HasForeignKey(d => d.StudentID)
+                .HasConstraintName("FK_Incident_Student");
+        });
+
+        modelBuilder.Entity<Invoice>(entity =>
+        {
+            entity.ToTable("Invoice", tb => tb.HasTrigger("trg_Invoice_Audit"));
+
+            entity.HasIndex(e => e.DueDate, "IX_Invoice_DueDate").HasFilter("([StatusID] IN ((1), (3), (4)))");
+
+            entity.HasIndex(e => e.StatusID, "IX_Invoice_Status").HasFilter("([StatusID]<>(5))");
+
+            entity.HasIndex(e => new { e.StudentID, e.IssueDate }, "IX_Invoice_Student").IsDescending(false, true);
+
+            entity.HasIndex(e => new { e.AcademicYear, e.Term }, "IX_Invoice_YearTerm").IsDescending(true, false);
+
+            entity.HasIndex(e => e.InvoiceNumber, "UQ_Invoice_Number").IsUnique();
+
+            entity.Property(e => e.Amount).HasColumnType("decimal(10, 2)");
+            entity.Property(e => e.AmountPaid).HasColumnType("decimal(10, 2)");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysutcdatetime())", "DF_Invoice_CreatedAt");
+            entity.Property(e => e.Description).HasMaxLength(200);
+            entity.Property(e => e.InvoiceNumber)
+                .IsRequired()
+                .HasMaxLength(30);
+            entity.Property(e => e.Notes).HasMaxLength(500);
+            entity.Property(e => e.StatusID).HasDefaultValue((byte)1, "DF_Invoice_Status");
+            entity.Property(e => e.Term).HasMaxLength(20);
+
+            entity.HasOne(d => d.FeeType).WithMany(p => p.Invoices)
+                .HasForeignKey(d => d.FeeTypeID)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Invoice_FeeType");
+
+            entity.HasOne(d => d.Status).WithMany(p => p.Invoices)
+                .HasForeignKey(d => d.StatusID)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Invoice_Status");
+
+            entity.HasOne(d => d.Student).WithMany(p => p.Invoices)
+                .HasForeignKey(d => d.StudentID)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Invoice_Student");
+        });
+
         modelBuilder.Entity<Location>(entity =>
         {
-            entity.HasKey(e => e.LocationID).HasName("PK__Location__E7FEA4779F5677C5");
             entity.ToTable("Location");
 
-            entity.Property(e => e.LocationName).IsRequired().HasMaxLength(150);
-            entity.Property(e => e.LocationType).HasMaxLength(50);
+            entity.Property(e => e.LocationName)
+                .IsRequired()
+                .HasMaxLength(150);
+            entity.Property(e => e.LocationType).HasMaxLength(30);
             entity.Property(e => e.MapURL).HasMaxLength(500);
         });
 
         modelBuilder.Entity<Media>(entity =>
         {
-            entity.HasKey(e => e.MediaID).HasName("PK__Media__B2C2B5AFDE42FC14");
+            entity.HasKey(e => e.MediaID);
+
+            entity.HasIndex(e => e.EventDate, "IX_Media_EventDate").IsDescending();
+
+            entity.HasIndex(e => e.GradeID, "IX_Media_GradeID");
+
+            entity.HasIndex(e => e.UploadedByStaffID, "IX_Media_StaffID");
 
             entity.Property(e => e.Description).HasMaxLength(300);
-            entity.Property(e => e.FileURL).IsRequired().HasMaxLength(500);
-            entity.Property(e => e.MediaType).IsRequired().HasMaxLength(20);
+            entity.Property(e => e.FileURL)
+                .IsRequired()
+                .HasMaxLength(500);
+            entity.Property(e => e.MediaType)
+                .IsRequired()
+                .HasMaxLength(30);
             entity.Property(e => e.UploadedAt).HasDefaultValueSql("(sysutcdatetime())", "DF_Media_UploadedAt");
 
             entity.HasOne(d => d.Grade).WithMany(p => p.Media)
-                .HasForeignKey(d => d.GradeID).OnDelete(DeleteBehavior.SetNull)
+                .HasForeignKey(d => d.GradeID)
+                .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("FK_Media_Grade");
 
             entity.HasOne(d => d.UploadedByStaff).WithMany(p => p.Media)
-                .HasForeignKey(d => d.UploadedByStaffID).OnDelete(DeleteBehavior.SetNull)
+                .HasForeignKey(d => d.UploadedByStaffID)
+                .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("FK_Media_Staff");
         });
 
         modelBuilder.Entity<Notice>(entity =>
         {
-            entity.HasKey(e => e.NoticeID).HasName("PK__Notice__CE83CB85529F5CE0");
             entity.ToTable("Notice");
+
+            entity.HasIndex(e => e.DatePosted, "IX_Notice_DatePosted").IsDescending();
+
+            entity.HasIndex(e => e.IsPinned, "IX_Notice_IsPinned").HasFilter("([IsPinned]=(1))");
 
             entity.Property(e => e.DatePosted).HasDefaultValueSql("(sysutcdatetime())", "DF_Notice_DatePosted");
             entity.Property(e => e.Description).HasMaxLength(2000);
-            entity.Property(e => e.NoticeName).IsRequired().HasMaxLength(150);
-            entity.Property(e => e.NoticeType).IsRequired().HasMaxLength(20);
+            entity.Property(e => e.NoticeName)
+                .IsRequired()
+                .HasMaxLength(150);
+            entity.Property(e => e.NoticeType)
+                .IsRequired()
+                .HasMaxLength(30);
 
             entity.HasOne(d => d.Staff).WithMany(p => p.Notices)
-                .HasForeignKey(d => d.StaffID).OnDelete(DeleteBehavior.SetNull)
+                .HasForeignKey(d => d.StaffID)
+                .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("FK_Notice_Staff");
         });
 
         modelBuilder.Entity<Parent>(entity =>
         {
-            entity.HasKey(e => e.ParentID).HasName("PK__Parent__D339510FF03751DF");
             entity.ToTable("Parent");
+
+            entity.HasIndex(e => e.IsActive, "IX_Parent_IsActive").HasFilter("([IsActive]=(1))");
+
             entity.HasIndex(e => e.UserID, "UQ_Parent_UserID").IsUnique();
 
             entity.Property(e => e.Address).HasMaxLength(250);
             entity.Property(e => e.ContactNumber).HasMaxLength(20);
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysutcdatetime())", "DF_Parent_CreatedAt");
-            entity.Property(e => e.Relationship).IsRequired().HasMaxLength(20);
+            entity.Property(e => e.IsActive).HasDefaultValue(true, "DF_Parent_IsActive");
+            entity.Property(e => e.Relationship)
+                .IsRequired()
+                .HasMaxLength(20);
 
             entity.HasOne(d => d.User).WithOne(p => p.Parent)
-                .HasForeignKey<Parent>(d => d.UserID).OnDelete(DeleteBehavior.ClientSetNull)
+                .HasForeignKey<Parent>(d => d.UserID)
+                .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Parent_User");
 
             entity.HasMany(d => d.Students).WithMany(p => p.Parents)
@@ -220,99 +583,334 @@ public partial class DBContext(DbContextOptions<DBContext> options) : DbContext(
                     {
                         j.HasKey("ParentID", "StudentID");
                         j.ToTable("ParentStudent");
+                        j.HasIndex(new[] { "StudentID" }, "IX_ParentStudent_Student");
                     });
         });
 
-        modelBuilder.Entity<SignedForm>(entity =>
+        modelBuilder.Entity<Payment>(entity =>
         {
-            entity.HasKey(e => e.SignedFormID).HasName("PK__SignedFo__74282BEAF6A0238F");
-            entity.ToTable("SignedForm");
-            entity.HasIndex(e => new { e.FormID, e.StudentID, e.ParentID }, "UQ_SignedForm_FormStudentParent").IsUnique();
+            entity.ToTable("Payment", tb =>
+            {
+                tb.HasTrigger("trg_Payment_Audit");
+                tb.HasTrigger("trg_Payment_UpdateInvoice");
+            });
 
-            entity.Property(e => e.FileReference).HasColumnType("nvarchar(max)");
-            entity.Property(e => e.SignedDate).HasDefaultValueSql("(sysutcdatetime())", "DF_SignedForm_SignedDate");
+            entity.HasIndex(e => e.PaidOn, "IX_Payment_Date").IsDescending();
 
-            entity.HasOne(d => d.Form).WithMany(p => p.SignedForms)
-                .HasForeignKey(d => d.FormID)
-                .HasConstraintName("FK_SignedForm_Form");
+            entity.HasIndex(e => new { e.InvoiceID, e.PaidOn }, "IX_Payment_Invoice").IsDescending(false, true);
 
-            entity.HasOne(d => d.Parent).WithMany(p => p.SignedForms)
-                .HasForeignKey(d => d.ParentID).OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_SignedForm_Parent");
+            entity.HasIndex(e => e.MethodID, "IX_Payment_Method");
 
-            entity.HasOne(d => d.Student).WithMany(p => p.SignedForms)
+            entity.HasIndex(e => e.PaymentReference, "UQ_Payment_Reference").IsUnique();
+
+            entity.Property(e => e.Amount).HasColumnType("decimal(10, 2)");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysutcdatetime())", "DF_Payment_CreatedAt");
+            entity.Property(e => e.ExternalReference).HasMaxLength(100);
+            entity.Property(e => e.Notes).HasMaxLength(500);
+            entity.Property(e => e.PaymentReference)
+                .IsRequired()
+                .HasMaxLength(50);
+            entity.Property(e => e.StatusID).HasDefaultValue((byte)2, "DF_Payment_Status");
+
+            entity.HasOne(d => d.Invoice).WithMany(p => p.Payments)
+                .HasForeignKey(d => d.InvoiceID)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Payment_Invoice");
+
+            entity.HasOne(d => d.Method).WithMany(p => p.Payments)
+                .HasForeignKey(d => d.MethodID)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Payment_Method");
+
+            entity.HasOne(d => d.ReceivedByStaff).WithMany(p => p.Payments)
+                .HasForeignKey(d => d.ReceivedByStaffID)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("FK_Payment_Staff");
+
+            entity.HasOne(d => d.Status).WithMany(p => p.Payments)
+                .HasForeignKey(d => d.StatusID)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Payment_Status");
+        });
+
+        modelBuilder.Entity<PaymentMethod>(entity =>
+        {
+            entity.HasKey(e => e.MethodID);
+
+            entity.ToTable("PaymentMethod");
+
+            entity.HasIndex(e => e.Code, "UQ_PaymentMethod_Code").IsUnique();
+
+            entity.Property(e => e.Code)
+                .IsRequired()
+                .HasMaxLength(30);
+            entity.Property(e => e.DisplayName)
+                .IsRequired()
+                .HasMaxLength(60);
+        });
+
+        modelBuilder.Entity<PaymentStatus>(entity =>
+        {
+            entity.HasKey(e => e.StatusID);
+
+            entity.ToTable("PaymentStatus");
+
+            entity.HasIndex(e => e.Code, "UQ_PaymentStatus_Code").IsUnique();
+
+            entity.Property(e => e.Code)
+                .IsRequired()
+                .HasMaxLength(20);
+            entity.Property(e => e.DisplayName)
+                .IsRequired()
+                .HasMaxLength(40);
+        });
+
+        modelBuilder.Entity<ReportCard>(entity =>
+        {
+            entity.ToTable("ReportCard");
+
+            entity.HasIndex(e => new { e.StudentID, e.AcademicYear, e.Term }, "UQ_ReportCard_StudentTerm").IsUnique();
+
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysutcdatetime())");
+            entity.Property(e => e.OverallAverage).HasColumnType("decimal(5, 2)");
+            entity.Property(e => e.PrincipalComment).HasMaxLength(1000);
+            entity.Property(e => e.StatusID).HasDefaultValue((byte)1);
+            entity.Property(e => e.TeacherComment).HasMaxLength(1000);
+            entity.Property(e => e.Term)
+                .IsRequired()
+                .HasMaxLength(20);
+
+            entity.HasOne(d => d.Status).WithMany(p => p.ReportCards)
+                .HasForeignKey(d => d.StatusID)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_ReportCard_Status");
+
+            entity.HasOne(d => d.Student).WithMany(p => p.ReportCards)
                 .HasForeignKey(d => d.StudentID)
-                .HasConstraintName("FK_SignedForm_Student");
+                .HasConstraintName("FK_ReportCard_Student");
+        });
+
+        modelBuilder.Entity<ReportCardStatus>(entity =>
+        {
+            entity.HasKey(e => e.StatusID);
+
+            entity.ToTable("ReportCardStatus");
+
+            entity.HasIndex(e => e.Code, "UQ_ReportCardStatus_Code").IsUnique();
+
+            entity.Property(e => e.Code)
+                .IsRequired()
+                .HasMaxLength(30);
+            entity.Property(e => e.DisplayName)
+                .IsRequired()
+                .HasMaxLength(60);
         });
 
         modelBuilder.Entity<Staff>(entity =>
         {
-            entity.HasKey(e => e.StaffID).HasName("PK__Staff__96D4AAF798B819A8");
+            entity.HasIndex(e => e.IsActive, "IX_Staff_IsActive").HasFilter("([IsActive]=(1))");
+
+            entity.HasIndex(e => e.JobRole, "IX_Staff_JobRole");
+
             entity.HasIndex(e => e.UserID, "UQ_Staff_UserID").IsUnique();
 
             entity.Property(e => e.ContactNumber).HasMaxLength(20);
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysutcdatetime())", "DF_Staff_CreatedAt");
-            entity.Property(e => e.JobRole).IsRequired().HasMaxLength(20);
+            entity.Property(e => e.IsActive).HasDefaultValue(true, "DF_Staff_IsActive");
+            entity.Property(e => e.JobRole)
+                .IsRequired()
+                .HasMaxLength(30);
 
             entity.HasOne(d => d.User).WithOne(p => p.Staff)
-                .HasForeignKey<Staff>(d => d.UserID).OnDelete(DeleteBehavior.ClientSetNull)
+                .HasForeignKey<Staff>(d => d.UserID)
+                .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Staff_User");
+        });
+
+        modelBuilder.Entity<StaffSubject>(entity =>
+        {
+            entity.ToTable("StaffSubject");
+
+            entity.HasIndex(e => e.GradeID, "IX_StaffSubject_Grade");
+
+            entity.HasIndex(e => e.SubjectID, "IX_StaffSubject_Subject");
+
+            entity.HasIndex(e => e.SubjectID, "UQ_StaffSubject_OneHODPerSubject")
+                .IsUnique()
+                .HasFilter("([IsHOD]=(1))");
+
+            entity.HasIndex(e => new { e.StaffID, e.SubjectID }, "UQ_StaffSubject_UniqueAllGrades")
+                .IsUnique()
+                .HasFilter("([GradeID] IS NULL)");
+
+            entity.HasIndex(e => new { e.StaffID, e.SubjectID, e.GradeID }, "UQ_StaffSubject_UniqueGrade")
+                .IsUnique()
+                .HasFilter("([GradeID] IS NOT NULL)");
+
+            entity.HasOne(d => d.Grade).WithMany(p => p.StaffSubjects)
+                .HasForeignKey(d => d.GradeID)
+                .HasConstraintName("FK_StaffSubject_Grade");
+
+            entity.HasOne(d => d.Staff).WithMany(p => p.StaffSubjects)
+                .HasForeignKey(d => d.StaffID)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_StaffSubject_Staff");
+
+            entity.HasOne(d => d.Subject).WithOne(p => p.StaffSubject)
+                .HasForeignKey<StaffSubject>(d => d.SubjectID)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_StaffSubject_Subject");
         });
 
         modelBuilder.Entity<Student>(entity =>
         {
-            entity.HasKey(e => e.StudentID).HasName("PK__Student__32C52A799A488FAA");
             entity.ToTable("Student");
+
+            entity.HasIndex(e => e.GradeID, "IX_Student_GradeID");
+
+            entity.HasIndex(e => e.IsActive, "IX_Student_IsActive").HasFilter("([IsActive]=(1))");
+
+            entity.HasIndex(e => e.WellnessFlag, "IX_Student_WellnessFlag").HasFilter("([WellnessFlag]=(1))");
+
             entity.HasIndex(e => e.UserID, "UQ_Student_UserID").IsUnique();
 
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysutcdatetime())", "DF_Student_CreatedAt");
+            entity.Property(e => e.EmergencyName).HasMaxLength(150);
+            entity.Property(e => e.EmergencyPhone).HasMaxLength(20);
+            entity.Property(e => e.IsActive).HasDefaultValue(true, "DF_Student_IsActive");
+            entity.Property(e => e.MedicalAlert).HasMaxLength(500);
 
             entity.HasOne(d => d.Grade).WithMany(p => p.Students)
-                .HasForeignKey(d => d.GradeID).OnDelete(DeleteBehavior.ClientSetNull)
+                .HasForeignKey(d => d.GradeID)
+                .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Student_Grade");
 
             entity.HasOne(d => d.User).WithOne(p => p.Student)
-                .HasForeignKey<Student>(d => d.UserID).OnDelete(DeleteBehavior.ClientSetNull)
+                .HasForeignKey<Student>(d => d.UserID)
+                .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Student_User");
+        });
+
+        modelBuilder.Entity<StudentConsent>(entity =>
+        {
+            entity.HasKey(e => e.ConsentID);
+
+            entity.ToTable("StudentConsent", tb => tb.HasTrigger("trg_StudentConsent_Audit"));
+
+            entity.HasIndex(e => new { e.ConsentTypeID, e.StudentID, e.SignedAt }, "IX_StudentConsent_Current").IsDescending(false, false, true);
+
+            entity.HasIndex(e => e.IpAddress, "IX_StudentConsent_IpAddress").HasFilter("([IpAddress] IS NOT NULL)");
+
+            entity.HasIndex(e => new { e.StudentID, e.ConsentTypeID, e.SignedYear }, "UQ_StudentConsent_CurrentYear")
+                .IsUnique()
+                .HasFilter("([RevokedAt] IS NULL)");
+
+            entity.Property(e => e.ConsentVersion).HasDefaultValue(1, "DF_StudentConsent_Version");
+            entity.Property(e => e.IpAddress).HasMaxLength(45);
+            entity.Property(e => e.Notes).HasMaxLength(500);
+            entity.Property(e => e.RevokedReason).HasMaxLength(500);
+            entity.Property(e => e.SignedAt).HasDefaultValueSql("(sysutcdatetime())", "DF_StudentConsent_SignedAt");
+            entity.Property(e => e.SignedYear).HasComputedColumnSql("(datepart(year,[SignedAt]))", true);
+
+            entity.HasOne(d => d.ConsentType).WithMany(p => p.StudentConsents)
+                .HasForeignKey(d => d.ConsentTypeID)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_StudentConsent_Type");
+
+            entity.HasOne(d => d.SignedByParent).WithMany(p => p.StudentConsents)
+                .HasForeignKey(d => d.SignedByParentID)
+                .HasConstraintName("FK_StudentConsent_Parent");
+
+            entity.HasOne(d => d.Student).WithMany(p => p.StudentConsents)
+                .HasForeignKey(d => d.StudentID)
+                .HasConstraintName("FK_StudentConsent_Student");
+        });
+
+        modelBuilder.Entity<StudentSubject>(entity =>
+        {
+            entity.HasKey(e => new { e.StudentID, e.SubjectID });
+
+            entity.ToTable("StudentSubject");
+
+            entity.HasIndex(e => e.EnrolledOn, "IX_StudentSubject_EnrolledOn");
+
+            entity.HasIndex(e => e.SubjectID, "IX_StudentSubject_Subject");
+
+            entity.Property(e => e.EnrolledOn).HasDefaultValueSql("(sysutcdatetime())", "DF_StudentSubject_EnrolledOn");
+
+            entity.HasOne(d => d.Student).WithMany(p => p.StudentSubjects)
+                .HasForeignKey(d => d.StudentID)
+                .HasConstraintName("FK_StudentSubject_Student");
+
+            entity.HasOne(d => d.Subject).WithMany(p => p.StudentSubjects)
+                .HasForeignKey(d => d.SubjectID)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_StudentSubject_Subject");
         });
 
         modelBuilder.Entity<Subject>(entity =>
         {
-            entity.HasKey(e => e.SubjectID).HasName("PK__Subject__AC1BA3885E48B746");
             entity.ToTable("Subject");
 
-            entity.Property(e => e.Description).HasMaxLength(500);
-            entity.Property(e => e.SubjectType).IsRequired().HasMaxLength(20);
+            entity.HasIndex(e => e.SubjectType, "IX_Subject_SubjectType");
+
+            entity.Property(e => e.Description)
+                .IsRequired()
+                .HasMaxLength(500);
+            entity.Property(e => e.SubjectType)
+                .IsRequired()
+                .HasMaxLength(30);
         });
 
-        modelBuilder.Entity<SubjectStaff>(entity =>
+        modelBuilder.Entity<SupportNote>(entity =>
         {
-            entity.HasKey(e => new { e.SubjectID, e.StaffID, e.GradeID });
-            entity.ToTable("SubjectStaff");
+            entity.ToTable("SupportNote", tb => tb.HasTrigger("trg_SupportNote_Audit"));
 
-            entity.HasOne(d => d.Grade).WithMany(p => p.SubjectStaffs)
-                .HasForeignKey(d => d.GradeID)
-                .HasConstraintName("FK_SubjectStaff_Grade");
+            entity.HasIndex(e => new { e.StudentID, e.CreatedAt }, "IX_SupportNote_Student").IsDescending(false, true);
 
-            entity.HasOne(d => d.Staff).WithMany(p => p.SubjectStaffs)
-                .HasForeignKey(d => d.StaffID)
-                .HasConstraintName("FK_SubjectStaff_Staff");
+            entity.HasIndex(e => new { e.Visibility, e.CreatedAt }, "IX_SupportNote_Visibility").IsDescending(false, true);
 
-            entity.HasOne(d => d.Subject).WithMany(p => p.SubjectStaffs)
-                .HasForeignKey(d => d.SubjectID)
-                .HasConstraintName("FK_SubjectStaff_Subject");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysutcdatetime())", "DF_SupportNote_CreatedAt");
+            entity.Property(e => e.NoteText)
+                .IsRequired()
+                .HasMaxLength(2000);
+            entity.Property(e => e.Visibility)
+                .IsRequired()
+                .HasMaxLength(30)
+                .HasDefaultValue("Staff", "DF_SupportNote_Visibility");
+
+            entity.HasOne(d => d.AuthorStaff).WithMany(p => p.SupportNotes)
+                .HasForeignKey(d => d.AuthorStaffID)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_SupportNote_Staff");
+
+            entity.HasOne(d => d.Category).WithMany(p => p.SupportNotes)
+                .HasForeignKey(d => d.CategoryID)
+                .HasConstraintName("FK_SupportNote_Category");
+
+            entity.HasOne(d => d.Student).WithMany(p => p.SupportNotes)
+                .HasForeignKey(d => d.StudentID)
+                .HasConstraintName("FK_SupportNote_Student");
         });
 
         modelBuilder.Entity<TeacherComment>(entity =>
         {
-            entity.HasKey(e => e.CommentID).HasName("PK__TeacherC__C3B4DFAA8B1ED337");
+            entity.HasKey(e => e.CommentID);
+
             entity.ToTable("TeacherComment");
 
-            entity.Property(e => e.CommentText).IsRequired().HasMaxLength(1000);
+            entity.HasIndex(e => e.StaffID, "IX_Comment_Staff");
+
+            entity.HasIndex(e => new { e.StudentID, e.CommentDate }, "IX_Comment_Student").IsDescending(false, true);
+
+            entity.Property(e => e.CommentText)
+                .IsRequired()
+                .HasMaxLength(1000);
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysutcdatetime())", "DF_Comment_CreatedAt");
 
             entity.HasOne(d => d.Staff).WithMany(p => p.TeacherComments)
-                .HasForeignKey(d => d.StaffID).OnDelete(DeleteBehavior.ClientSetNull)
+                .HasForeignKey(d => d.StaffID)
+                .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Comment_Staff");
 
             entity.HasOne(d => d.Student).WithMany(p => p.TeacherComments)
@@ -322,10 +920,22 @@ public partial class DBContext(DbContextOptions<DBContext> options) : DbContext(
 
         modelBuilder.Entity<Timetable>(entity =>
         {
-            entity.HasKey(e => e.TimetableID).HasName("PK__Timetabl__68413F40F8271339");
             entity.ToTable("Timetable");
+
+            entity.HasIndex(e => new { e.DayOfWeek, e.Period }, "IX_Timetable_DayPeriod");
+
+            entity.HasIndex(e => e.LocationID, "IX_Timetable_LocationID");
+
+            entity.HasIndex(e => e.StaffID, "IX_Timetable_StaffID");
+
+            entity.HasIndex(e => e.SubjectID, "IX_Timetable_SubjectID");
+
             entity.HasIndex(e => new { e.GradeID, e.DayOfWeek, e.Period }, "UQ_Timetable_GradeSlot").IsUnique();
-            entity.HasIndex(e => new { e.LocationID, e.DayOfWeek, e.Period }, "UQ_Timetable_LocationSlot").IsUnique();
+
+            entity.HasIndex(e => new { e.LocationID, e.DayOfWeek, e.Period }, "UQ_Timetable_LocationSlot")
+                .IsUnique()
+                .HasFilter("([LocationID] IS NOT NULL)");
+
             entity.HasIndex(e => new { e.StaffID, e.DayOfWeek, e.Period }, "UQ_Timetable_StaffSlot").IsUnique();
 
             entity.HasOne(d => d.Grade).WithMany(p => p.Timetables)
@@ -333,63 +943,188 @@ public partial class DBContext(DbContextOptions<DBContext> options) : DbContext(
                 .HasConstraintName("FK_Timetable_Grade");
 
             entity.HasOne(d => d.Location).WithMany(p => p.Timetables)
-                .HasForeignKey(d => d.LocationID).OnDelete(DeleteBehavior.SetNull)
+                .HasForeignKey(d => d.LocationID)
+                .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("FK_Timetable_Location");
 
             entity.HasOne(d => d.Staff).WithMany(p => p.Timetables)
                 .HasForeignKey(d => d.StaffID)
+                .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Timetable_Staff");
 
             entity.HasOne(d => d.Subject).WithMany(p => p.Timetables)
                 .HasForeignKey(d => d.SubjectID)
+                .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Timetable_Subject");
         });
 
-        modelBuilder.Entity<User>(entity =>
+        modelBuilder.Entity<WellnessCategory>(entity =>
         {
-            entity.HasKey(e => e.UserID).HasName("PK__User__1788CCAC3D6FC509");
-            entity.ToTable("User");
-            entity.HasIndex(e => e.Email, "UQ_User_Email").IsUnique();
-            entity.HasIndex(e => e.Username, "UQ_User_Username").IsUnique();
+            entity.HasKey(e => e.CategoryID);
 
-            entity.Property(e => e.DateCreated).HasDefaultValueSql("(sysutcdatetime())", "DF_User_DateCreated");
-            entity.Property(e => e.Email).IsRequired().HasMaxLength(150);
-            entity.Property(e => e.Firstname).IsRequired().HasMaxLength(150);
-            entity.Property(e => e.IsActive).HasDefaultValue(true, "DF_User_IsActive");
-            entity.Property(e => e.Lastname).IsRequired().HasMaxLength(150);
-            entity.Property(e => e.PasswordHash).IsRequired().HasMaxLength(255);
-            entity.Property(e => e.UserRole).IsRequired().HasMaxLength(20);
-            entity.Property(e => e.Username).IsRequired().HasMaxLength(100);
+            entity.ToTable("WellnessCategory");
+
+            entity.HasIndex(e => e.Code, "UQ_WellnessCategory_Code").IsUnique();
+
+            entity.Property(e => e.Code)
+                .IsRequired()
+                .HasMaxLength(30);
+            entity.Property(e => e.DisplayName)
+                .IsRequired()
+                .HasMaxLength(60);
+        });
+
+        modelBuilder.Entity<WellnessCheckin>(entity =>
+        {
+            entity.HasKey(e => e.CheckinID);
+
+            entity.ToTable("WellnessCheckin", tb => tb.HasTrigger("trg_WellnessCheckin_Audit"));
+
+            entity.HasIndex(e => e.CategoryID, "IX_WellnessCheckin_Category");
+
+            entity.HasIndex(e => e.RecordedAt, "IX_WellnessCheckin_Recent").IsDescending();
+
+            entity.HasIndex(e => new { e.StudentID, e.RecordedAt }, "IX_WellnessCheckin_Student").IsDescending(false, true);
+
+            entity.Property(e => e.Notes).HasMaxLength(1000);
+            entity.Property(e => e.RecordedAt).HasDefaultValueSql("(sysutcdatetime())", "DF_WellnessCheckin_RecordedAt");
+
+            entity.HasOne(d => d.Category).WithMany(p => p.WellnessCheckins)
+                .HasForeignKey(d => d.CategoryID)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_WellnessCheckin_Category");
+
+            entity.HasOne(d => d.RecordedByStaff).WithMany(p => p.WellnessCheckins)
+                .HasForeignKey(d => d.RecordedByStaffID)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("FK_WellnessCheckin_Staff");
+
+            entity.HasOne(d => d.Student).WithMany(p => p.WellnessCheckins)
+                .HasForeignKey(d => d.StudentID)
+                .HasConstraintName("FK_WellnessCheckin_Student");
+        });
+
+        modelBuilder.Entity<vw_InvoiceSummary>(entity =>
+        {
+            entity
+                .HasNoKey()
+                .ToView("vw_InvoiceSummary");
+
+            entity.Property(e => e.Amount).HasColumnType("decimal(10, 2)");
+            entity.Property(e => e.AmountPaid).HasColumnType("decimal(10, 2)");
+            entity.Property(e => e.Balance).HasColumnType("decimal(11, 2)");
+            entity.Property(e => e.FeeTypeName)
+                .IsRequired()
+                .HasMaxLength(60);
+            entity.Property(e => e.GradeName)
+                .IsRequired()
+                .HasMaxLength(41);
+            entity.Property(e => e.InvoiceNumber)
+                .IsRequired()
+                .HasMaxLength(30);
+            entity.Property(e => e.StatusCode)
+                .IsRequired()
+                .HasMaxLength(20);
+            entity.Property(e => e.StatusName)
+                .IsRequired()
+                .HasMaxLength(40);
+            entity.Property(e => e.StudentName)
+                .IsRequired()
+                .HasMaxLength(301);
+            entity.Property(e => e.Term).HasMaxLength(20);
+        });
+
+        modelBuilder.Entity<vw_ReportCardSummary>(entity =>
+        {
+            entity
+                .HasNoKey()
+                .ToView("vw_ReportCardSummary");
+
+            entity.Property(e => e.GradeName)
+                .IsRequired()
+                .HasMaxLength(41);
+            entity.Property(e => e.OverallAverage).HasColumnType("decimal(5, 2)");
+            entity.Property(e => e.StatusCode)
+                .IsRequired()
+                .HasMaxLength(30);
+            entity.Property(e => e.StatusName)
+                .IsRequired()
+                .HasMaxLength(60);
+            entity.Property(e => e.StudentName)
+                .IsRequired()
+                .HasMaxLength(301);
+            entity.Property(e => e.Term)
+                .IsRequired()
+                .HasMaxLength(20);
         });
 
         modelBuilder.Entity<vw_StudentAttendanceRate>(entity =>
         {
-            entity.HasNoKey().ToView("vw_StudentAttendanceRate");
+            entity
+                .HasNoKey()
+                .ToView("vw_StudentAttendanceRate");
+
             entity.Property(e => e.AttendanceRate).HasColumnType("decimal(5, 2)");
-            entity.Property(e => e.StudentName).IsRequired().HasMaxLength(301);
+            entity.Property(e => e.StudentName)
+                .IsRequired()
+                .HasMaxLength(301);
         });
 
-        // All enum properties are stored as their string names in the database,
-        // EXCEPT the ones listed below which map to int columns.
-        var intBackedEnums = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        modelBuilder.Entity<vw_StudentBalance>(entity =>
         {
-            "DayOfWeek",
-            "Period"
-        };
+            entity
+                .HasNoKey()
+                .ToView("vw_StudentBalance");
 
-        foreach (var entityType in modelBuilder.Model.GetEntityTypes())
+            entity.Property(e => e.GradeName)
+                .IsRequired()
+                .HasMaxLength(41);
+            entity.Property(e => e.OutstandingBalance).HasColumnType("decimal(38, 2)");
+            entity.Property(e => e.StudentName)
+                .IsRequired()
+                .HasMaxLength(301);
+            entity.Property(e => e.TotalInvoiced).HasColumnType("decimal(38, 2)");
+            entity.Property(e => e.TotalPaid).HasColumnType("decimal(38, 2)");
+        });
+
+        modelBuilder.Entity<vw_StudentConsentCurrent>(entity =>
         {
-            foreach (var property in entityType.GetProperties())
-            {
-                var clrType = Nullable.GetUnderlyingType(property.ClrType) ?? property.ClrType;
-                if (!clrType.IsEnum) continue;
+            entity
+                .HasNoKey()
+                .ToView("vw_StudentConsentCurrent");
 
-                if (intBackedEnums.Contains(property.Name)) continue;
+            entity.Property(e => e.ConsentCode)
+                .IsRequired()
+                .HasMaxLength(30);
+            entity.Property(e => e.ConsentName)
+                .IsRequired()
+                .HasMaxLength(80);
+        });
 
-                property.SetProviderClrType(typeof(string));
-                property.SetMaxLength(20);
-            }
-        }
+        modelBuilder.Entity<vw_StudentPendingConsent>(entity =>
+        {
+            entity
+                .HasNoKey()
+                .ToView("vw_StudentPendingConsents");
+
+            entity.Property(e => e.ConsentCode)
+                .IsRequired()
+                .HasMaxLength(30);
+            entity.Property(e => e.ConsentName)
+                .IsRequired()
+                .HasMaxLength(80);
+        });
+
+        modelBuilder.Entity<vw_StudentWellnessSummary>(entity =>
+        {
+            entity
+                .HasNoKey()
+                .ToView("vw_StudentWellnessSummary");
+
+            entity.Property(e => e.StudentName)
+                .IsRequired()
+                .HasMaxLength(301);
+        });
 
         OnModelCreatingPartial(modelBuilder);
     }

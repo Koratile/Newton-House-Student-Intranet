@@ -1,28 +1,48 @@
 ﻿#nullable disable
-using NewtonHouse.Core.Data;
-using System.ComponentModel.DataAnnotations;
-
 namespace NewtonHouse.Core.Dtos.Staff;
 
 public class StaffDto
 {
-    [Display(Name = "Staff ID")]
     public int StaffID { get; set; }
-
-    [Display(Name = "User ID")]
     public int UserID { get; set; }
-
-    [Display(Name = "Fullname")]
+    public string Firstname { get; set; }
+    public string Lastname { get; set; }
     public string Fullname { get; set; }
-
-    [Display(Name = "Email Address")]
-    [DataType(DataType.EmailAddress)]
     public string Email { get; set; }
-
-    [Display(Name = "Contact Number")]
-    [DataType(DataType.PhoneNumber)]
+    public string JobRole { get; set; }
     public string ContactNumber { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public bool IsActive { get; set; }
+}
 
-    [Display(Name = "Job Role")]
-    public StaffMembers JobRole { get; set; }
+public class TeacherContactDto
+{
+    public int StaffID { get; set; }
+    public string Fullname { get; set; }
+    public string JobRole { get; set; }
+    public string Email { get; set; }
+    public string ContactNumber { get; set; }
+    public List<string> ClassTeacherOf { get; set; } = new();
+    public List<string> SubjectsTaught { get; set; } = new();
+}
+
+public class CreateStaffDto
+{
+    public string Firstname { get; set; }
+    public string Lastname { get; set; }
+    public string Email { get; set; }
+    public string Username { get; set; }
+    public string Password { get; set; }
+    public string JobRole { get; set; }
+    public string ContactNumber { get; set; }
+}
+
+public class UpdateStaffDto
+{
+    public int StaffID { get; set; }
+    public string Firstname { get; set; }
+    public string Lastname { get; set; }
+    public string Email { get; set; }
+    public string JobRole { get; set; }
+    public string ContactNumber { get; set; }
 }

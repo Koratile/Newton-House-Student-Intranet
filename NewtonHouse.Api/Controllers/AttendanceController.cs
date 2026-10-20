@@ -102,7 +102,7 @@ public class AttendanceController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
-    [Authorize(Roles = "Teacher,Admin")]
+    [Authorize(Roles = "Teacher,Admin,HeadOfDepartment")]
     public async Task<ActionResult<ApiResponse<AttendanceRecordDto>>> Update(int id, [FromBody] UpdateAttendanceDto dto)
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);
@@ -112,13 +112,17 @@ public class AttendanceController : ControllerBase
         if (record == null)
             return NotFound(ApiResponse<AttendanceRecordDto>.NotFound($"Attendance {id} not found."));
 
-        record.Status = dto.Status;
+        if (!await _context.AttendanceStatuses.AnyAsync(s => s.StatusID == dto.StatusID))
+            return BadRequest(ApiResponse<AttendanceRecordDto>.Fail($"Status {dto.StatusID} does not exist."));
+
+        record.StatusID = dto.StatusID;          // ← was record.Status = dto.Status
         record.Remarks = dto.Remarks;
 
         await _context.SaveChangesAsync();
 
         var updated = await _context.AttendanceRecords
             .Include(a => a.Student).ThenInclude(s => s.User)
+            .Include(a => a.Status)
             .Include(a => a.RecordedByStaff).ThenInclude(s => s.User)
             .FirstAsync(a => a.AttendanceID == id);
 

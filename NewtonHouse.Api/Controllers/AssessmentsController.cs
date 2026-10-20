@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using NewtonHouse.Core.Data;
-using NewtonHouse.Core.Dtos.Assessment;
+using NewtonHouse.Core.Dtos.Academic;
 using NewtonHouse.Core.Dtos.Common;
 using NewtonHouse.Core.Models;
 
@@ -13,22 +13,18 @@ namespace NewtonHouse.Api.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
-public class AssessmentsController : ControllerBase
+public class AssessmentsController(DBContext context, IMapper mapper) : ControllerBase
 {
-    private readonly DBContext _context;
-    private readonly IMapper _mapper;
-
-    public AssessmentsController(DBContext context, IMapper mapper)
-    {
-        _context = context;
-        _mapper = mapper;
-    }
+    private readonly DBContext _context = context;
+    private readonly IMapper _mapper = mapper;
 
     [HttpGet]
     public async Task<ActionResult<ApiResponse<IEnumerable<AssessmentDto>>>> GetAll()
     {
         var list = await _context.Assessments
             .AsNoTracking()
+            .Include(a => a.AssessmentType)
+            .Include(a => a.AssessmentStatus)
             .Include(a => a.Subject)
             .Include(a => a.Grade)
             .Include(a => a.CreatedByStaff).ThenInclude(cs => cs.User)
@@ -43,6 +39,8 @@ public class AssessmentsController : ControllerBase
     {
         var assessment = await _context.Assessments
             .AsNoTracking()
+            .Include(a => a.AssessmentType)
+            .Include(a => a.AssessmentStatus)
             .Include(a => a.Subject)
             .Include(a => a.Grade)
             .Include(a => a.CreatedByStaff).ThenInclude(cs => cs.User)
@@ -56,7 +54,7 @@ public class AssessmentsController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize(Roles = "Teacher,Admin")]
+    [Authorize(Roles = "Teacher,Admin,HeadOfDepartment")]
     public async Task<ActionResult<ApiResponse<AssessmentDto>>> Create([FromBody] CreateAssessmentDto dto)
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);
@@ -67,6 +65,12 @@ public class AssessmentsController : ControllerBase
         if (!await _context.Grades.AnyAsync(g => g.GradeID == dto.GradeID))
             return BadRequest(ApiResponse<AssessmentDto>.Fail($"Grade {dto.GradeID} does not exist."));
 
+        if (!await _context.AssessmentTypes.AnyAsync(t => t.AssessmentTypeID == dto.AssessmentTypeID))
+            return BadRequest(ApiResponse<AssessmentDto>.Fail($"Assessment type {dto.AssessmentTypeID} does not exist."));
+
+        if (!await _context.AssessmentStatuses.AnyAsync(s => s.AssessmentStatusID == dto.AssessmentStatusID))
+            return BadRequest(ApiResponse<AssessmentDto>.Fail($"Assessment status {dto.AssessmentStatusID} does not exist."));
+
         var assessment = _mapper.Map<Assessment>(dto);
         assessment.CreatedAt = DateTime.UtcNow;
 
@@ -74,6 +78,8 @@ public class AssessmentsController : ControllerBase
         await _context.SaveChangesAsync();
 
         var created = await _context.Assessments
+            .Include(a => a.AssessmentType)
+            .Include(a => a.AssessmentStatus)
             .Include(a => a.Subject)
             .Include(a => a.Grade)
             .Include(a => a.CreatedByStaff).ThenInclude(cs => cs.User)
@@ -86,7 +92,7 @@ public class AssessmentsController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
-    [Authorize(Roles = "Teacher,Admin")]
+    [Authorize(Roles = "Teacher,Admin,HeadOfDepartment")]
     public async Task<ActionResult<ApiResponse<AssessmentDto>>> Update(int id, [FromBody] UpdateAssessmentDto dto)
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);
@@ -98,22 +104,28 @@ public class AssessmentsController : ControllerBase
 
         if (!await _context.Subjects.AnyAsync(s => s.SubjectID == dto.SubjectID))
             return BadRequest(ApiResponse<AssessmentDto>.Fail($"Subject {dto.SubjectID} does not exist."));
-
         if (!await _context.Grades.AnyAsync(g => g.GradeID == dto.GradeID))
             return BadRequest(ApiResponse<AssessmentDto>.Fail($"Grade {dto.GradeID} does not exist."));
+        if (!await _context.AssessmentTypes.AnyAsync(t => t.AssessmentTypeID == dto.AssessmentTypeID))
+            return BadRequest(ApiResponse<AssessmentDto>.Fail($"Assessment type {dto.AssessmentTypeID} does not exist."));
+        if (!await _context.AssessmentStatuses.AnyAsync(s => s.AssessmentStatusID == dto.AssessmentStatusID))
+            return BadRequest(ApiResponse<AssessmentDto>.Fail($"Assessment status {dto.AssessmentStatusID} does not exist."));
 
         assessment.AssessmentName = dto.AssessmentName;
         assessment.AssessmentDate = dto.AssessmentDate;
         assessment.DueDate = dto.DueDate;
         assessment.TotalMarks = dto.TotalMarks;
-        assessment.AssessmentType = dto.AssessmentType;
-        assessment.AssessmentStatus = dto.AssessmentStatus ?? assessment.AssessmentStatus;
+        assessment.AssessmentTypeID = dto.AssessmentTypeID;
+        assessment.AssessmentStatusID = dto.AssessmentStatusID;
         assessment.SubjectID = dto.SubjectID;
         assessment.GradeID = dto.GradeID;
+        assessment.ModifiedAt = DateTime.UtcNow;
 
         await _context.SaveChangesAsync();
 
         var updated = await _context.Assessments
+            .Include(a => a.AssessmentType)
+            .Include(a => a.AssessmentStatus)
             .Include(a => a.Subject)
             .Include(a => a.Grade)
             .Include(a => a.CreatedByStaff).ThenInclude(cs => cs.User)
@@ -136,10 +148,8 @@ public class AssessmentsController : ControllerBase
         return Ok(ApiResponse<object>.Ok(null, "Assessment deleted."));
     }
 
-    // ---- per-student results ----
-
     [HttpPost("{assessmentId:int}/results")]
-    [Authorize(Roles = "Teacher,Admin")]
+    [Authorize(Roles = "Teacher,Admin,HeadOfDepartment")]
     public async Task<ActionResult<ApiResponse<AssessmentResultDto>>> AddResult(
         int assessmentId, [FromQuery] int studentId, [FromBody] decimal? mark)
     {
@@ -149,7 +159,8 @@ public class AssessmentsController : ControllerBase
         if (!await _context.Students.AnyAsync(s => s.StudentID == studentId))
             return BadRequest(ApiResponse<AssessmentResultDto>.Fail($"Student {studentId} does not exist."));
 
-        if (await _context.AssessmentResults.AnyAsync(r => r.AssessmentID == assessmentId && r.StudentID == studentId))
+        if (await _context.AssessmentResults.AnyAsync(r =>
+                r.AssessmentID == assessmentId && r.StudentID == studentId))
             return BadRequest(ApiResponse<AssessmentResultDto>.Fail("Result already exists for this student."));
 
         var result = new AssessmentResult

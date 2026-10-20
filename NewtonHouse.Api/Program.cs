@@ -4,8 +4,10 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
 using NewtonHouse.Core.Data;
+using NewtonHouse.Core.Models;
 using NewtonHouse.Core.Profiles;
 using NewtonHouse.Core.Security;
+using NewtonHouse.Core.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -23,12 +25,16 @@ builder.Services.AddDataProtection()
     .SetApplicationName("NewtonHouse")
     .PersistKeysToFileSystem(new DirectoryInfo(keysDir));
 
+// ---------- Password hasher (needed by DBSeeder) ----------
+builder.Services.AddScoped<IPasswordHasher<AppUser>, BCryptPasswordHasher>();
+
 // ---------- Cookie auth — read the cookie set by MVC, no Identity needed ----------
+builder.Services.AddScoped<IAdminService, AdminService>();
 builder.Services
     .AddAuthentication(IdentityConstants.ApplicationScheme)
     .AddCookie(IdentityConstants.ApplicationScheme, options =>
     {
-        options.Cookie.Name = SecurityServiceExtensions.AuthCookieName;  // cookie NAME
+        options.Cookie.Name = SecurityServiceExtensions.AuthCookieName;
         options.Cookie.HttpOnly = true;
         options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
         options.Cookie.SameSite = SameSiteMode.Lax;
@@ -65,7 +71,7 @@ builder.Services.AddSwaggerGen(options =>
 
     options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
     {
-        [new OpenApiSecuritySchemeReference("cookieAuth", document)] = new List<string>()
+        [new OpenApiSecuritySchemeReference("cookieAuth", document)] = []
     });
 });
 
@@ -89,6 +95,18 @@ builder.Services.AddHealthChecks()
     .AddDbContextCheck<DBContext>("database");
 
 var app = builder.Build();
+
+// ---------- Seed initial data ----------
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<DBContext>();
+    var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher<AppUser>>();
+    var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
+
+    // db.Database.EnsureCreated();   // ← uncomment if the DB doesn't exist yet
+
+    await DBSeeder.SeedAsync(db, hasher, logger);
+}
 
 if (app.Environment.IsDevelopment())
 {

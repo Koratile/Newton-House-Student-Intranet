@@ -3,10 +3,9 @@ using NewtonHouse.Core.Dtos.Common;
 
 namespace NewtonHouse.Core.Clients;
 
-public class ApiClient
+public class ApiClient(HttpClient http)
 {
-    private readonly HttpClient _http;
-    public ApiClient(HttpClient http) => _http = http;
+    private readonly HttpClient _http = http;
 
     public async Task<T?> GetAsync<T>(string path)
     {

@@ -1,6 +1,5 @@
 ﻿#nullable disable
 using System.ComponentModel.DataAnnotations;
-using NewtonHouse.Core.Data;
 
 namespace NewtonHouse.ViewModels;
 
@@ -9,10 +8,10 @@ public class TeacherContactViewModel
     public int StaffID { get; set; }
 
     [Display(Name = "Full Name")]
-    public string FullName { get; set; }
+    public string Fullname { get; set; }        // ← matches TeacherContactDto.Fullname
 
     [Display(Name = "Role")]
-    public StaffMembers JobRole { get; set; }
+    public string JobRole { get; set; }         // ← string, not StaffMembers enum
 
     [Display(Name = "Email")]
     [DataType(DataType.EmailAddress)]

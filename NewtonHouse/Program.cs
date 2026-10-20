@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using NewtonHouse.Core.Clients;
 using NewtonHouse.Core.Data;
+using NewtonHouse.Core.Models;
 using NewtonHouse.Core.Profiles;
 using NewtonHouse.Core.Security;
 using NewtonHouse.Core.Services;
@@ -42,14 +44,23 @@ builder.Services.AddRazorPages();
 // ---------- AutoMapper ----------
 builder.Services.AddAutoMapper(cfg => { }, typeof(MappingProfile).Assembly);
 
-
-// ---------- Forms ----------
-builder.Services.AddScoped<FormSubmissionService>();
 var app = builder.Build();
 
+// ---------- Seed initial data ----------
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<DBContext>();
+    var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher<AppUser>>();
+    var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
+
+    // db.Database.EnsureCreated();   // ← uncomment if the DB doesn't exist yet
+
+    await DBSeeder.SeedAsync(db, hasher, logger);
+}
 // ---------- Pipeline ----------
 if (!app.Environment.IsDevelopment())
 {
+
     app.UseExceptionHandler("/Home/Error");
     app.UseHsts();
 }

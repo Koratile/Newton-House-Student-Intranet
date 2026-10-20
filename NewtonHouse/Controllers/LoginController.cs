@@ -10,18 +10,18 @@ namespace NewtonHouse.Controllers;
 
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public class LoginController(
-    SignInManager<User> signInManager,
-    UserManager<User> userManager,
-    IPasswordHasher<User> passwordHasher,
+    SignInManager<AppUser> signInManager,
+    UserManager<AppUser> userManager,
+    IPasswordHasher<AppUser> passwordHasher,
     LoginAttemptTracker attempts,
     ILogger<LoginController> logger) : Controller
 {
     private const string TimingGuardPassword = "NewtonHouse-Timing-Guard";
     private static string? _timingGuardHash;
 
-    private readonly SignInManager<User> _signInManager = signInManager;
-    private readonly UserManager<User> _userManager = userManager;
-    private readonly IPasswordHasher<User> _passwordHasher = passwordHasher;
+    private readonly SignInManager<AppUser> _signInManager = signInManager;
+    private readonly UserManager<AppUser> _userManager = userManager;
+    private readonly IPasswordHasher<AppUser> _passwordHasher = passwordHasher;
     private readonly LoginAttemptTracker _attempts = attempts;
     private readonly ILogger<LoginController> _logger = logger;
 
@@ -59,7 +59,7 @@ public class LoginController(
             return LoginFailed(model);
         }
 
-        User? user;
+        AppUser? user;
         try
         {
             user = await _userManager.FindByNameAsync(username);
@@ -154,8 +154,8 @@ public class LoginController(
 
     private bool RunTimingGuard(string password)
     {
-        _timingGuardHash ??= _passwordHasher.HashPassword(new User(), TimingGuardPassword);
-        _passwordHasher.VerifyHashedPassword(new User(), _timingGuardHash, password);
+        _timingGuardHash ??= _passwordHasher.HashPassword(new AppUser(), TimingGuardPassword);
+        _passwordHasher.VerifyHashedPassword(new AppUser(), _timingGuardHash, password);
         return false;
     }
 

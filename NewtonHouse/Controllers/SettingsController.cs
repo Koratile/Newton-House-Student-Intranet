@@ -12,11 +12,11 @@ namespace NewtonHouse.Controllers;
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public class SettingsController : Controller
 {
-    private readonly UserManager<User> _userManager;
-    private readonly SignInManager<User> _signInManager;
+    private readonly UserManager<AppUser> _userManager;
+    private readonly SignInManager<AppUser> _signInManager;
     private readonly ILogger<SettingsController> _logger;
 
-    public SettingsController(UserManager<User> userManager, SignInManager<User> signInManager, ILogger<SettingsController> logger)
+    public SettingsController(UserManager<AppUser> userManager, SignInManager<AppUser> signInManager, ILogger<SettingsController> logger)
     {
         _userManager = userManager;
         _signInManager = signInManager;
@@ -86,7 +86,7 @@ public class SettingsController : Controller
         return View(nameof(Index), BuildModel(user, model));
     }
 
-    private static SettingsViewModel BuildModel(User user, ChangePasswordViewModel changePassword) => new()
+    private static SettingsViewModel BuildModel(AppUser user, ChangePasswordViewModel changePassword) => new()
     {
         DisplayName = string.IsNullOrWhiteSpace(user.Firstname) ? user.Username : user.Firstname,
         Username = user.Username,

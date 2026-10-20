@@ -7,177 +7,166 @@ using NewtonHouse.Core.Models;
 
 namespace NewtonHouse.Core.Security;
 
-public class UserStore(DBContext context) : IUserPasswordStore<User>, IUserRoleStore<User>
+public class UserStore(DBContext context) : IUserPasswordStore<AppUser>, IUserRoleStore<AppUser>
 {
     private readonly DBContext _context = context;
 
-    public Task<string> GetUserIdAsync(User user, CancellationToken cancellationToken)
+    // ---------------- IUserStore ----------------
+
+    public Task<string> GetUserIdAsync(AppUser user, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(user);
         return Task.FromResult(user.UserID.ToString(CultureInfo.InvariantCulture));
     }
 
-    public Task<string> GetUserNameAsync(User user, CancellationToken cancellationToken)
+    public Task<string> GetUserNameAsync(AppUser user, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(user);
         return Task.FromResult(user.Username);
     }
 
-    public Task SetUserNameAsync(User user, string userName, CancellationToken cancellationToken)
+    public Task SetUserNameAsync(AppUser user, string userName, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(user);
         user.Username = userName?.Trim();
         return Task.CompletedTask;
     }
 
-    public Task<string> GetNormalizedUserNameAsync(User user, CancellationToken cancellationToken)
+    public Task<string> GetNormalizedUserNameAsync(AppUser user, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(user);
         return Task.FromResult(user.Username?.ToUpperInvariant());
     }
 
-    public Task SetNormalizedUserNameAsync(User user, string normalizedName, CancellationToken cancellationToken)
+    public Task SetNormalizedUserNameAsync(AppUser user, string normalizedName, CancellationToken cancellationToken)
         => Task.CompletedTask;
 
-    public async Task<IdentityResult> CreateAsync(User user, CancellationToken cancellationToken)
+    public async Task<IdentityResult> CreateAsync(AppUser user, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(user);
         cancellationToken.ThrowIfCancellationRequested();
 
-        if (await _context.Users.AnyAsync(u => u.Username == user.Username, cancellationToken))
-        {
+        if (await _context.AppUsers.AnyAsync(u => u.Username == user.Username, cancellationToken))
             return IdentityResult.Failed(new IdentityError
             {
-                Code = "DuplicateUsername",
+                Code = "DuplicateUserName",
                 Description = "That username is already taken."
             });
-        }
 
         if (user.DateCreated == default)
             user.DateCreated = DateTime.UtcNow;
 
-        _context.Users.Add(user);
+        _context.AppUsers.Add(user);
         await _context.SaveChangesAsync(cancellationToken);
         return IdentityResult.Success;
     }
 
-    public async Task<IdentityResult> UpdateAsync(User user, CancellationToken cancellationToken)
+    public async Task<IdentityResult> UpdateAsync(AppUser user, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(user);
         cancellationToken.ThrowIfCancellationRequested();
 
-        _context.Users.Update(user);
+        _context.AppUsers.Update(user);
         await _context.SaveChangesAsync(cancellationToken);
         return IdentityResult.Success;
     }
 
-    public async Task<IdentityResult> DeleteAsync(User user, CancellationToken cancellationToken)
+    public async Task<IdentityResult> DeleteAsync(AppUser user, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(user);
         cancellationToken.ThrowIfCancellationRequested();
 
-        _context.Users.Remove(user);
+        _context.AppUsers.Remove(user);
         await _context.SaveChangesAsync(cancellationToken);
         return IdentityResult.Success;
     }
 
-    public async Task<User> FindByIdAsync(string userId, CancellationToken cancellationToken)
+    public async Task<AppUser> FindByIdAsync(string userId, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-
         if (!int.TryParse(userId, NumberStyles.Integer, CultureInfo.InvariantCulture, out var id))
             return null;
 
-        return await _context.Users.FirstOrDefaultAsync(u => u.UserID == id, cancellationToken);
+        return await _context.AppUsers.FirstOrDefaultAsync(u => u.UserID == id, cancellationToken);
     }
 
-    public async Task<User> FindByNameAsync(string normalizedUserName, CancellationToken cancellationToken)
+    public async Task<AppUser> FindByNameAsync(string normalizedUserName, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        if (string.IsNullOrWhiteSpace(normalizedUserName)) return null;
 
-        if (string.IsNullOrWhiteSpace(normalizedUserName))
-            return null;
-
-        // Username is stored as-is; compare case-insensitively
-        return await _context.Users
-            .FirstOrDefaultAsync(u => u.Username == normalizedUserName, cancellationToken);
+        return await _context.AppUsers
+     .FirstOrDefaultAsync(u => u.Username.ToUpper() == normalizedUserName.ToUpper(),
+                          cancellationToken);
     }
 
-    public Task SetPasswordHashAsync(User user, string passwordHash, CancellationToken cancellationToken)
+    // ---------------- IUserPasswordStore ----------------
+
+    public Task SetPasswordHashAsync(AppUser user, string passwordHash, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(user);
         user.PasswordHash = passwordHash;
         return Task.CompletedTask;
     }
 
-    public Task<string> GetPasswordHashAsync(User user, CancellationToken cancellationToken)
+    public Task<string> GetPasswordHashAsync(AppUser user, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(user);
         return Task.FromResult(user.PasswordHash);
     }
 
-    public Task<bool> HasPasswordAsync(User user, CancellationToken cancellationToken)
+    public Task<bool> HasPasswordAsync(AppUser user, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(user);
         return Task.FromResult(!string.IsNullOrEmpty(user.PasswordHash));
     }
 
-    public Task AddToRoleAsync(User user, string roleName, CancellationToken cancellationToken)
+    // ---------------- IUserRoleStore ----------------
+
+    public Task AddToRoleAsync(AppUser user, string roleName, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(user);
-
-        if (!TryParseRole(roleName, out var role))
+        if (!IsValidRole(roleName))
             throw new InvalidOperationException($"'{roleName}' is not a valid role.");
 
-        user.UserRole = role;
+        user.UserRole = roleName;
         return Task.CompletedTask;
     }
 
-    public Task RemoveFromRoleAsync(User user, string roleName, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(user);
-        throw new NotSupportedException(
+    public Task RemoveFromRoleAsync(AppUser user, string roleName, CancellationToken cancellationToken)
+        => throw new NotSupportedException(
             "A user must always have exactly one role. Assign a new role instead.");
-    }
 
-    public Task<IList<string>> GetRolesAsync(User user, CancellationToken cancellationToken)
+    public Task<IList<string>> GetRolesAsync(AppUser user, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(user);
-        IList<string> roles = [user.UserRole.ToString()];
+        IList<string> roles = [user.UserRole];
         return Task.FromResult(roles);
     }
 
-    public Task<bool> IsInRoleAsync(User user, string roleName, CancellationToken cancellationToken)
+    public Task<bool> IsInRoleAsync(AppUser user, string roleName, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(user);
         return Task.FromResult(
-            TryParseRole(roleName, out var role)
-            && string.Equals(user.UserRole.ToString(), role.ToString(), StringComparison.OrdinalIgnoreCase));
+            IsValidRole(roleName)
+            && string.Equals(user.UserRole, roleName, StringComparison.OrdinalIgnoreCase));
     }
 
-    public async Task<IList<User>> GetUsersInRoleAsync(string roleName, CancellationToken cancellationToken)
+    public async Task<IList<AppUser>> GetUsersInRoleAsync(string roleName, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        if (!IsValidRole(roleName)) return [];
 
-        if (!TryParseRole(roleName, out var role))
-            return [];
-
-        var roleString = role.ToString();
-        var users = await _context.Users
-            .Where(u => u.UserRole.ToString() == roleString)
+        return await _context.AppUsers
+            .Where(u => u.UserRole == roleName)
             .ToListAsync(cancellationToken);
-
-        return users;
     }
 
     public void Dispose() => GC.SuppressFinalize(this);
 
-    private static bool TryParseRole(string roleName, out UserRoles role)
-    {
-        role = default;
-        return !string.IsNullOrWhiteSpace(roleName)
-            && !int.TryParse(roleName, out _)
-            && Enum.TryParse(roleName.Trim(), ignoreCase: true, out role)
-            && Enum.IsDefined(role);
-    }
+    // ---------------- helpers ----------------
+
+    private static bool IsValidRole(string roleName)
+        => !string.IsNullOrWhiteSpace(roleName)
+        && UserRoles.All.Contains(roleName, StringComparer.OrdinalIgnoreCase);
 }

@@ -13,10 +13,16 @@ namespace NewtonHouse.Api.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
-public class ParentsController(DBContext context, IMapper mapper) : ControllerBase
+public class ParentsController : ControllerBase
 {
-    private readonly DBContext _context = context;
-    private readonly IMapper _mapper = mapper;
+    private readonly DBContext _context;
+    private readonly IMapper _mapper;
+
+    public ParentsController(DBContext context, IMapper mapper)
+    {
+        _context = context;
+        _mapper = mapper;
+    }
 
     [HttpGet]
     public async Task<ActionResult<ApiResponse<IEnumerable<ParentDto>>>> GetAll()
@@ -51,13 +57,13 @@ public class ParentsController(DBContext context, IMapper mapper) : ControllerBa
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);
 
-        if (await _context.Users.AnyAsync(u => u.Username == dto.Username))
+        if (await _context.AppUsers.AnyAsync(u => u.Username == dto.Username))
             return BadRequest(ApiResponse<ParentDto>.Fail("Username already exists."));
 
-        if (await _context.Users.AnyAsync(u => u.Email == dto.Email))
+        if (await _context.AppUsers.AnyAsync(u => u.Email == dto.Email))
             return BadRequest(ApiResponse<ParentDto>.Fail("Email already exists."));
 
-        var user = new User
+        var user = new AppUser
         {
             Username = dto.Username,
             PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password),
@@ -68,7 +74,7 @@ public class ParentsController(DBContext context, IMapper mapper) : ControllerBa
             DateCreated = DateTime.UtcNow,
             IsActive = true
         };
-        _context.Users.Add(user);
+        _context.AppUsers.Add(user);
         await _context.SaveChangesAsync();
 
         var parent = _mapper.Map<Parent>(dto);
@@ -102,7 +108,7 @@ public class ParentsController(DBContext context, IMapper mapper) : ControllerBa
         parent.User.Firstname = dto.Firstname;
         parent.User.Lastname = dto.Lastname;
         parent.User.Email = dto.Email;
-        parent.User.UpdatedAt = DateTime.UtcNow;
+        parent.User.ModifiedAt = DateTime.UtcNow;
 
         parent.ContactNumber = dto.ContactNumber;
         parent.Address = dto.Address;

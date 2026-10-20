@@ -1,6 +1,4 @@
-﻿
-#nullable disable
-using NewtonHouse.Core.Data;
+﻿#nullable disable
 using System;
 using System.Collections.Generic;
 
@@ -10,17 +8,17 @@ public partial class Media
 {
     public int MediaID { get; set; }
 
-    public string Description { get; set; }
-
     public string FileURL { get; set; }
 
-    public MediaTypes MediaType { get; set; }
+    public string MediaType { get; set; }
 
-    public DateOnly? EventDate { get; set; }
+    public string Description { get; set; }
 
     public int? GradeID { get; set; }
 
     public int? UploadedByStaffID { get; set; }
+
+    public DateOnly? EventDate { get; set; }
 
     public DateTime UploadedAt { get; set; }
 

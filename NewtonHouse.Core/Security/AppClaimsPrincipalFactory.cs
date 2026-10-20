@@ -5,22 +5,25 @@ using NewtonHouse.Core.Models;
 
 namespace NewtonHouse.Core.Security;
 
-public class AppClaimsPrincipalFactory : UserClaimsPrincipalFactory<User>
+public class AppClaimsPrincipalFactory : UserClaimsPrincipalFactory<AppUser>
 {
-    public AppClaimsPrincipalFactory(UserManager<User> userManager, IOptions<IdentityOptions> optionsAccessor)
+    public AppClaimsPrincipalFactory(UserManager<AppUser> userManager, IOptions<IdentityOptions> optionsAccessor)
         : base(userManager, optionsAccessor)
     {
     }
 
-    protected override async Task<ClaimsIdentity> GenerateClaimsAsync(User user)
+    protected override async Task<ClaimsIdentity> GenerateClaimsAsync(AppUser user)
     {
         var identity = await base.GenerateClaimsAsync(user);
 
-        var firstname = string.IsNullOrWhiteSpace(user.Firstname) ? user.Username : user.Firstname;
-        var lastname = string.IsNullOrWhiteSpace(user.Lastname) ? string.Empty : user.Lastname;
-        var fullname = $"{firstname} {lastname}".Trim();
+        var fullname = string.IsNullOrWhiteSpace(user.FullName)
+            ? user.Username
+            : user.FullName;
 
-        identity.AddClaim(new Claim(Options.ClaimsIdentity.RoleClaimType, user.UserRole.ToString()));
+        var firstname = string.IsNullOrWhiteSpace(user.Firstname) ? user.Username : user.Firstname;
+        var lastname = user.Lastname ?? string.Empty;
+
+        identity.AddClaim(new Claim(Options.ClaimsIdentity.RoleClaimType, user.UserRole));
         identity.AddClaim(new Claim(AppClaimTypes.FullName, fullname));
         identity.AddClaim(new Claim(AppClaimTypes.Firstname, firstname));
         identity.AddClaim(new Claim(AppClaimTypes.Lastname, lastname));

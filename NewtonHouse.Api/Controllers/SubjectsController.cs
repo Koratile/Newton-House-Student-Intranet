@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using NewtonHouse.Core.Data;
 using NewtonHouse.Core.Dtos.Common;
-using NewtonHouse.Core.Dtos.Subject;
+using NewtonHouse.Core.Dtos.Academic;
 using NewtonHouse.Core.Models;
 
 namespace NewtonHouse.Api.Controllers;
@@ -13,16 +13,10 @@ namespace NewtonHouse.Api.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
-public class SubjectsController : ControllerBase
+public class SubjectsController(DBContext context, IMapper mapper) : ControllerBase
 {
-    private readonly DBContext _context;
-    private readonly IMapper _mapper;
-
-    public SubjectsController(DBContext context, IMapper mapper)
-    {
-        _context = context;
-        _mapper = mapper;
-    }
+    private readonly DBContext _context = context;
+    private readonly IMapper _mapper = mapper;
 
     [HttpGet]
     public async Task<ActionResult<ApiResponse<IEnumerable<SubjectDto>>>> GetAll()

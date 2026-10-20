@@ -34,10 +34,10 @@ public static class SecurityServiceExtensions
         services.AddMemoryCache();
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<LoginAttemptTracker>();
-        services.TryAddScoped<IPasswordHasher<User>, BCryptPasswordHasher>();
-        services.TryAddScoped<IUserConfirmation<User>, ActiveUserConfirmation>();
+        services.TryAddScoped<IPasswordHasher<AppUser>, BCryptPasswordHasher>();
+        services.TryAddScoped<IUserConfirmation<AppUser>, ActiveUserConfirmation>();
 
-        services.AddIdentityCore<User>(options =>
+        services.AddIdentityCore<AppUser>(options =>
         {
             options.User.RequireUniqueEmail = false;
             options.User.AllowedUserNameCharacters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._@";
