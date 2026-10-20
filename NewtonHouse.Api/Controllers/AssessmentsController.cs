@@ -180,4 +180,85 @@ public class AssessmentsController(DBContext context, IMapper mapper) : Controll
 
         return Ok(ApiResponse<AssessmentResultDto>.Ok(_mapper.Map<AssessmentResultDto>(created), "Result added."));
     }
+    // ------------------------------------------------------------
+    // GET /api/assessments/{id}/mark-entry
+    // Returns every student in the assessment's grade + their existing mark
+    // ------------------------------------------------------------
+    [HttpGet("{id:int}/mark-entry")]
+    [Authorize(Roles = "Teacher,Admin,HeadOfDepartment")]
+    public async Task<ActionResult<ApiResponse<object>>> GetMarkEntry(int id)
+    {
+        var assessment = await _context.Assessments
+            .Include(a => a.Subject)
+            .Include(a => a.Grade)
+            .FirstOrDefaultAsync(a => a.AssessmentID == id);
+
+        if (assessment == null)
+            return NotFound(ApiResponse<object>.NotFound($"Assessment {id} not found."));
+
+        var students = await _context.Students
+            .Where(s => s.GradeID == assessment.GradeID)
+            .Select(s => new
+            {
+                s.StudentID,
+                Fullname = s.User.FullName,
+                Mark = _context.AssessmentResults
+                    .Where(r => r.AssessmentID == id && r.StudentID == s.StudentID)
+                    .Select(r => r.Mark)
+                    .FirstOrDefault()
+            })
+            .ToListAsync();
+
+        return Ok(new
+        {
+            success = true,
+            data = new
+            {
+                assessmentID = assessment.AssessmentID,
+                assessmentName = assessment.AssessmentName,
+                subjectName = assessment.Subject.Description,
+                gradeName = assessment.Grade.GradeLevel + " " + assessment.Grade.ClassSymbol,
+                totalMarks = assessment.TotalMarks,
+                students
+            }
+        });
+    }
+
+    // ------------------------------------------------------------
+    // POST /api/assessments/{id}/marks
+    // Bulk save marks for all students in an assessment
+    // ------------------------------------------------------------
+    [HttpPost("{id:int}/marks")]
+    [Authorize(Roles = "Teacher,Admin,HeadOfDepartment")]
+    public async Task<ActionResult<ApiResponse<object>>> SaveMarks(int id, [FromBody] MarkEntryRequestDto request)
+    {
+        var assessment = await _context.Assessments.FindAsync(id);
+        if (assessment == null)
+            return NotFound(ApiResponse<object>.NotFound($"Assessment {id} not found."));
+
+        foreach (var item in request.Marks)
+        {
+            var existing = await _context.AssessmentResults
+                .FirstOrDefaultAsync(r => r.AssessmentID == id && r.StudentID == item.StudentID);
+
+            if (existing != null)
+            {
+                existing.Mark = item.Mark;
+                existing.RecordedAt = DateTime.UtcNow;
+            }
+            else if (item.Mark.HasValue)
+            {
+                _context.AssessmentResults.Add(new AssessmentResult
+                {
+                    AssessmentID = id,
+                    StudentID = item.StudentID,
+                    Mark = item.Mark,
+                    RecordedAt = DateTime.UtcNow
+                });
+            }
+        }
+
+        await _context.SaveChangesAsync();
+        return Ok(ApiResponse<object>.Ok(null, "Marks saved."));
+    }
 }

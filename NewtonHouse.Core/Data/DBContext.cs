@@ -373,7 +373,7 @@ public partial class DBContext : DbContext
                     {
                         j.HasKey("GradeID", "SubjectID");
                         j.ToTable("GradeSubject");
-                        j.HasIndex(new[] { "SubjectID" }, "IX_GradeSubject_Subject");
+                        j.HasIndex(["SubjectID"], "IX_GradeSubject_Subject");
                     });
         });
 
@@ -583,7 +583,7 @@ public partial class DBContext : DbContext
                     {
                         j.HasKey("ParentID", "StudentID");
                         j.ToTable("ParentStudent");
-                        j.HasIndex(new[] { "StudentID" }, "IX_ParentStudent_Student");
+                        j.HasIndex(["StudentID"], "IX_ParentStudent_Student");
                     });
         });
 

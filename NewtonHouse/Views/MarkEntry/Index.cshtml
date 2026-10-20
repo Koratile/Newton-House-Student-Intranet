@@ -1,0 +1,84 @@
+@using System.Text.Json
+@{
+    var data = ViewBag.Data as JsonElement?;
+    var totalMarks = data?.GetProperty("totalMarks").GetInt32() ?? 100;
+    ViewData["Title"] = "Enter Marks";
+}
+
+<div class="academic-page">
+    <div class="academic-header">
+        <h1>Enter Marks</h1>
+        <p>
+            <strong>@(data?.GetProperty("assessmentName").GetString() ?? "Assessment")</strong>
+            &mdash; @(data?.GetProperty("subjectName").GetString() ?? "")
+            &mdash; @(data?.GetProperty("gradeName").GetString() ?? "")
+        </p>
+    </div>
+
+    <div class="ac-card">
+        <div class="ac-card-body">
+            @if (data == null)
+            {
+                <p class="ac-muted">Assessment not found.</p>
+            }
+            else
+            {
+                <table class="ac-table" id="marksTable">
+                    <thead>
+                        <tr>
+                            <th>Student</th>
+                            <th>Mark (out of @totalMarks)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var s in data.Value.GetProperty("students").EnumerateArray())
+                        {
+                            var mark = s.GetProperty("mark").ValueKind != JsonValueKind.Null
+                                ? s.GetProperty("mark").GetDecimal().ToString("0.##")
+                                : "";
+
+                            <tr>
+                                <td>@s.GetProperty("fullname").GetString()</td>
+                                <td>
+                                    <input type="number"
+                                           class="mark-input form-control"
+                                           data-studentid="@s.GetProperty("studentID").GetInt32()"
+                                           value="@mark"
+                                           min="0"
+                                           max="@totalMarks"
+                                           step="0.5"
+                                           style="max-width:120px" />
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+
+                <button type="button" onclick="saveMarks()" class="btn btn-primary mt-3">Save All Marks</button>
+                <span id="saveStatus" class="text-muted ms-3"></span>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        async function saveMarks() {
+            const marks = [...document.querySelectorAll('.mark-input')].map(input => ({
+                studentID: parseInt(input.dataset.studentid),
+                mark: input.value ? parseFloat(input.value) : null
+            }));
+
+            document.getElementById('saveStatus').textContent = 'Saving...';
+
+            const res = await fetch(`/MarkEntry/Save?assessmentId=@ViewBag.AssessmentID`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: `marksJson=${encodeURIComponent(JSON.stringify(marks))}`
+            });
+
+            const data = await res.json();
+            document.getElementById('saveStatus').textContent = data.success ? '✅ Saved' : ('❌ ' + (data.error || 'Error'));
+        }
+    </script>
+}

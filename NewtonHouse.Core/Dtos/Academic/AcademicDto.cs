@@ -264,6 +264,16 @@ public class TimetableDto
     public TimeOnly StartTime { get; set; }
     public TimeOnly EndTime { get; set; }
 }
+public class MarkEntryItemDto
+{
+    public int StudentID { get; set; }
+    public decimal? Mark { get; set; }
+}
+
+public class MarkEntryRequestDto
+{
+    public List<MarkEntryItemDto> Marks { get; set; } = new();
+}
 
 public class CreateTimetableDto
 {
