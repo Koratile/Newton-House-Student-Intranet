@@ -1,95 +1,25 @@
 @model NewtonHouse.Core.Dtos.Dashboard.DashboardStatsDto
 @{
     ViewData["Title"] = "Admin Dashboard";
-    var loadError = ViewData["LoadError"] as bool? == true;
-    var staff = Model?.Staff ?? new NewtonHouse.Core.Dtos.Dashboard.StaffStatsDto();
-    var totalStaff = Math.Max(1, staff.Teachers + staff.Support + staff.Leadership);
-
-    var adminActions = new[]
-    {
-        (Label: "Create Notice",        Controller: "Notices",   Action: "CreateNotice"),
-        (Label: "Manage Users",         Controller: "Users",     Action: "Index"),
-        (Label: "Manage Events",        Controller: "Events",    Action: "Index"),
-        (Label: "Send Emergency Alert", Controller: "Emergency", Action: "Create")
-    };
 }
 
-<div class="dash-head">
-    <h1>Dashboard</h1>
-    <p>School-wide overview and system management.</p>
-</div>
-
-@if (loadError)
-{
-    <div class="nh-alert nh-alert-danger" role="alert">
-        <span class="nh-alert-title">Couldn't load stats</span>
-        Some figures may be missing. Please refresh.
-    </div>
-}
+<div class="dash-head"><h1>Dashboard</h1><p>Welcome back, @Model.FullName</p></div>
 
 <div class="stat-row">
-    <div class="stat-tile"><div class="n">@(Model?.TotalUsers ?? 0)</div><div class="l">Total users</div></div>
-    <div class="stat-tile"><div class="n">@(Model?.Students ?? 0)</div><div class="l">Students</div></div>
-    <div class="stat-tile"><div class="n">@(Model?.Parents ?? 0)</div><div class="l">Parents</div></div>
-    <div class="stat-tile"><div class="n">@(Model?.PendingApprovals ?? 0)</div><div class="l">Pending approvals</div></div>
+    <div class="stat-tile"><div class="n">@Model.TotalUsers</div><div class="l">Total Users</div></div>
+    <div class="stat-tile"><div class="n">@Model.Students</div><div class="l">Students</div></div>
+    <div class="stat-tile"><div class="n">@Model.Parents</div><div class="l">Parents</div></div>
+    <div class="stat-tile"><div class="n">@Model.PendingApprovals</div><div class="l">Pending Approvals</div></div>
 </div>
 
 <div class="dash-grid">
-
     <div class="dash-card">
         <h2>Staff Overview</h2>
         <div class="dash-card-body">
-            @foreach (var (label, count) in new[] { ("Teachers", staff.Teachers), ("Support", staff.Support), ("Leadership", staff.Leadership) })
-            {
-                <div class="class-bar-row">
-                    <div class="top"><span>@label</span><span>@count</span></div>
-                    <div class="bar-track"><span style="width:@(count * 100 / totalStaff)%;"></span></div>
-                </div>
-            }
-        </div>
-    </div>
-
-    <div class="dash-card">
-        <h2>Notices</h2>
-        <div class="dash-card-body">
-            <ul class="list-plain">
-                <li><span><span class="gold-bar"></span><span class="item-label">Draft notices</span></span><span class="date-pill">—</span></li>
-                <li><span><span class="gold-bar"></span><span class="item-label">Published notices</span></span><span class="date-pill">—</span></li>
-            </ul>
-            <div class="card-actions">
-                <a class="dash-btn" asp-controller="Notices" asp-action="Index">Manage &rsaquo;</a>
+            <div class="class-bar-row">
+                <div class="top"><span>Teachers</span><span>@Model.Staff.Teachers</span></div>
+                <div class="bar-track"><span style="width:@(Model.Staff.Teachers * 10)%;"></span></div>
             </div>
         </div>
     </div>
-
-    <div class="dash-card">
-        <h2>Admin Actions</h2>
-        <div class="dash-card-body">
-            <div class="action-grid">
-                @foreach (var a in adminActions)
-                {
-                    <a class="action-btn"
-                       asp-controller="@a.Controller"
-                       asp-action="@a.Action">
-                        <span class="action-label">@a.Label</span>
-                       <br>
-                    </a>
-                }
-            </div>
-        </div>
-    </div>
-
-    <div class="dash-card">
-        <h2>System Overview</h2>
-        <div class="dash-card-body">
-            @foreach (var label in new[] { "Attendance rate", "Forms signed", "Fees up to date" })
-            {
-                <div class="class-bar-row">
-                    <div class="top"><span>@label</span><span>—</span></div>
-                    <div class="bar-track"><span style="width:0%;"></span></div>
-                </div>
-            }
-        </div>
-    </div>
-
 </div>

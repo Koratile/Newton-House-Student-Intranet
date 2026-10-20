@@ -13,16 +13,10 @@ namespace NewtonHouse.Api.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
-public class ParentsController : ControllerBase
+public class ParentsController(DBContext context, IMapper mapper) : ControllerBase
 {
-    private readonly DBContext _context;
-    private readonly IMapper _mapper;
-
-    public ParentsController(DBContext context, IMapper mapper)
-    {
-        _context = context;
-        _mapper = mapper;
-    }
+    private readonly DBContext _context = context;
+    private readonly IMapper _mapper = mapper;
 
     [HttpGet]
     public async Task<ActionResult<ApiResponse<IEnumerable<ParentDto>>>> GetAll()

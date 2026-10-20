@@ -1,56 +1,27 @@
+#nullable disable
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NewtonHouse.Core.Clients;
 using NewtonHouse.Core.Dtos.Dashboard;
-using NewtonHouse.Core.Security;
+using NewtonHouse.ViewModels; // Adjust if your DTOs are elsewhere
 
 namespace NewtonHouse.Controllers;
 
 [Authorize]
-public class DashboardController : Controller
+public class DashboardController(ApiClient _api) : Controller
 {
-    private readonly ApiClient _api;
-    private readonly ILogger<DashboardController> _logger;
-
-    public DashboardController(ApiClient api, ILogger<DashboardController> logger)
+    public async Task<IActionResult> Index()
     {
-        _api = api;
-        _logger = logger;
+        var stats = await _api.GetAsync<DashboardStatsDto>("api/dashboard/stats");
+
+        if (stats == null) return View("Error");
+
+        // Route to the correct dashboard view based on role
+        if (User.IsInRole("Admin")) return View("Admin", stats);
+        if (User.IsInRole("Teacher")) return View("Teacher", stats);
+        if (User.IsInRole("Student")) return View("Student", stats);
+        if (User.IsInRole("Parent")) return View("Parent", stats);
+
+        return RedirectToAction("Index", "Home");
     }
-
-    public IActionResult Index()
-    {
-        if (User.IsInRole(AppRoles.Admin)) return RedirectToAction(nameof(Admin));
-        if (User.IsInRole(AppRoles.Teacher)) return RedirectToAction(nameof(Teacher));
-        if (User.IsInRole(AppRoles.Parent)) return RedirectToAction(nameof(Parent));
-        if (User.IsInRole(AppRoles.Student)) return RedirectToAction(nameof(Student));
-
-        return RedirectToAction("AccessDenied", "Login");
-    }
-
-    [Authorize(Roles = AppRoles.Admin)]
-    public async Task<IActionResult> Admin()
-    {
-        try
-        {
-            var stats = await _api.GetAsync<DashboardStatsDto>("/api/dashboard/stats")
-                        ?? new DashboardStatsDto();
-            return View(stats);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Could not load dashboard stats.");
-            ViewData["LoadError"] = true;
-            return View(new DashboardStatsDto());
-        }
-    }
-
-    [Authorize(Roles = AppRoles.Staff)]
-    public IActionResult Teacher() => View();
-
-    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Parent)]
-    public IActionResult Parent() => View();
-
-    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Student)]
-    public IActionResult Student() => View();
 }
