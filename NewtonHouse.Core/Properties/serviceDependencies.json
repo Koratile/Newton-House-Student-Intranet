@@ -7,6 +7,13 @@
       "type": "mssql",
       "connectionId": "ConnectionStrings:DBConnection",
       "dynamicId": null
+    },
+    "secrets2": {
+      "type": "secrets"
+    },
+    "mssql2": {
+      "type": "mssql",
+      "connectionId": "ConnectionStrings:DBConnection"
     }
   }
 }
