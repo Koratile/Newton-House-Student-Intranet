@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
+using NewtonHouse.Api.Services;
 using NewtonHouse.Core.Data;
 using NewtonHouse.Core.Models;
 using NewtonHouse.Core.Profiles;
@@ -30,6 +31,7 @@ builder.Services.AddScoped<IPasswordHasher<AppUser>, BCryptPasswordHasher>();
 
 // ---------- Cookie auth — read the cookie set by MVC, no Identity needed ----------
 builder.Services.AddScoped<IAdminService, AdminService>();
+builder.Services.AddScoped<INotificationService, NotificationService>();
 builder.Services
     .AddAuthentication(IdentityConstants.ApplicationScheme)
     .AddCookie(IdentityConstants.ApplicationScheme, options =>
