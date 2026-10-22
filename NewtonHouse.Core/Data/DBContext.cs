@@ -50,7 +50,9 @@ public partial class DBContext : DbContext
     public virtual DbSet<Parent> Parents { get; set; }
 
     public virtual DbSet<Payment> Payments { get; set; }
+    public virtual DbSet<ProofOfPayment> ProofOfPayments { get; set; }
 
+    
     public virtual DbSet<PaymentMethod> PaymentMethods { get; set; }
 
     public virtual DbSet<PaymentStatus> PaymentStatuses { get; set; }
@@ -664,7 +666,27 @@ public partial class DBContext : DbContext
                 .IsRequired()
                 .HasMaxLength(40);
         });
+        modelBuilder.HasDefaultSchema("db_accessadmin");
 
+        modelBuilder.Entity<ProofOfPayment>(entity =>
+        {
+            entity.HasKey(e => e.ProofID);
+
+            entity.ToTable("ProofOfPayment", "dbo");
+
+            entity.HasIndex(e => e.PaymentID, "IX_ProofOfPayment_PaymentID");
+
+            entity.Property(e => e.ContentType)
+                .IsRequired()
+                .HasMaxLength(100);
+            entity.Property(e => e.FileName)
+                .IsRequired()
+                .HasMaxLength(255);
+            entity.Property(e => e.FilePath)
+                .IsRequired()
+                .HasMaxLength(500);
+            entity.Property(e => e.UploadedAt).HasDefaultValueSql("(sysutcdatetime())", "DF_ProofOfPayment_UploadedAt");
+        });
         modelBuilder.Entity<ReportCard>(entity =>
         {
             entity.ToTable("ReportCard");

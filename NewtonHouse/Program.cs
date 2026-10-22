@@ -71,6 +71,8 @@ else
 
 app.UseStatusCodePagesWithReExecute("/Home/StatusCode", "?code={0}");
 app.UseHttpsRedirection();
+
+// ---------- Proof of payments files ----------
 app.UseStaticFiles();
 
 app.UseMiddleware<SecurityHeadersMiddleware>();
