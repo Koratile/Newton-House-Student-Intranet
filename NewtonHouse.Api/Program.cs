@@ -123,7 +123,8 @@ else
 }
 app.UseMiddleware<ExceptionMiddleware>();
 app.UseHttpsRedirection();
-app.UseStaticFiles(); // Allows the API to serve the uploaded PDFs/Images
+// Allows the API to serve the uploaded PDFs/Images
+app.UseStaticFiles(); 
 app.UseRouting();
 app.UseCors("MvcClient");
 app.UseAuthentication();
