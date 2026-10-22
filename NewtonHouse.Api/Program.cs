@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
+using NewtonHouse.Api.Middleware;
 using NewtonHouse.Core.Data;
 using NewtonHouse.Core.Models;
 using NewtonHouse.Core.Profiles;
@@ -27,9 +28,10 @@ builder.Services.AddDataProtection()
 
 // ---------- Password hasher (needed by DBSeeder) ----------
 builder.Services.AddScoped<IPasswordHasher<AppUser>, BCryptPasswordHasher>();
-
-// ---------- Cookie auth — read the cookie set by MVC, no Identity needed ----------
+// ---------- Services ----------
 builder.Services.AddScoped<IAdminService, AdminService>();
+
+// ---------- Cookie auth —--------//
 builder.Services
     .AddAuthentication(IdentityConstants.ApplicationScheme)
     .AddCookie(IdentityConstants.ApplicationScheme, options =>
@@ -119,7 +121,7 @@ else
     app.UseExceptionHandler("/error");
     app.UseHsts();
 }
-
+app.UseMiddleware<ExceptionMiddleware>();
 app.UseHttpsRedirection();
 app.UseRouting();
 app.UseCors("MvcClient");
