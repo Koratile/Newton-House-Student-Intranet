@@ -30,6 +30,20 @@ public class MediaController(DBContext context, IMapper mapper) : ControllerBase
         return Ok(ApiResponse<IEnumerable<MediaDto>>.Ok(_mapper.Map<List<MediaDto>>(list)));
     }
 
+    // GET: api/media/type/Document
+    [HttpGet("type/{mediaType}")]
+    public async Task<ActionResult<ApiResponse<IEnumerable<MediaDto>>>> GetByType(string mediaType)
+    {
+        var list = await _context.Media
+            .AsNoTracking()
+            .Include(m => m.Grade)
+            .Where(m => m.MediaType.ToLower() == mediaType.ToLower())
+            .OrderByDescending(m => m.UploadedAt)
+            .ToListAsync();
+
+        return Ok(ApiResponse<IEnumerable<MediaDto>>.Ok(_mapper.Map<List<MediaDto>>(list)));
+    }
+
     [HttpGet("{id:int}")]
     public async Task<ActionResult<ApiResponse<MediaDto>>> GetById(int id)
     {
