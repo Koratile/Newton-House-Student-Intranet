@@ -22,7 +22,11 @@ public class ApiClient(HttpClient http)
         var env = await r.Content.ReadFromJsonAsync<ApiResponse<TResponse>>();
         return env is null ? default : env.Data;
     }
-
+    public async Task<bool> PostMultipartAsync(string path, MultipartFormDataContent content)
+    {
+        var response = await _http.PostAsync(path, content);
+        return response.IsSuccessStatusCode;
+    }
     public async Task PutAsync<TRequest>(string path, TRequest body)
     {
         var r = await _http.PutAsJsonAsync(path, body);

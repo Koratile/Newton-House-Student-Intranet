@@ -1,0 +1,70 @@
+﻿@using System.Text.Json
+@{
+    ViewData["Title"] = "Invoices & Payments";
+    var data = ViewBag.Data as JsonElement? ?? (JsonElement?)ViewData["Data"];
+    var root = (JsonElement?)ViewData["Data"] ?? (Model is JsonElement j ? j : (JsonElement?)null);
+    var invoices = (root ?? data).HasValue && (root ?? data).Value.ValueKind == JsonValueKind.Object
+        ? (root ?? data).Value.GetProperty("data")
+        : (JsonElement?)null;
+}
+
+<div class="dash-head">
+    <h1>Invoices & Payments</h1>
+    <a class="dash-btn" asp-action="Create">+ Create Invoice</a>
+</div>
+
+@if (TempData["Success"] is string ok)
+{
+    <div class="nh-alert nh-alert-success">@ok</div>
+}
+@if (TempData["Error"] is string err)
+{
+    <div class="nh-alert nh-alert-danger">@err</div>
+}
+
+<div class="dash-card">
+    <div class="dash-card-body">
+        @if (invoices == null)
+        {
+            <p class="ac-muted">No invoices found.</p>
+        }
+        else
+        {
+            <table class="nh-table">
+                <thead>
+                    <tr>
+                        <th>Invoice #</th>
+                        <th>Student</th>
+                        <th>Fee Type</th>
+                        <th>Amount</th>
+                        <th>Paid</th>
+                        <th>Balance</th>
+                        <th>Status</th>
+                        <th>Due</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var i in invoices.Value.EnumerateArray())
+                    {
+                        <tr>
+                            <td>@i.GetProperty("invoiceNumber").GetString()</td>
+                            <td>@i.GetProperty("studentName").GetString()</td>
+                            <td>@i.GetProperty("feeTypeName").GetString()</td>
+                            <td>R @i.GetProperty("amount").GetDecimal().ToString("N2")</td>
+                            <td>R @i.GetProperty("amountPaid").GetDecimal().ToString("N2")</td>
+                            <td>R @i.GetProperty("balance").GetDecimal().ToString("N2")</td>
+                            <td>
+                                <span class="badge-ac
+                                    @(i.GetProperty("statusName").GetString() == "Paid" ? "badge-green" :
+  i.GetProperty("statusName").GetString() == "Partial" ? "badge-gold" : "badge-blue")">
+                                    @i.GetProperty("statusName").GetString()
+                                </span>
+                            </td>
+                            <td>@i.GetProperty("dueDate").GetDateTime().ToString("dd MMM yyyy")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+</div>

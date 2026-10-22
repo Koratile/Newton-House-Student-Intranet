@@ -1,0 +1,62 @@
+﻿@{
+    ViewData["Title"] = "Create Invoice";
+}
+
+<div class="dash-head"><h1>Create Invoice</h1></div>
+
+<div class="dash-card">
+    <div class="dash-card-body">
+        <form asp-action="CreateInvoice" method="post">
+            @Html.AntiForgeryToken()
+
+            <div class="form-row mb-3">
+                <label>Student ID</label>
+                <input type="number" name="studentId" class="nh-input" required />
+            </div>
+
+            <div class="form-row mb-3">
+                <label>Fee Type</label>
+                <select name="feeTypeId" class="nh-input" required>
+                    <option value="1">Tuition</option>
+                    <option value="2">Registration</option>
+                    <option value="3">Uniform</option>
+                    <option value="4">Textbooks</option>
+                    <option value="5">Trip</option>
+                    <option value="6">Sports</option>
+                    <option value="7">Aftercare</option>
+                    <option value="8">Other</option>
+                </select>
+            </div>
+
+            <div class="form-row mb-3">
+                <label>Description</label>
+                <input type="text" name="description" class="nh-input" placeholder="e.g. Term 3 Tuition" />
+            </div>
+
+            <div class="form-row mb-3">
+                <label>Amount (R)</label>
+                <input type="number" step="0.01" name="amount" class="nh-input" required />
+            </div>
+
+            <div class="form-row mb-3">
+                <label>Due Date</label>
+                <input type="date" name="dueDate" class="nh-input" required />
+            </div>
+
+            <div class="form-row mb-3">
+                <label>Term</label>
+                <select name="term" class="nh-input" required>
+                    <option>Term 1</option>
+                    <option>Term 2</option>
+                    <option>Term 3</option>
+                    <option>Term 4</option>
+                </select>
+            </div>
+
+            <div class="card-actions mt-3">
+                <button type="submit" class="nh-btn nh-btn-primary">Create Invoice</button>
+                <a asp-action="Index" class="nh-btn nh-btn-outline">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>

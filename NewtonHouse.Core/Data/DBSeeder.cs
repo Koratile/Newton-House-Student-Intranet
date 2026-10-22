@@ -8,7 +8,7 @@ namespace NewtonHouse.Core.Data;
 
 public static class DBSeeder
 {
-    public static async Task SeedAsync(DBContext context, Microsoft.AspNetCore.Identity.IPasswordHasher<AppUser> hasher, ILogger logger = null)
+    public static async Task SeedAsync(DBContext context, IPasswordHasher<AppUser> hasher, ILogger logger = null)
     {
         await SeedLookupsAsync(context, logger);
         await SeedUsersAsync(context, hasher, logger);
