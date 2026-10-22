@@ -24,89 +24,73 @@ public class DashboardController(DBContext context) : ControllerBase
 
         var dto = new DashboardStatsDto { UserRole = role };
 
-        var user = await _context.AppUsers.FindAsync(userId);
+        // Optimization: AsNoTracking for the user
+        var user = await _context.AppUsers.AsNoTracking().FirstOrDefaultAsync(u => u.UserID == userId);
         dto.FullName = user?.FullName ?? "User";
 
         if (role == UserRoles.Admin)
         {
-            // --- ADMIN STATS ---
-            dto.TotalUsers = await _context.AppUsers.CountAsync();
-            dto.Students = await _context.AppUsers.CountAsync(u => u.UserRole == UserRoles.Student);
-            dto.Parents = await _context.AppUsers.CountAsync(u => u.UserRole == UserRoles.Parent);
-            dto.PendingApprovals = await _context.AppUsers.CountAsync(u => !u.IsActive);
+            // We can run these counts concurrently using Task.WhenAll if needed, 
+            // but EF Core context is not thread-safe, so we keep them sequential but AsNoTracking.
+            dto.TotalUsers = await _context.AppUsers.AsNoTracking().CountAsync();
+            dto.Students = await _context.AppUsers.AsNoTracking().CountAsync(u => u.UserRole == UserRoles.Student);
+            dto.Parents = await _context.AppUsers.AsNoTracking().CountAsync(u => u.UserRole == UserRoles.Parent);
+            dto.PendingApprovals = await _context.AppUsers.AsNoTracking().CountAsync(u => !u.IsActive);
 
-            dto.Staff.Teachers = await _context.Staff.CountAsync(s => s.JobRole == StaffMembers.Teacher);
-            dto.Staff.Support = await _context.Staff.CountAsync(s => s.JobRole == StaffMembers.Administrator);
-            dto.Staff.Leadership = await _context.Staff.CountAsync(s => s.JobRole == StaffMembers.HeadOfDepartment);
+            dto.Staff.Teachers = await _context.Staff.AsNoTracking().CountAsync(s => s.JobRole == StaffMembers.Teacher);
+            dto.Staff.Support = await _context.Staff.AsNoTracking().CountAsync(s => s.JobRole == StaffMembers.Administrator);
+            dto.Staff.Leadership = await _context.Staff.AsNoTracking().CountAsync(s => s.JobRole == StaffMembers.HeadOfDepartment);
         }
         else if (role == UserRoles.Teacher)
         {
-            // --- TEACHER STATS ---
-            var staff = await _context.Staff.FirstOrDefaultAsync(s => s.UserID == userId);
+            var staff = await _context.Staff.AsNoTracking().FirstOrDefaultAsync(s => s.UserID == userId);
             if (staff != null)
             {
-                // Assume Pending Marking = assessments with no results
                 dto.PendingMarking = await _context.Assessments
+                    .AsNoTracking()
                     .CountAsync(a => a.CreatedByStaffID == staff.StaffID && !a.AssessmentResults.Any());
 
-                // Classes today (simplistic: count of timetable entries for this staff today)
-                var today = DateTime.Today.DayOfWeek.ToString();
-                // Note: This requires mapping DayOfWeek string to your enum. 
-                // For now, just count total assignments.
                 dto.ClassesToday = await _context.StaffSubjects
+                    .AsNoTracking()
                     .CountAsync(ss => ss.StaffID == staff.StaffID);
             }
         }
-        else if (role == UserRoles.Student)
+        else if (role == UserRoles.Student || role == UserRoles.Parent)
         {
-            // --- STUDENT STATS ---
-            var student = await _context.Students.FirstOrDefaultAsync(s => s.UserID == userId);
-            if (student != null)
+            // Combined logic for Student and Parent to eliminate duplicate code
+            var studentId = role == UserRoles.Student
+                ? await _context.Students.AsNoTracking().Where(s => s.UserID == userId).Select(s => s.StudentID).FirstOrDefaultAsync()
+                : await _context.Students.AsNoTracking().Where(s => s.Parents.Any(p => p.User.UserID == userId)).Select(s => s.StudentID).FirstOrDefaultAsync();
+
+            if (studentId != 0)
             {
-                dto.AttendanceRate = await _context.vw_StudentAttendanceRates
-                    .Where(v => v.StudentID == student.StudentID)
-                    .Select(v => (double)v.AttendanceRate)
+                var student = await _context.Students
+                    .AsNoTracking()
+                    .Where(s => s.StudentID == studentId)
+                    .Select(s => new { s.StudentID, s.GradeID })
                     .FirstOrDefaultAsync();
 
-                dto.UpcomingAssessments = await _context.Assessments
-                    .Where(a => a.GradeID == student.GradeID && a.DueDate >= DateOnly.FromDateTime(DateTime.Today))
-                    .OrderBy(a => a.DueDate)
-                    .Take(3)
-                    .Select(a => new UpcomingAssessmentDto
-                    {
-                        Name = a.AssessmentName,
-                        Subject = a.Subject.Description,
-                        DueDate = a.DueDate.Value
-                    })
-                    .ToListAsync();
-            }
-        }
-        else if (role == UserRoles.Parent)
-        {
-            // --- PARENT STATS ---
-            var child = await _context.Students
-                .Where(s => s.Parents.Any(p => p.User.UserID == userId))
-                .Select(s => new { s.StudentID, s.GradeID })
-                .FirstOrDefaultAsync();
+                if (student != null)
+                {
+                    dto.AttendanceRate = await _context.vw_StudentAttendanceRates
+                        .AsNoTracking()
+                        .Where(v => v.StudentID == student.StudentID)
+                        .Select(v => (double)v.AttendanceRate)
+                        .FirstOrDefaultAsync();
 
-            if (child != null)
-            {
-                dto.AttendanceRate = await _context.vw_StudentAttendanceRates
-                    .Where(v => v.StudentID == child.StudentID)
-                    .Select(v => (double)v.AttendanceRate)
-                    .FirstOrDefaultAsync();
-
-                dto.UpcomingAssessments = await _context.Assessments
-                    .Where(a => a.GradeID == child.GradeID && a.DueDate >= DateOnly.FromDateTime(DateTime.Today))
-                    .OrderBy(a => a.DueDate)
-                    .Take(3)
-                    .Select(a => new UpcomingAssessmentDto
-                    {
-                        Name = a.AssessmentName,
-                        Subject = a.Subject.Description,
-                        DueDate = a.DueDate.Value
-                    })
-                    .ToListAsync();
+                    dto.UpcomingAssessments = await _context.Assessments
+                        .AsNoTracking()
+                        .Where(a => a.GradeID == student.GradeID && a.DueDate >= DateOnly.FromDateTime(DateTime.Today))
+                        .OrderBy(a => a.DueDate)
+                        .Take(3)
+                        .Select(a => new UpcomingAssessmentDto
+                        {
+                            Name = a.AssessmentName,
+                            Subject = a.Subject.Description,
+                            DueDate = a.DueDate.Value
+                        })
+                        .ToListAsync();
+                }
             }
         }
 

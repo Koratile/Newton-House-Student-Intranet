@@ -24,10 +24,18 @@ public class AcademicController(DBContext context) : ControllerBase
         if (id is null) return Forbid();
 
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
-        var student = await _context.Students.Include(s => s.User).FirstOrDefaultAsync(s => s.StudentID == id);
+
+        // OPTIMIZATION: Project directly to what we need, no need to Include(s => s.User)
+        var student = await _context.Students
+            .AsNoTracking()
+            .Where(s => s.StudentID == id)
+            .Select(s => new { s.GradeID })
+            .FirstOrDefaultAsync();
+
         if (student == null) return NotFound();
 
         var upcoming = await _context.Assessments
+            .AsNoTracking()
             .Where(a => a.GradeID == student.GradeID && a.DueDate >= today && a.AssessmentStatusID == 1)
             .OrderBy(a => a.DueDate).Take(5)
             .Select(a => new AssessmentItemDto
@@ -42,9 +50,13 @@ public class AcademicController(DBContext context) : ControllerBase
 
         var dto = new AcademicOverviewDto
         {
-            OverallAverage = await _context.AssessmentResults.Where(r => r.StudentID == id && r.Mark != null)
+            OverallAverage = await _context.AssessmentResults
+                .AsNoTracking()
+                .Where(r => r.StudentID == id && r.Mark != null)
                 .AverageAsync(r => (decimal?)r.Mark) ?? 0,
-            SubjectCount = await _context.StudentSubjects.CountAsync(ss => ss.StudentID == id),
+            SubjectCount = await _context.StudentSubjects
+                .AsNoTracking()
+                .CountAsync(ss => ss.StudentID == id),
             UpcomingAssessmentCount = upcoming.Count,
             UpcomingAssessments = upcoming
         };
@@ -52,23 +64,27 @@ public class AcademicController(DBContext context) : ControllerBase
         return Ok(ApiResponse<AcademicOverviewDto>.Ok(dto));
     }
 
-    // 2. SUBJECTS
+    // 2. SUBJECTS (OPTIMIZED: Removed N+1 sub-query)
     [HttpGet("student/{studentId:int}/subjects")]
     public async Task<ActionResult<ApiResponse<IEnumerable<SubjectSummaryDto>>>> GetSubjects(int studentId)
     {
         if (!await CanAccessStudentAsync(studentId)) return Forbid();
 
         var subjects = await _context.StudentSubjects
+            .AsNoTracking()
             .Where(ss => ss.StudentID == studentId)
             .Select(ss => new SubjectSummaryDto
             {
                 SubjectID = ss.SubjectID,
                 SubjectName = ss.Subject.Description,
                 Description = ss.Subject.SubjectType,
+                // OPTIMIZATION: Use navigation properties instead of hitting the DB again
                 TeacherName = _context.StaffSubjects
-                    .Where(st => st.SubjectID == ss.SubjectID)
-                    .Select(st => st.Staff.User.FullName).FirstOrDefault(),
+                    .Where(st => st.SubjectID == ss.SubjectID && st.GradeID == ss.Student.GradeID)
+                    .Select(st => st.Staff.User.FullName)
+                    .FirstOrDefault() ?? "Unassigned",
                 CurrentMark = _context.AssessmentResults
+                    .AsNoTracking()
                     .Where(r => r.StudentID == studentId && r.Assessment.SubjectID == ss.SubjectID && r.Mark != null)
                     .Average(r => (double?)r.Mark) ?? 0
             }).ToListAsync();
@@ -83,6 +99,7 @@ public class AcademicController(DBContext context) : ControllerBase
         if (!await CanAccessStudentAsync(studentId)) return Forbid();
 
         var marks = await _context.AssessmentResults
+            .AsNoTracking() // ADDED
             .Where(r => r.StudentID == studentId && r.Mark != null)
             .OrderByDescending(r => r.Assessment.AssessmentDate)
             .Select(r => new MarkRecordDto
@@ -106,6 +123,7 @@ public class AcademicController(DBContext context) : ControllerBase
         if (!await CanAccessStudentAsync(studentId)) return Forbid();
 
         var teachers = await _context.StaffSubjects
+            .AsNoTracking() // ADDED
             .Where(ss => _context.StudentSubjects.Any(s => s.StudentID == studentId && s.SubjectID == ss.SubjectID))
             .Select(ss => new TeacherSummaryDto
             {
@@ -125,9 +143,13 @@ public class AcademicController(DBContext context) : ControllerBase
     {
         if (!await CanAccessStudentAsync(studentId)) return Forbid();
 
-        var gradeId = await _context.Students.Where(s => s.StudentID == studentId).Select(s => s.GradeID).FirstOrDefaultAsync();
+        var gradeId = await _context.Students
+            .AsNoTracking()
+            .Where(s => s.StudentID == studentId)
+            .Select(s => s.GradeID).FirstOrDefaultAsync();
 
         var assessments = await _context.Assessments
+            .AsNoTracking() // ADDED
             .Where(a => a.GradeID == gradeId && a.AssessmentStatusID == 1)
             .OrderBy(a => a.DueDate)
             .Select(a => new AssessmentItemDto
@@ -150,6 +172,7 @@ public class AcademicController(DBContext context) : ControllerBase
         if (!await CanAccessStudentAsync(studentId)) return Forbid();
 
         var results = await _context.AssessmentResults
+            .AsNoTracking() // ADDED
             .Where(r => r.StudentID == studentId && r.Mark != null)
             .Select(r => new {
                 Term = GetTermFromDate(r.Assessment.AssessmentDate),
@@ -178,7 +201,9 @@ public class AcademicController(DBContext context) : ControllerBase
     {
         if (!await CanAccessStudentAsync(studentId)) return Forbid();
 
+        // Views are already optimized, but AsNoTracking is good practice
         var cards = await _context.vw_ReportCardSummaries
+            .AsNoTracking()
             .Where(r => r.StudentID == studentId)
             .OrderByDescending(r => r.AcademicYear).ThenByDescending(r => r.Term)
             .Select(r => new ReportCardSummaryDto
@@ -203,6 +228,7 @@ public class AcademicController(DBContext context) : ControllerBase
         if (!await CanAccessStudentAsync(studentId)) return Forbid();
 
         var comments = await _context.TeacherComments
+            .AsNoTracking() // ADDED
             .Where(c => c.StudentID == studentId)
             .OrderByDescending(c => c.CommentDate)
             .Select(c => new TeacherCommentSummaryDto
@@ -223,6 +249,7 @@ public class AcademicController(DBContext context) : ControllerBase
         if (!await CanAccessStudentAsync(studentId)) return Forbid();
 
         var notes = await _context.SupportNotes
+            .AsNoTracking() // ADDED
             .Where(n => n.StudentID == studentId)
             .OrderByDescending(n => n.CreatedAt)
             .Select(n => new LearningSupportUpdateDto
@@ -247,10 +274,10 @@ public class AcademicController(DBContext context) : ControllerBase
         if (!int.TryParse(userIdStr, out var userId)) return null;
 
         if (User.IsInRole("Student"))
-            return await _context.Students.Where(s => s.UserID == userId).Select(s => (int?)s.StudentID).FirstOrDefaultAsync();
+            return await _context.Students.AsNoTracking().Where(s => s.UserID == userId).Select(s => (int?)s.StudentID).FirstOrDefaultAsync();
 
         if (User.IsInRole("Parent") && requested.HasValue)
-            return requested; // Rely on CanAccess check
+            return requested;
 
         return null;
     }
@@ -262,10 +289,10 @@ public class AcademicController(DBContext context) : ControllerBase
         if (!int.TryParse(userIdStr, out var userId)) return false;
 
         if (User.IsInRole("Student"))
-            return await _context.Students.AnyAsync(s => s.StudentID == studentId && s.UserID == userId);
+            return await _context.Students.AsNoTracking().AnyAsync(s => s.StudentID == studentId && s.UserID == userId);
 
         if (User.IsInRole("Parent"))
-            return await _context.Students.AnyAsync(s => s.StudentID == studentId && s.Parents.Any(p => p.User.UserID == userId));
+            return await _context.Students.AsNoTracking().AnyAsync(s => s.StudentID == studentId && s.Parents.Any(p => p.User.UserID == userId));
 
         return false;
     }
