@@ -92,4 +92,36 @@ public class LocationsController : ControllerBase
         await _context.SaveChangesAsync();
         return Ok(ApiResponse<object>.Ok(null, "Location deleted."));
     }
+
+    // =========================================================
+    // NEW METHOD: SEED CAMPUS MAPS
+    // =========================================================
+    [HttpPost("seed-campus-maps")]
+    [Authorize(Roles = "Admin")]
+    public async Task<ActionResult<ApiResponse<string>>> SeedCampusMaps()
+    {
+        // Check if we already seeded to prevent duplicates
+        if (await _context.Locations.AnyAsync(l => l.LocationType == "CampusPoint"))
+            return Ok(ApiResponse<string>.Ok("Campus maps already seeded."));
+
+
+            // TEMPORARY MAP LINKS [NEED TO GO TO THE SCHOOL!!!!!!!!]
+        var locations = new List<Location>
+        {
+            new() { LocationName = "Main Parking", LocationType = "CampusPoint", MapURL = "https://maps.google.com/?q=-26.123,28.456" },
+            new() { LocationName = "Drop-off/Pick-up Zone", LocationType = "CampusPoint", MapURL = "https://maps.google.com/?q=-26.124,28.457" },
+            new() { LocationName = "Sports Fields", LocationType = "CampusPoint", MapURL = "https://maps.google.com/?q=-26.125,28.458" },
+            new() { LocationName = "Prep School", LocationType = "CampusPoint", MapURL = "https://maps.google.com/?q=-26.126,28.459" },
+            new() { LocationName = "College", LocationType = "CampusPoint", MapURL = "https://maps.google.com/?q=-26.127,28.460" },
+            new() { LocationName = "Aftercare", LocationType = "CampusPoint", MapURL = "https://maps.google.com/?q=-26.128,28.461" },
+            new() { LocationName = "Hall", LocationType = "CampusPoint", MapURL = "https://maps.google.com/?q=-26.129,28.462" },
+            new() { LocationName = "Tuckshop", LocationType = "CampusPoint", MapURL = "https://maps.google.com/?q=-26.130,28.463" },
+            new() { LocationName = "Coffee on the go", LocationType = "CampusPoint", MapURL = "https://maps.google.com/?q=-26.131,28.464" }
+        };
+
+        _context.Locations.AddRange(locations);
+        await _context.SaveChangesAsync();
+
+        return Ok(ApiResponse<string>.Ok($"{locations.Count} campus map points seeded successfully."));
+    }
 }
