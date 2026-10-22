@@ -7,6 +7,7 @@ using NewtonHouse.Core.Data;
 using NewtonHouse.Core.Dtos.Attendance;
 using NewtonHouse.Core.Dtos.Common;
 using NewtonHouse.Core.Models;
+using NewtonHouse.Core.Services;
 
 namespace NewtonHouse.Api.Controllers;
 
@@ -17,11 +18,13 @@ public class AttendanceController : ControllerBase
 {
     private readonly DBContext _context;
     private readonly IMapper _mapper;
+    private readonly INotificationService _notificationService;
 
-    public AttendanceController(DBContext context, IMapper mapper)
+    public AttendanceController(DBContext context, IMapper mapper, INotificationService notificationService)
     {
         _context = context;
         _mapper = mapper;
+        _notificationService = notificationService;
     }
 
     [HttpGet]
@@ -43,6 +46,7 @@ public class AttendanceController : ControllerBase
             return NotFound(ApiResponse<IEnumerable<AttendanceRecordDto>>.NotFound($"Student {studentId} not found."));
 
         var list = await _context.AttendanceRecords
+            .AsNoTracking()
             .Where(a => a.StudentID == studentId)
             .Include(a => a.Student).ThenInclude(s => s.User)
             .Include(a => a.RecordedByStaff).ThenInclude(s => s.User)
@@ -91,6 +95,36 @@ public class AttendanceController : ControllerBase
         _context.AttendanceRecords.Add(record);
         await _context.SaveChangesAsync();
 
+        // --- NOTIFICATION TRIGGER START ---
+        if (dto.StatusID == AttendanceStatusCodes.Absent || dto.StatusID == AttendanceStatusCodes.Late)
+        {
+            var student = await _context.Students
+                .AsNoTracking()
+                .Include(s => s.Parents)
+                .Include(s => s.User)
+                .FirstOrDefaultAsync(s => s.StudentID == dto.StudentID);
+
+            if (student != null && student.Parents.Any())
+            {
+                var statusText = dto.StatusID == AttendanceStatusCodes.Absent ? "absent" : "late";
+                var notificationType = dto.StatusID == AttendanceStatusCodes.Absent
+                    ? NotificationType.AttendanceAbsent
+                    : NotificationType.AttendanceLate;
+
+                foreach (var parent in student.Parents)
+                {
+                    await _notificationService.CreateAsync(
+                        parent.UserID.ToString(),
+                        notificationType,
+                        "Attendance Alert",
+                        $"Your child, {student.User.Firstname}, was marked {statusText} on {dto.AttendanceDate:yyyy-MM-dd}.",
+                        "/attendance"
+                    );
+                }
+            }
+        }
+        // --- NOTIFICATION TRIGGER END ---
+
         var created = await _context.AttendanceRecords
             .Include(a => a.Student).ThenInclude(s => s.User)
             .Include(a => a.RecordedByStaff).ThenInclude(s => s.User)
@@ -115,10 +149,41 @@ public class AttendanceController : ControllerBase
         if (!await _context.AttendanceStatuses.AnyAsync(s => s.StatusID == dto.StatusID))
             return BadRequest(ApiResponse<AttendanceRecordDto>.Fail($"Status {dto.StatusID} does not exist."));
 
-        record.StatusID = dto.StatusID;          // ← was record.Status = dto.Status
+        var oldStatus = record.StatusID;
+        record.StatusID = dto.StatusID;
         record.Remarks = dto.Remarks;
 
         await _context.SaveChangesAsync();
+
+        // --- NOTIFICATION TRIGGER START ---
+        if (oldStatus != dto.StatusID && (dto.StatusID == AttendanceStatusCodes.Absent || dto.StatusID == AttendanceStatusCodes.Late))
+        {
+            var student = await _context.Students
+                .AsNoTracking()
+                .Include(s => s.Parents)
+                .Include(s => s.User)
+                .FirstOrDefaultAsync(s => s.StudentID == record.StudentID);
+
+            if (student != null && student.Parents.Any())
+            {
+                var statusText = dto.StatusID == AttendanceStatusCodes.Absent ? "absent" : "late";
+                var notificationType = dto.StatusID == AttendanceStatusCodes.Absent
+                    ? NotificationType.AttendanceAbsent
+                    : NotificationType.AttendanceLate;
+
+                foreach (var parent in student.Parents)
+                {
+                    await _notificationService.CreateAsync(
+                        parent.UserID.ToString(),
+                        notificationType,
+                        "Attendance Alert",
+                        $"Your child, {student.User.Firstname}, was updated to {statusText} on {record.AttendanceDate:yyyy-MM-dd}.",
+                        "/attendance"
+                    );
+                }
+            }
+        }
+        // --- NOTIFICATION TRIGGER END ---
 
         var updated = await _context.AttendanceRecords
             .Include(a => a.Student).ThenInclude(s => s.User)
