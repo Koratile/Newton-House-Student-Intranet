@@ -66,3 +66,12 @@ public class InitiatePaymentDto
     public decimal Amount { get; set; }
     public int MethodID { get; set; } // 1 = Card, 2 = EFT
 }
+
+public class ProofOfPaymentDto
+{
+    public int ProofID { get; set; }
+    public int PaymentID { get; set; }
+    public string FileName { get; set; }
+    public string FileUrl { get; set; } // The URL to view/download the file
+    public DateTime UploadedAt { get; set; }
+}

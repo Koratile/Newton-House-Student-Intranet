@@ -121,6 +121,7 @@ else
 }
 
 app.UseHttpsRedirection();
+app.UseStaticFiles(); // Allows the API to serve the uploaded PDFs/Images
 app.UseRouting();
 app.UseCors("MvcClient");
 app.UseAuthentication();

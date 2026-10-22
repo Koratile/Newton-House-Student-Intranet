@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore;
 using NewtonHouse.Core.Data;
 using NewtonHouse.Core.Dtos.Payments;
 using NewtonHouse.Core.Models;
@@ -26,7 +27,7 @@ public class PaymentService : IPaymentService
         // Query the view for fast performance
         var statements = await _db.vw_InvoiceSummaries
             .AsNoTracking()
-            .Where(v => studentIds.Contains(v.StudentID)) // Assuming StudentID is in the view
+            .Where(v => studentIds.Contains(v.StudentID))
             .Select(v => new InvoiceSummaryDto
             {
                 InvoiceID = v.InvoiceID,
@@ -104,4 +105,78 @@ public class PaymentService : IPaymentService
             ?? throw new Exception("Invoice not found after payment.");
     }
 
+    public async Task<ProofOfPaymentDto> UploadProofAsync(int paymentId, IFormFile file, int parentUserId)
+    {
+        // 1. Verify the payment exists and belongs to this parent
+        var payment = await _db.Payments
+            .Include(p => p.Invoice)
+            .ThenInclude(i => i.Student)
+            .ThenInclude(s => s.Parents)
+            .FirstOrDefaultAsync(p => p.PaymentID == paymentId);
+
+        if (payment == null) throw new Exception("Payment not found.");
+
+        // Security Check: Does this parent own the student linked to the invoice?
+        var ownsStudent = payment.Invoice.Student.Parents.Any(p => p.UserID == parentUserId);
+        if (!ownsStudent) throw new Exception("Unauthorized to upload proof for this payment.");
+
+        // 2. Validate File Type
+        var allowedExtensions = new[] { ".pdf", ".jpg", ".jpeg", ".png" };
+        var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
+
+        if (!allowedExtensions.Contains(extension))
+            throw new Exception("Invalid file type. Only PDF, JPG, and PNG are allowed.");
+
+        // 3. Save the file to the server (wwwroot/uploads/proofs)
+        var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "proofs");
+        if (!Directory.Exists(uploadsFolder))
+            Directory.CreateDirectory(uploadsFolder);
+
+        // Generate a unique filename to prevent overwriting
+        var uniqueFileName = $"{Guid.NewGuid()}_{Path.GetFileName(file.FileName)}";
+        var filePath = Path.Combine(uploadsFolder, uniqueFileName);
+
+        using (var stream = new FileStream(filePath, FileMode.Create))
+        {
+            await file.CopyToAsync(stream);
+        }
+
+        // 4. Save record to database
+        var proof = new ProofOfPayment
+        {
+            PaymentID = paymentId,
+            FileName = file.FileName,
+            FilePath = $"/uploads/proofs/{uniqueFileName}", // Relative URL path
+            ContentType = file.ContentType,
+            UploadedAt = DateTime.UtcNow
+        };
+
+        _db.ProofsOfPayment.Add(proof);
+        await _db.SaveChangesAsync();
+
+        return new ProofOfPaymentDto
+        {
+            ProofID = proof.ProofID,
+            PaymentID = proof.PaymentID,
+            FileName = proof.FileName,
+            FileUrl = proof.FilePath,
+            UploadedAt = proof.UploadedAt
+        };
+    }
+
+    public async Task<bool> VerifyPaymentAsync(int paymentId, int adminUserId)
+    {
+        var payment = await _db.Payments.FindAsync(paymentId);
+        if (payment == null) throw new Exception("Payment not found.");
+
+        // Update Payment Status (Assuming StatusID = 3 is "Verified" or "Paid")
+        payment.StatusID = 3;
+        payment.ReceivedByStaffID = await _db.Staff
+            .Where(s => s.UserID == adminUserId)
+            .Select(s => (int?)s.StaffID)
+            .FirstOrDefaultAsync();
+
+        await _db.SaveChangesAsync();
+        return true;
+    }
 }
