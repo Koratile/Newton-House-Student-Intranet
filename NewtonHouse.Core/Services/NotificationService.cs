@@ -2,9 +2,8 @@
 using NewtonHouse.Core.Data;
 using NewtonHouse.Core.Dtos.Notice;
 using NewtonHouse.Core.Models;
-using NewtonHouse.Core.Services;
 
-namespace NewtonHouse.Api.Services;
+namespace NewtonHouse.Core.Services;
 
 public class NotificationService : INotificationService
 {
