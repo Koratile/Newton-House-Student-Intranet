@@ -10,10 +10,12 @@ namespace NewtonHouse.Core.Services;
 public class PaymentService : IPaymentService
 {
     private readonly DBContext _db;
+    private readonly INotificationService _notificationService;
 
-    public PaymentService(DBContext db)
+    public PaymentService(DBContext db, INotificationService notificationService)
     {
         _db = db;
+        _notificationService = notificationService;
     }
 
     public async Task<List<InvoiceSummaryDto>> GetStatementsForParentAsync(int parentUserId)
@@ -166,17 +168,41 @@ public class PaymentService : IPaymentService
 
     public async Task<bool> VerifyPaymentAsync(int paymentId, int adminUserId)
     {
-        var payment = await _db.Payments.FindAsync(paymentId);
+        var payment = await _db.Payments
+        .Include(p => p.ProofsOfPayment)
+        .Include(p => p.Invoice)
+        .ThenInclude(i => i.Student)
+        .ThenInclude(s => s.Parents)
+        .FirstOrDefaultAsync(p => p.PaymentID == paymentId);
+
         if (payment == null) throw new Exception("Payment not found.");
 
-        // Update Payment Status (Assuming StatusID = 3 is "Verified" or "Paid")
-        payment.StatusID = 3;
+        payment.StatusID = PaymentStatusCodes.Paid;
+
         payment.ReceivedByStaffID = await _db.Staff
             .Where(s => s.UserID == adminUserId)
             .Select(s => (int?)s.StaffID)
             .FirstOrDefaultAsync();
 
+        foreach (var proof in payment.ProofsOfPayment)
+        {
+            proof.IsVerified = true;
+        }
+
         await _db.SaveChangesAsync();
+
+        // FIRE NOTIFICATION TO ALL PARENTS OF THIS STUDENT
+        foreach (var parent in payment.Invoice.Student.Parents)
+        {
+            await _notificationService.CreateAsync(
+                parent.UserID,
+                "PaymentVerified",
+                "Payment Verified",
+                $"Your payment of R{payment.Amount} for invoice {payment.Invoice.InvoiceNumber} has been verified.",
+                "/payments"
+            );
+        }
+
         return true;
     }
 }
