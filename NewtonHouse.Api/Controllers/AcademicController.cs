@@ -5,7 +5,9 @@ using Microsoft.EntityFrameworkCore;
 using NewtonHouse.Core.Data;
 using NewtonHouse.Core.Dtos.Academic;
 using NewtonHouse.Core.Dtos.Common;
+using NewtonHouse.Core.Dtos.People;
 using NewtonHouse.Core.Models;
+using static NewtonHouse.Core.Dtos.Academic.AcademicOverviewDto;
 
 namespace NewtonHouse.Api.Controllers;
 
