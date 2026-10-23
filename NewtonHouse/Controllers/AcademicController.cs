@@ -5,30 +5,30 @@ using NewtonHouse.Core.Clients;
 using NewtonHouse.Core.Dtos.Academic;
 using NewtonHouse.Core.Dtos.Student;
 using NewtonHouse.ViewModels;
+using System.Text.Json;
 
 namespace NewtonHouse.Controllers;
 
 [Authorize]
 public class AcademicController(ApiClient _api) : Controller
 {
+    // ------------------------------------------------------------
+    // HELPERS
+    // ------------------------------------------------------------
     private async Task<int?> ResolveIdAsync(int? requested)
     {
-        if (User.IsInRole("Admin") || User.IsInRole("Teacher")) return requested ?? 1; // Default to 1 for demo
+        if (User.IsInRole("Admin") || User.IsInRole("Teacher")) return requested ?? 1;
         var userIdStr = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
         if (!int.TryParse(userIdStr, out var userId)) return null;
 
-        if (User.IsInRole("Student"))
-            return await _api.GetAsync<int?>($"api/students/by-user/{userId}");
-
-        if (User.IsInRole("Parent"))
-            return requested ?? await _api.GetAsync<int?>($"api/students/by-parent-user/{userId}");
-
+        if (User.IsInRole("Student")) return await _api.GetAsync<int?>($"api/people/students/by-user/{userId}");
+        if (User.IsInRole("Parent")) return requested ?? await _api.GetAsync<int?>($"api/people/students/by-parent-user/{userId}");
         return null;
     }
 
     private async Task LoadHeaderAsync(int studentId)
     {
-        var student = await _api.GetAsync<StudentDto>($"api/students/{studentId}");
+        var student = await _api.GetAsync<StudentDto>($"api/people/students/{studentId}");
         if (student != null)
         {
             ViewBag.StudentName = student.Fullname;
@@ -38,6 +38,9 @@ public class AcademicController(ApiClient _api) : Controller
         }
     }
 
+    // ------------------------------------------------------------
+    // THE 9 TABS
+    // ------------------------------------------------------------
     public async Task<IActionResult> Index(int? studentId)
     {
         var id = await ResolveIdAsync(studentId);
@@ -45,19 +48,18 @@ public class AcademicController(ApiClient _api) : Controller
         await LoadHeaderAsync(id.Value);
 
         var dto = await _api.GetAsync<AcademicOverviewDto>($"api/academic/overview?studentId={id}");
-
         var vm = new AcademicOverviewViewModel
         {
             OverallAverage = (double)(dto?.OverallAverage ?? 0),
             SubjectCount = dto?.SubjectCount ?? 0,
             UpcomingAssessmentCount = dto?.UpcomingAssessmentCount ?? 0,
-            UpcomingAssessments = [.. (dto?.UpcomingAssessments ?? []).Select(a => new AssessmentItem
+            UpcomingAssessments = (dto?.UpcomingAssessments ?? []).Select(a => new AssessmentItem
             {
                 AssessmentName = a.AssessmentName,
                 Subject = a.SubjectName,
                 Type = a.TypeCode,
                 DueDate = a.DueDate?.ToDateTime(TimeOnly.MinValue) ?? DateTime.Today
-            })]
+            }).ToList()
         };
         return View(vm);
     }
@@ -98,25 +100,6 @@ public class AcademicController(ApiClient _api) : Controller
         return View(vms);
     }
 
-    public async Task<IActionResult> Teachers(int? studentId)
-    {
-        var id = await ResolveIdAsync(studentId);
-        if (id is null) return Forbid();
-        await LoadHeaderAsync(id.Value);
-
-        var data = await _api.GetAsync<List<TeacherSummaryDto>>($"api/academic/student/{id}/teachers");
-        var vms = (data ?? []).Select(d => new TeacherSummary
-        {
-            FullName = d.FullName,
-            Subject = d.Subject,
-            Email = d.Email,
-            Phone = d.Phone,
-            Office = "—",
-            ConsultationTimes = "By appointment"
-        }).ToList();
-        return View(vms);
-    }
-
     public async Task<IActionResult> Assessments(int? studentId)
     {
         var id = await ResolveIdAsync(studentId);
@@ -143,13 +126,8 @@ public class AcademicController(ApiClient _api) : Controller
         await LoadHeaderAsync(id.Value);
 
         var data = await _api.GetAsync<List<AcademicTrendPointDto>>($"api/academic/student/{id}/trends");
-        var vms = (data ?? []).Select(t => new AcademicTrendPoint
-        {
-            Term = t.Term,
-            OverallAverage = (double)t.OverallAverage
-        }).ToList();
-
-        ViewBag.SubjectTrends = new List<SubjectTrend>(); // Add later if needed
+        var vms = (data ?? []).Select(t => new AcademicTrendPoint { Term = t.Term, OverallAverage = (double)t.OverallAverage }).ToList();
+        ViewBag.SubjectTrends = new List<SubjectTrend>();
         return View(vms);
     }
 
@@ -195,7 +173,7 @@ public class AcademicController(ApiClient _api) : Controller
         if (id is null) return Forbid();
         await LoadHeaderAsync(id.Value);
 
-        var data = await _api.GetAsync<List<LearningSupportUpdateDto>>($"api/academic/student/{id}/support");
+        var data = await _api.GetAsync<List<LearningSupportUpdateDto>>($"api/wellness/student/{id}/support");
         var vms = (data ?? []).Select(d => new LearningSupportUpdate
         {
             UpdateID = d.UpdateID,
@@ -206,5 +184,41 @@ public class AcademicController(ApiClient _api) : Controller
             DatePosted = d.DatePosted
         }).ToList();
         return View(vms);
+    }
+
+    // ------------------------------------------------------------
+    // MARK ENTRY (Merged from MarkEntryController)
+    // ------------------------------------------------------------
+
+    [Authorize(Roles = "Teacher,Admin,HeadOfDepartment")]
+    public async Task<IActionResult> EnterMarks(int assessmentId)
+    {
+        var data = await _api.GetAsync<JsonElement>($"api/academic/assessments/{assessmentId}/mark-entry");
+        ViewBag.AssessmentID = assessmentId;
+        ViewBag.Data = data;
+        return View(); // Will look for Views/Academic/EnterMarks.cshtml
+    }
+
+    [HttpPost]
+    [Authorize(Roles = "Teacher,Admin,HeadOfDepartment")]
+    public async Task<IActionResult> SaveMarks(int assessmentId, [FromForm] string marksJson)
+    {
+        try
+        {
+            var marks = JsonSerializer.Deserialize<List<MarkEntryItem>>(marksJson);
+            var payload = new { marks = marks };
+            await _api.PostAsync<object, object>($"api/academic/assessments/{assessmentId}/marks", payload);
+            return Json(new { success = true });
+        }
+        catch (Exception ex)
+        {
+            return Json(new { success = false, error = ex.Message });
+        }
+    }
+
+    public class MarkEntryItem
+    {
+        public int StudentID { get; set; }
+        public decimal? Mark { get; set; }
     }
 }
