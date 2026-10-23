@@ -15,7 +15,66 @@ namespace NewtonHouse.Api.Controllers;
 public class AcademicController(DBContext context) : ControllerBase
 {
     private readonly DBContext _context = context;
+    // ============================================================
+    // ACADEMIC OVERVIEW (for the dashboard / index tab)
+    // ============================================================
+    [HttpGet("overview")]
+    public async Task<ActionResult<ApiResponse<AcademicOverviewDto>>> GetOverview([FromQuery] int? studentId)
+    {
+        if (studentId is null)
+            return BadRequest(ApiResponse<AcademicOverviewDto>.Fail("studentId is required."));
 
+        var id = studentId.Value;
+
+        if (!await _context.Students.AnyAsync(s => s.StudentID == id))
+            return NotFound(ApiResponse<AcademicOverviewDto>.NotFound($"Student {id} not found."));
+
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+
+        var student = await _context.Students
+            .AsNoTracking()
+            .Where(s => s.StudentID == id)
+            .Select(s => new { s.GradeID })
+            .FirstOrDefaultAsync();
+
+        if (student == null)
+            return NotFound(ApiResponse<AcademicOverviewDto>.NotFound($"Student {id} not found."));
+
+        var upcoming = await _context.Assessments
+            .AsNoTracking()
+            .Where(a => a.GradeID == student.GradeID
+                     && a.DueDate >= today
+                     && a.AssessmentStatusID == 1)
+            .OrderBy(a => a.DueDate)
+            .Take(5)
+            .Select(a => new AssessmentItemDto
+            {
+                AssessmentID = a.AssessmentID,
+                AssessmentName = a.AssessmentName,
+                SubjectName = a.Subject.Description,
+                DueDate = a.DueDate,
+                TotalMarks = a.TotalMarks,
+                TypeCode = a.AssessmentType.Code
+            })
+            .ToListAsync();
+
+        var dto = new AcademicOverviewDto
+        {
+            OverallAverage = await _context.AssessmentResults
+                .AsNoTracking()
+                .Where(r => r.StudentID == id && r.Mark != null)
+                .AverageAsync(r => (decimal?)r.Mark) ?? 0,
+
+            SubjectCount = await _context.StudentSubjects
+                .AsNoTracking()
+                .CountAsync(ss => ss.StudentID == id),
+
+            UpcomingAssessmentCount = upcoming.Count,
+            UpcomingAssessments = upcoming
+        };
+
+        return Ok(ApiResponse<AcademicOverviewDto>.Ok(dto));
+    }
     [HttpGet("subjects")]
     public async Task<ActionResult<ApiResponse<IEnumerable<SubjectDto>>>> GetSubjects()
     {
