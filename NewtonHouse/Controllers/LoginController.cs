@@ -164,4 +164,25 @@ public class LoginController(
         var minutes = Math.Max(1, (int)Math.Ceiling(remaining.TotalMinutes));
         return $"Too many failed sign-in attempts. Please wait {minutes} minute{(minutes == 1 ? "" : "s")} and try again.";
     }
+
+    [HttpGet]
+    [AllowAnonymous]
+    public IActionResult StatusCode(int code)
+    {
+        var vm = new ErrorViewModel
+        {
+            StatusCode = code,
+            Title = code switch
+            {
+                400 => "That request didn't look right",
+                403 => "You don't have access",
+                404 => "We couldn't find that page",
+                429 => "Too many requests",
+                500 => "Something went wrong",
+                _ => "An error occurred"
+            },
+            Message = "Please try again, or contact the school office."
+        };
+        return View("Error", vm);
+    }
 }

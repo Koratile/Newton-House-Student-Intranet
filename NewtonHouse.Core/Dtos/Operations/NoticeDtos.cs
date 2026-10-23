@@ -1,5 +1,7 @@
 ﻿#nullable disable
-namespace NewtonHouse.Core.Dtos.Notice;
+using NewtonHouse;
+
+namespace NewtonHouse.Core.Dtos.Operations;
 
 public class NoticeDto
 {

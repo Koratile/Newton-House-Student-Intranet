@@ -2,8 +2,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NewtonHouse.Core.Clients;
-using NewtonHouse.Core.Dtos.Staff;
-using NewtonHouse.Core.Dtos.Student;
+using NewtonHouse.Core.Dtos.People;
 using NewtonHouse.ViewModels;
 
 namespace NewtonHouse.Controllers;
@@ -26,7 +25,6 @@ public class PeopleController(ApiClient _api) : Controller
         }).ToList();
         return View(vms);
     }
-
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Students()
     {

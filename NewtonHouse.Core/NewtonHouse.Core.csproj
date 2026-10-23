@@ -7,6 +7,12 @@
 		<UserSecretsId>e725f6ba-1749-4002-9930-43613b029562</UserSecretsId>
 	</PropertyGroup>
 
+	<ItemGroup>
+	  <Compile Remove="Dtos\Student\**" />
+	  <EmbeddedResource Remove="Dtos\Student\**" />
+	  <None Remove="Dtos\Student\**" />
+	</ItemGroup>
+
 	<!-- ASP.NET Core shared framework — needed for IConfiguration, HttpContext,
        IServiceProvider, Authentication.Cookies, IHealthChecksBuilder, etc. -->
 	<ItemGroup>

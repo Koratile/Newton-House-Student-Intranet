@@ -84,7 +84,7 @@
                     </span>
                     <span class="nh-avatar" aria-hidden="true">@User.GetInitials()</span>
                 </div>
-                <form class="nh-signout" asp-controller="Home" asp-action="Logout" method="post" data-loading data-signout-form data-confirm="You'll need to sign in again to use the intranet." data-confirm-title="Sign out of Newton House?" data-confirm-button="Sign out">
+                <form class="nh-signout" asp-controller="Login" asp-action="Logout" method="post" data-loading data-signout-form data-confirm="You'll need to sign in again to use the intranet." data-confirm-title="Sign out of Newton House?" data-confirm-button="Sign out">
                     <button type="submit" class="nh-btn nh-btn-primary" data-loading-text="Signing out&hellip;" aria-label="Sign out">
                         <span class="nh-btn-spinner" aria-hidden="true"></span>
                         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 4 H19 A1 1 0 0 1 20 5 V19 A1 1 0 0 1 19 20 H15" /><path d="M10 16 L14 12 L10 8" /><line x1="14" y1="12" x2="4" y2="12" /></svg>

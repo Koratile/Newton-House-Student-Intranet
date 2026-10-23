@@ -5,10 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using NewtonHouse.Core.Data;
 using NewtonHouse.Core.Dtos.Common;
-using NewtonHouse.Core.Dtos.Parent;
-using NewtonHouse.Core.Dtos.Staff;
-using NewtonHouse.Core.Dtos.Student;
-using NewtonHouse.Core.Models;
+using NewtonHouse.Core.Dtos.People;
 
 namespace NewtonHouse.Api.Controllers;
 

@@ -10,18 +10,12 @@ public interface IAdminService
 {
     Task CreateStudentAsync(CreateStudentDto dto);
     Task AllocateTeacherAsync(TeacherAllocationDto dto);
+    Task AssignClassTeacherAsync(ClassTeacherAssignmentDto dto);
     Task AssignSubjectsToStudentAsync(StudentSubjectSelectionDto dto);
 }
-
-public class AdminService : IAdminService
+public class AdminService(DBContext context) : IAdminService
 {
-    private readonly DBContext _context;
-
-    public AdminService(DBContext context)
-    {
-        _context = context;
-    }
-
+    private readonly DBContext _context = context;
     // ------------------------------------------------------------
     // CREATE STUDENT
     // Handles: User account, Student profile, and Subject enrolment
@@ -50,7 +44,6 @@ public class AdminService : IAdminService
             IsActive = true,
             DateCreated = DateTime.UtcNow
         };
-
         _context.AppUsers.Add(user);
         await _context.SaveChangesAsync(); // Save to get UserID
 
@@ -88,19 +81,13 @@ public class AdminService : IAdminService
             await _context.SaveChangesAsync();
         }
     }
-
-    // ------------------------------------------------------------
-    // ALLOCATE TEACHER
-    // Links a Staff member to a Subject and Grade
-    // ------------------------------------------------------------
+    //==========ALLOCATE TEACHER============
     public async Task AllocateTeacherAsync(TeacherAllocationDto dto)
     {
         if (!await _context.Staff.AnyAsync(s => s.StaffID == dto.StaffID))
             throw new Exception($"Staff with ID {dto.StaffID} does not exist.");
-
         if (!await _context.Subjects.AnyAsync(s => s.SubjectID == dto.SubjectID))
             throw new Exception($"Subject with ID {dto.SubjectID} does not exist.");
-
         if (!await _context.Grades.AnyAsync(g => g.GradeID == dto.GradeID))
             throw new Exception($"Grade with ID {dto.GradeID} does not exist.");
 
@@ -109,10 +96,8 @@ public class AdminService : IAdminService
             ss.StaffID == dto.StaffID &&
             ss.SubjectID == dto.SubjectID &&
             ss.GradeID == dto.GradeID);
-
         if (exists)
             throw new Exception("This teacher is already allocated to this subject in this grade.");
-
         _context.StaffSubjects.Add(new StaffSubject
         {
             StaffID = dto.StaffID,
@@ -120,32 +105,23 @@ public class AdminService : IAdminService
             GradeID = dto.GradeID,
             IsHOD = dto.IsHOD
         });
-
         await _context.SaveChangesAsync();
     }
-
-    // ------------------------------------------------------------
-    // ASSIGN SUBJECTS TO STUDENT
-    // Bulk-updates a student's subject enrolments
-    // ------------------------------------------------------------
+    //==========ASSIGN STUDENT'S SUBJECTS========//
     public async Task AssignSubjectsToStudentAsync(StudentSubjectSelectionDto dto)
     {
         if (!await _context.Students.AnyAsync(s => s.StudentID == dto.StudentID))
             throw new Exception($"Student with ID {dto.StudentID} does not exist.");
-
         // Remove existing subjects (replace with new list)
         var existing = await _context.StudentSubjects
             .Where(ss => ss.StudentID == dto.StudentID)
             .ToListAsync();
-
         _context.StudentSubjects.RemoveRange(existing);
-
         // Add the new subject selections
         var validSubjectIds = await _context.Subjects
             .Where(s => dto.SubjectIDs.Contains(s.SubjectID))
             .Select(s => s.SubjectID)
             .ToListAsync();
-
         foreach (var subjectId in validSubjectIds.Distinct())
         {
             _context.StudentSubjects.Add(new StudentSubject
@@ -156,6 +132,22 @@ public class AdminService : IAdminService
             });
         }
 
+        await _context.SaveChangesAsync();
+    }
+    //============= ASSIGN CLASS TEACHER ==============//
+    public async Task AssignClassTeacherAsync(ClassTeacherAssignmentDto dto)
+    {
+        if (!await _context.Staff.AnyAsync(s => s.StaffID == dto.StaffID))
+            throw new Exception($"Staff {dto.StaffID} not found.");
+
+        var grade = await _context.Grades.FindAsync(dto.GradeID)
+            ?? throw new Exception($"Grade {dto.GradeID} not found.");
+
+        // If another class teacher is already assigned, block it
+        if (grade.ClassTeacherStaffID.HasValue && grade.ClassTeacherStaffID != dto.StaffID)
+            throw new Exception("This grade already has a different class teacher assigned. Remove them first.");
+
+        grade.ClassTeacherStaffID = dto.StaffID;
         await _context.SaveChangesAsync();
     }
 }

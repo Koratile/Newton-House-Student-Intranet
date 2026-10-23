@@ -2,12 +2,8 @@
 
 using System.ComponentModel.DataAnnotations;
 
-namespace NewtonHouse.Core.Dtos.Academic
-{
-    // ============================================================
-    // SUMMARY (list view)
-    // ============================================================
-
+namespace NewtonHouse.Core.Dtos.Academic;
+    //==========SUMMARY==========//
     public class LearningSupportUpdateDto
     {
         public int UpdateID { get; set; }
@@ -20,22 +16,18 @@ namespace NewtonHouse.Core.Dtos.Academic
         public string SupportStaff { get; set; }
         public DateTime DatePosted { get; set; }
     }
-
     // ============================================================
     // DETAIL (single card)
     // ============================================================
-
     public class LearningSupportDetailDto
     {
         public int StudentID { get; set; }
         public string StudentName { get; set; }
-        public List<LearningSupportUpdateDto> Updates { get; set; } = new();
+    public List<LearningSupportUpdateDto> Updates { get; set; } = [];
     }
-
     // ============================================================
     // CREATE — new support note
     // ============================================================
-
     public class CreateLearningSupportUpdateDto
     {
         [Required]
@@ -144,4 +136,4 @@ namespace NewtonHouse.Core.Dtos.Academic
         public byte? LatestMoodScore { get; set; }
         public DateTime? LastCheckinAt { get; set; }
     }
-}
+

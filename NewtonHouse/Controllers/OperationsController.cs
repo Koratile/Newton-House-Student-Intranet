@@ -2,7 +2,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NewtonHouse.Core.Clients;
-using NewtonHouse.Core.Dtos.Notice;
+using NewtonHouse.Core.Dtos.Operations;
 
 namespace NewtonHouse.Controllers;
 

@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NewtonHouse.Core.Clients;
 using NewtonHouse.Core.Dtos.Academic;
-using NewtonHouse.Core.Dtos.Student;
+using NewtonHouse.Core.Dtos.People;
 using NewtonHouse.ViewModels;
 using System.Text.Json;
 
@@ -215,7 +215,24 @@ public class AcademicController(ApiClient _api) : Controller
             return Json(new { success = false, error = ex.Message });
         }
     }
+    public async Task<IActionResult> Teachers(int? studentId)
+    {
+        var id = await ResolveIdAsync(studentId);
+        if (id is null) return Forbid();
+        await LoadHeaderAsync(id.Value);
 
+        var data = await _api.GetAsync<List<TeacherSummaryDto>>($"api/academic/student/{id}/teachers");
+        var vms = (data ?? []).Select(d => new TeacherSummary
+        {
+            FullName = d.FullName,
+            Subject = d.Subject,
+            Email = d.Email,
+            Phone = d.Phone,
+            Office = "—",
+            ConsultationTimes = "By appointment"
+        }).ToList();
+        return View(vms);
+    }
     public class MarkEntryItem
     {
         public int StudentID { get; set; }

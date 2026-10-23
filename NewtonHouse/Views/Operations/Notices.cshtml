@@ -1,6 +1,11 @@
-@model List<NewtonHouse.Core.Dtos.Notice.NoticeDto>
+@model List<NewtonHouse.Core.Dtos.Operations.NoticeDto>
 @{
     ViewData["Title"] = "Notices";
+    // Role checks for the sidebar
+    var isAdmin = User.IsInRole("Admin");
+    var isTeacher = User.IsInRole("Teacher") || User.IsInRole("HeadOfDepartment");
+    var isParent = User.IsInRole("Parent");
+    var isStudent = User.IsInRole("Student");
 }
 
 <div class="dash-head">
@@ -13,12 +18,16 @@
     <div class="nh-alert nh-alert-success">@ok</div>
 }
 
-<div class="dash-card">
-    <div class="dash-card-body">
-        <div class="card-actions" style="margin-bottom:1rem;">
-            <a class="dash-btn" asp-action="CreateNotice">+ Create Notice</a>
+@if (isAdmin || isTeacher)
+{
+    <div class="dash-card">
+        <div class="dash-card-body">
+            <div class="card-actions" style="margin-bottom:1rem;">
+                <a class="dash-btn" asp-action="CreateNotice">+ Create Notice</a>
+            </div>
         </div>
-
+    </div>
+}
         @if (!Model.Any())
         {
             <p>No notices yet.</p>
