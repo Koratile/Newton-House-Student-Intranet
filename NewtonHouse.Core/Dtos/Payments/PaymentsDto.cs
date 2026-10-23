@@ -1,4 +1,5 @@
 ﻿#nullable disable
+using Microsoft.AspNetCore.Http;
 using System.ComponentModel.DataAnnotations;
 
 namespace NewtonHouse.Core.Dtos.Payments;
@@ -44,9 +45,8 @@ public class InitiatePaymentDto
 
 public class ProofOfPaymentDto
 {
-    public int ProofID { get; set; }
-    public int PaymentID { get; set; }
-    public string FileName { get; set; }
-    public string FileUrl { get; set; } // The URL to view/download the file
-    public DateTime UploadedAt { get; set; }
+
+    public int InvoiceID { get; set; }
+    public decimal Amount { get; set; }
+    public IFormFile File { get; set; }
 }

@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using NewtonHouse.Core.Data;
 using NewtonHouse.Core.Dtos.Common;
+using NewtonHouse.Core.Dtos.Payments;
 using NewtonHouse.Core.Models;
 
 namespace NewtonHouse.Api.Controllers;
@@ -64,26 +65,66 @@ public class PaymentsController : ControllerBase
 
     [HttpPost("upload")]
     [Authorize(Roles = "Admin,Parent")]
-    public async Task<ActionResult<ApiResponse<object>>> UploadProofOfPayment([FromForm] int invoiceId, [FromForm] decimal amount, [FromForm] IFormFile file)
+    public async Task<ActionResult<ApiResponse<object>>> UploadProofOfPayment([FromForm] ProofOfPaymentDto dto)
     {
-        var invoice = await _context.Invoices.FindAsync(invoiceId);
-        if (invoice == null) return NotFound(ApiResponse<object>.NotFound("Invoice not found."));
-        if (file == null || file.Length == 0) return BadRequest(ApiResponse<object>.Fail("Please upload a file."));
-        if (file.Length > 5 * 1024 * 1024) return BadRequest(ApiResponse<object>.Fail("File too large."));
-        if (Path.GetExtension(file.FileName).ToLower() != ".pdf") return BadRequest(ApiResponse<object>.Fail("Only PDFs allowed."));
+        // 1. Validate Invoice
+        var invoice = await _context.Invoices.FindAsync(dto.InvoiceID);
+        if (invoice == null)
+            return NotFound(ApiResponse<object>.NotFound("Invoice not found."));
 
+        // 2. Validate File (Max 5MB, PDF only)
+        if (dto.File == null || dto.File.Length == 0)
+            return BadRequest(ApiResponse<object>.Fail("Please upload a file."));
+
+        if (dto.File.Length > 5 * 1024 * 1024)
+            return BadRequest(ApiResponse<object>.Fail("File is too large. Max 5MB."));
+
+        if (Path.GetExtension(dto.File.FileName).ToLower() != ".pdf")
+            return BadRequest(ApiResponse<object>.Fail("Only PDF files are allowed."));
+
+        // 3. Save File to wwwroot/uploads
         var uploadsFolder = Path.Combine(_env.WebRootPath, "uploads");
         if (!Directory.Exists(uploadsFolder)) Directory.CreateDirectory(uploadsFolder);
+
         var uniqueFileName = Guid.NewGuid().ToString() + ".pdf";
-        using (var stream = new FileStream(Path.Combine(uploadsFolder, uniqueFileName), FileMode.Create)) { await file.CopyToAsync(stream); }
+        var filePath = Path.Combine(uploadsFolder, uniqueFileName);
 
-        var reference = $"PAY-{DateTime.UtcNow.Year}-{await _context.Payments.CountAsync() + 1:D4}";
-        var payment = new Payment { InvoiceID = invoiceId, Amount = amount, PaidOn = DateTime.UtcNow, MethodID = 1, StatusID = 1, PaymentReference = reference, CreatedAt = DateTime.UtcNow };
-        _context.Payments.Add(payment); await _context.SaveChangesAsync();
+        using (var stream = new FileStream(filePath, FileMode.Create))
+        {
+            await dto.File.CopyToAsync(stream);
+        }
 
-        _context.ProofOfPayments.Add(new ProofOfPayment { PaymentID = payment.PaymentID, FileName = file.FileName, FilePath = "/uploads/" + uniqueFileName, ContentType = "application/pdf", UploadedAt = DateTime.UtcNow, IsVerified = false });
+        // 4. Record Payment (Status = Pending Verification)
+        var paymentCount = await _context.Payments.CountAsync();
+        var reference = $"PAY-{DateTime.UtcNow.Year}-{paymentCount + 1:D4}";
+
+        var payment = new Payment
+        {
+            InvoiceID = dto.InvoiceID,
+            Amount = dto.Amount,
+            PaidOn = DateTime.UtcNow,
+            MethodID = 1, // EFT
+            StatusID = 1, // Pending Verification
+            PaymentReference = reference,
+            CreatedAt = DateTime.UtcNow
+        };
+        _context.Payments.Add(payment);
+        await _context.SaveChangesAsync(); // Save to get PaymentID
+
+        // 5. Save ProofOfPayment record
+        var proof = new ProofOfPayment
+        {
+            PaymentID = payment.PaymentID,
+            FileName = dto.File.FileName,
+            FilePath = "/uploads/" + uniqueFileName,
+            ContentType = "application/pdf",
+            UploadedAt = DateTime.UtcNow,
+            IsVerified = false
+        };
+        _context.ProofOfPayments.Add(proof);
         await _context.SaveChangesAsync();
-        return Ok(ApiResponse<object>.Ok(null, "Payment proof uploaded."));
+
+        return Ok(ApiResponse<object>.Ok(null, "Payment proof uploaded. Awaiting admin verification."));
     }
 
     [HttpPost("{paymentId:int}/verify")]
@@ -100,4 +141,3 @@ public class PaymentsController : ControllerBase
     }
 }
 
-public class CreateInvoiceDto { public int StudentID { get; set; } public byte FeeTypeID { get; set; } public string Description { get; set; } public decimal Amount { get; set; } public DateOnly DueDate { get; set; } public string Term { get; set; } }
