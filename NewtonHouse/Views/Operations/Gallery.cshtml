@@ -3,50 +3,98 @@
 }
 
 <div class="module-container">
-    <div class="module-header">
-        <h1>Multimedia Gallery</h1>
-        <p>Explore school events, sports highlights, and podcasts.</p>
+    <div class="module-header d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1>Multimedia Gallery</h1>
+            <p class="text-muted">Explore school events, sports highlights, and podcasts.</p>
+        </div>
+        @if (User.IsInRole("Admin") || User.IsInRole("Teacher"))
+        {
+            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#uploadMediaModal">
+                Upload New Photo
+            </button>
+        }
     </div>
 
-    <div class="gallery-showcase">
-        <div class="gallery-item">
-            <div class="gallery-thumb nh-tint-1" aria-hidden="true">
-                <div class="icon-overlay">📸</div>
-            </div>
-            <div class="gallery-info">
-                <h2>Photo & Video Galleries</h2>
-                <p>View the latest campus moments.</p>
-            </div>
-        </div>
-
-        <div class="gallery-item">
-            <div class="gallery-thumb nh-tint-2" aria-hidden="true">
-                <div class="icon-overlay">🎬</div>
-            </div>
-            <div class="gallery-info">
-                <h2>Production Trailers</h2>
-                <p>Teasers for upcoming school plays.</p>
-            </div>
-        </div>
-
-        <div class="gallery-item">
-            <div class="gallery-thumb nh-tint-3" aria-hidden="true">
-                <div class="icon-overlay">⚽</div>
-            </div>
-            <div class="gallery-info">
-                <h2>Sports Highlights</h2>
-                <p>Catch up on the latest matches.</p>
-            </div>
-        </div>
-
-        <div class="gallery-item">
-            <div class="gallery-thumb nh-tint-4" aria-hidden="true">
-                <div class="icon-overlay">🎙️</div>
-            </div>
-            <div class="gallery-info">
-                <h2>Podcast Episodes</h2>
-                <p>Listen to student and staff interviews.</p>
-            </div>
+    <div class="row g-4" id="photoGalleryContainer">
+        <div class="col-12 text-center py-5" id="photosLoading">
+            <div class="spinner-border text-primary" role="status"></div>
+            <p class="mt-2 text-muted">Loading media...</p>
         </div>
     </div>
 </div>
+
+<!-- Upload Modal -->
+@if (User.IsInRole("Admin") || User.IsInRole("Teacher"))
+{
+    <div class="modal fade" id="uploadMediaModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Upload Photo/Video</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form id="uploadMediaForm">
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label">Media Type</label>
+                            <select class="form-select" id="mediaType" required>
+                                <option value="Image">Photo</option>
+                                <option value="Video">Video</option>
+                                <option value="Podcast">Podcast</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Description</label>
+                            <input type="text" class="form-control" id="mediaDescription" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">File URL (Simulated Upload)</label>
+                            <input type="url" class="form-control" id="mediaUrl" placeholder="https://..." required>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Save</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script>
+        async function loadMedia() {
+            try {
+                const res = await fetch('/api/media'); 
+                const data = await res.json();
+                const container = document.getElementById('photoGalleryContainer');
+                document.getElementById('photosLoading').remove();
+                
+                // Only show non-documents
+                const images = data.data.filter(m => m.mediaType !== 'Document');
+                
+                if (images.length === 0) {
+                    container.innerHTML = '<div class="col-12 text-center text-muted">No photos uploaded yet.</div>';
+                    return;
+                }
+
+                images.forEach(img => {
+                    container.innerHTML += `
+                        <div class="col-md-4">
+                            <div class="card h-100 shadow-sm border-0">
+                                <img src="${img.fileURL}" class="card-img-top" alt="${img.description}" style="height: 200px; object-fit: cover;">
+                                <div class="card-body">
+                                    <h5 class="card-title">${img.description}</h5>
+                                    <p class="text-muted small mb-0">${img.mediaType} • ${new Date(img.uploadedAt).toLocaleDateString()}</p>
+                                </div>
+                            </div>
+                        </div>`;
+                });
+            } catch (e) { console.error(e); }
+        }
+
+        document.addEventListener("DOMContentLoaded", loadMedia);
+    </script>
+}
