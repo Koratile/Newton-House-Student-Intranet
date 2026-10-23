@@ -2,7 +2,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NewtonHouse.Core.Clients;
-using System.Text.Json;
+using NewtonHouse.Core.Dtos.Payments;
 using System.Net.Http.Headers;
 
 namespace NewtonHouse.Controllers;
@@ -10,135 +10,68 @@ namespace NewtonHouse.Controllers;
 [Authorize]
 public class PaymentsController(ApiClient _api) : Controller
 {
-    // ============================================================
-    // ADMIN: List all invoices
-    // ============================================================
+    private async Task<int?> ResolveStudentId(int? requested)
+    {
+        if (User.IsInRole("Admin") || User.IsInRole("Teacher")) return requested ?? 1;
+        var userIdStr = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        if (!int.TryParse(userIdStr, out var userId)) return null;
+
+        if (User.IsInRole("Student")) return await _api.GetAsync<int?>($"api/people/students/by-user/{userId}");
+        if (User.IsInRole("Parent")) return await _api.GetAsync<int?>($"api/people/students/by-parent-user/{userId}");
+        return null;
+    }
+
     [Authorize(Roles = "Admin,HeadOfDepartment")]
     public async Task<IActionResult> Index()
     {
-        var data = await _api.GetAsync<JsonElement>("api/payments/invoices");
-        return View(data);
+        var data = await _api.GetAsync<List<InvoiceSummaryDto>>("api/payments/invoices");
+        return View(data ?? new List<InvoiceSummaryDto>());
     }
 
-    // ============================================================
-    // ADMIN: Create Invoice (GET form)
-    // ============================================================
-    [Authorize(Roles = "Admin")]
-    [HttpGet]
-    public IActionResult CreateInvoice()
-    {
-        return View();
-    }
-
-    // ============================================================
-    // ADMIN: Create Invoice (POST)
-    // ============================================================
-    [Authorize(Roles = "Admin")]
-    [HttpPost]
-    public async Task<IActionResult> CreateInvoice(int studentId, byte feeTypeId, string description, decimal amount, DateOnly dueDate, string term)
-    {
-        var payload = new
-        {
-            studentID = studentId,
-            feeTypeID = feeTypeId,
-            description,
-            amount,
-            dueDate,
-            term
-        };
-
-        try
-        {
-            await _api.PostAsync<object, object>("api/payments/invoices", payload);
-            TempData["Success"] = "Invoice created successfully.";
-            return RedirectToAction(nameof(Index));
-        }
-        catch (Exception ex)
-        {
-            TempData["Error"] = "Error: " + ex.Message;
-            return View();
-        }
-    }
-
-    // ============================================================
-    // ADMIN: Verify a payment
-    // ============================================================
-    [Authorize(Roles = "Admin")]
-    [HttpPost]
-    public async Task<IActionResult> Verify(int paymentId)
-    {
-        try
-        {
-            await _api.PostAsync<object, object>($"api/payments/{paymentId}/verify", new { });
-            TempData["Success"] = "Payment verified and invoice updated.";
-        }
-        catch (Exception ex)
-        {
-            TempData["Error"] = "Error: " + ex.Message;
-        }
-        return RedirectToAction(nameof(Index));
-    }
-
-    // ============================================================
-    // PARENT: View their child's invoices
-    // ============================================================
-    [Authorize(Roles = "Parent,Student")]
+    [Authorize(Roles = "Parent,Student,Admin")]
     public async Task<IActionResult> MyFees(int? studentId)
     {
-        // If admin passes a studentId, use it. Otherwise, resolve from logged-in user.
-        int id;
-        if (User.IsInRole("Admin") || User.IsInRole("Teacher"))
-        {
-            id = studentId ?? 1; // Default for demo
-        }
-        else
-        {
-            var userIdStr = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
-            int.TryParse(userIdStr, out var userId);
+        var id = await ResolveStudentId(studentId);
+        if (id is null) return Forbid();
 
-            var resolvedId = await _api.GetAsync<int?>($"api/students/by-parent-user/{userId}");
-            if (!resolvedId.HasValue) return Forbid();
-            id = resolvedId.Value;
-        }
-
-        var data = await _api.GetAsync<JsonElement>($"api/payments/student/{id}/invoices");
+        var data = await _api.GetAsync<List<InvoiceSummaryDto>>($"api/payments/student/{id}/invoices");
         ViewBag.StudentID = id;
-        return View(data);
+        return View(data ?? new List<InvoiceSummaryDto>());
     }
 
-    // ============================================================
-    // PARENT: Upload Proof of Payment
-    // ============================================================
     [Authorize(Roles = "Parent,Admin")]
     [HttpPost]
-    public async Task<IActionResult> Upload(int invoiceId, decimal amount, IFormFile file)
+    public async Task<IActionResult> Upload(int invoiceId, decimal amount, IFormFile file, int? studentId)
     {
         if (file == null || file.Length == 0)
         {
-            TempData["Error"] = "Please select a PDF file.";
-            return RedirectToAction(nameof(MyFees));
+            TempData["Error"] = "Please select a PDF.";
+            return RedirectToAction(nameof(MyFees), new { studentId });
         }
 
-        try
-        {
-            using var content = new MultipartFormDataContent();
-            content.Add(new StringContent(invoiceId.ToString()), "invoiceId");
-            content.Add(new StringContent(amount.ToString()), "amount");
+        using var content = new MultipartFormDataContent();
+        content.Add(new StringContent(invoiceId.ToString()), "invoiceId");
+        content.Add(new StringContent(amount.ToString()), "amount");
+        var fileContent = new StreamContent(file.OpenReadStream());
+        fileContent.Headers.ContentType = new MediaTypeHeaderValue("application/pdf");
+        content.Add(fileContent, "file", file.FileName);
 
-            var fileContent = new StreamContent(file.OpenReadStream());
-            fileContent.Headers.ContentType = new MediaTypeHeaderValue("application/pdf");
-            content.Add(fileContent, "file", file.FileName);
+        var success = await _api.PostMultipartAsync("api/payments/upload", content);
+        TempData[success ? "Success" : "Error"] = success ? "Uploaded." : "Upload failed.";
+        return RedirectToAction(nameof(MyFees), new { studentId });
+    }
 
-            var success = await _api.PostMultipartAsync("api/payments/upload", content);
+    [Authorize(Roles = "Admin")]
+    [HttpGet]
+    public IActionResult CreateInvoice() => View();
 
-            TempData[success ? "Success" : "Error"] = success
-                ? "Payment uploaded. Awaiting admin verification."
-                : "Upload failed. Please try again.";
-        }
-        catch (Exception ex)
-        {
-            TempData["Error"] = "Error: " + ex.Message;
-        }
-        return RedirectToAction(nameof(MyFees));
+    [Authorize(Roles = "Admin")]
+    [HttpPost]
+    public async Task<IActionResult> CreateInvoice(CreateInvoiceDto dto)
+    {
+        if (!ModelState.IsValid) return View(dto);
+        await _api.PostAsync<CreateInvoiceDto, object>("api/payments/invoices", dto);
+        TempData["Success"] = "Invoice created.";
+        return RedirectToAction(nameof(Index));
     }
 }

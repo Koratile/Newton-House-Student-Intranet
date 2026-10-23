@@ -1,47 +1,53 @@
-using System.Diagnostics;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Diagnostics;
+#nullable disable
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using NewtonHouse.Core.Models;
 using NewtonHouse.ViewModels;
 
 namespace NewtonHouse.Controllers;
 
-[AllowAnonymous]
-[ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
-public class HomeController : Controller
+public class HomeController(SignInManager<AppUser> signInManager, UserManager<AppUser> userManager, ILogger<HomeController> logger) : Controller
 {
-    private readonly ILogger<HomeController> _logger;
+    private readonly SignInManager<AppUser> _signInManager = signInManager;
+    private readonly UserManager<AppUser> _userManager = userManager;
+    private readonly ILogger<HomeController> _logger = logger;
 
-    public HomeController(ILogger<HomeController> logger)
+    [HttpGet]
+    public IActionResult Index() => User.Identity.IsAuthenticated ? RedirectToAction("Index", "Dashboard") : RedirectToAction("Login");
+
+    [HttpGet]
+    public IActionResult Login() => View();
+
+    [HttpPost]
+    public async Task<IActionResult> Login(LoginViewModel model)
     {
-        _logger = logger;
-    }
+        if (!ModelState.IsValid) return View(model);
 
-    public IActionResult Index() => RedirectToAction("Index", "Dashboard");
-
-    [IgnoreAntiforgeryToken]
-    public IActionResult Error()
-    {
-        var requestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier;
-        var feature = HttpContext.Features.Get<IExceptionHandlerPathFeature>();
-
-        if (feature?.Error is not null)
+        var user = await _userManager.FindByNameAsync(model.Username);
+        if (user == null || !user.IsActive)
         {
-            _logger.LogError(feature.Error, "Unhandled exception on {Path}. Request {RequestId}.", feature.Path, requestId);
+            ModelState.AddModelError("", "Invalid login attempt.");
+            return View(model);
         }
 
-        Response.StatusCode = StatusCodes.Status500InternalServerError;
-        return View(ErrorViewModel.ForStatus(500, requestId));
+        var result = await _signInManager.PasswordSignInAsync(user, model.Password, false, lockoutOnFailure: false);
+        if (result.Succeeded)
+        {
+            _logger.LogInformation("{Username} signed in.", model.Username);
+            return RedirectToAction("Index", "Dashboard");
+        }
+
+        ModelState.AddModelError("", "Invalid login attempt.");
+        return View(model);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Logout()
+    {
+        await _signInManager.SignOutAsync();
+        return RedirectToAction("Login");
     }
 
     [HttpGet]
-    [IgnoreAntiforgeryToken]
-    [Route("Home/StatusCode")]
-    public IActionResult StatusCodePage(int code)
-    {
-        var requestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier;
-        var statusCode = code is >= 400 and <= 599 ? code : 500;
-        Response.StatusCode = statusCode;
-        return View("Error", ErrorViewModel.ForStatus(statusCode, requestId));
-    }
+    public IActionResult StatusCode(int code) => View("Error", new ErrorViewModel { StatusCode = code });
 }
