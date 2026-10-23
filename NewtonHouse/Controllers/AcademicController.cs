@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NewtonHouse.Core.Clients;
 using NewtonHouse.Core.Dtos.Academic;
-using NewtonHouse.Core.Dtos.People;
+using NewtonHouse.Core.Dtos.Student;
 using NewtonHouse.ViewModels;
 using System.Text.Json;
 
@@ -48,17 +48,17 @@ public class AcademicController(ApiClient _api) : Controller
         await LoadHeaderAsync(id.Value);
 
         var dto = await _api.GetAsync<AcademicOverviewDto>($"api/academic/overview?studentId={id}");
-        var vm = new AcademicOverviewDto
+        var vm = new AcademicOverviewViewModel
         {
-            OverallAverage = (decimal?)(double)(dto?.OverallAverage ?? 0),
+            OverallAverage = (double)(dto?.OverallAverage ?? 0),
             SubjectCount = dto?.SubjectCount ?? 0,
             UpcomingAssessmentCount = dto?.UpcomingAssessmentCount ?? 0,
-            UpcomingAssessments = (dto?.UpcomingAssessments ?? []).Select(a => new AssessmentItemDto
+            UpcomingAssessments = (dto?.UpcomingAssessments ?? []).Select(a => new AssessmentItem
             {
                 AssessmentName = a.AssessmentName,
-                SubjectName = a.SubjectName,
-                TypeCode = a.TypeCode,
-                DueDate = a.DueDate ?? DateOnly.FromDateTime(DateTime.Today)
+                Subject = a.SubjectName,
+                Type = a.TypeCode,
+                DueDate = a.DueDate?.ToDateTime(TimeOnly.MinValue) ?? DateTime.Today
             }).ToList()
         };
         return View(vm);
@@ -71,7 +71,7 @@ public class AcademicController(ApiClient _api) : Controller
         await LoadHeaderAsync(id.Value);
 
         var data = await _api.GetAsync<List<SubjectSummaryDto>>($"api/academic/student/{id}/subjects");
-        var vms = (data ?? []).Select(d => new SubjectSummaryDto
+        var vms = (data ?? []).Select(d => new SubjectSummary
         {
             SubjectName = d.SubjectName,
             TeacherName = d.TeacherName,
@@ -88,7 +88,7 @@ public class AcademicController(ApiClient _api) : Controller
         await LoadHeaderAsync(id.Value);
 
         var data = await _api.GetAsync<List<MarkRecordDto>>($"api/academic/student/{id}/marks");
-        var vms = (data ?? []).Select(d => new MarkRecordDto
+        var vms = (data ?? []).Select(d => new MarkRecord
         {
             Subject = d.Subject,
             AssessmentName = d.AssessmentName,
@@ -107,14 +107,13 @@ public class AcademicController(ApiClient _api) : Controller
         await LoadHeaderAsync(id.Value);
 
         var data = await _api.GetAsync<List<AssessmentItemDto>>($"api/academic/student/{id}/assessments");
-        var vms = (data ?? []).Select(d => new AssessmentItemDto
+        var vms = (data ?? []).Select(d => new AssessmentItem
         {
-            AssessmentID = d.AssessmentID,
             AssessmentName = d.AssessmentName,
-            SubjectName = d.SubjectName,
-            TypeCode = d.TypeCode,
+            Subject = d.SubjectName,
+            Type = d.TypeCode,
             TotalMarks = (int)d.TotalMarks,
-            DueDate = d.DueDate ?? DateOnly.FromDateTime(DateTime.Today),
+            DueDate = d.DueDate?.ToDateTime(TimeOnly.MinValue) ?? DateTime.Today,
             IsCompleted = d.DueDate.HasValue && d.DueDate.Value < DateOnly.FromDateTime(DateTime.Today)
         }).ToList();
         return View(vms);
@@ -127,8 +126,8 @@ public class AcademicController(ApiClient _api) : Controller
         await LoadHeaderAsync(id.Value);
 
         var data = await _api.GetAsync<List<AcademicTrendPointDto>>($"api/academic/student/{id}/trends");
-        var vms = (data ?? []).Select(t => new AcademicTrendPointDto { Term = t.Term, OverallAverage = (decimal)(double)t.OverallAverage }).ToList();
-        ViewBag.SubjectTrends = new List<SubjectTrendDto>();
+        var vms = (data ?? []).Select(t => new AcademicTrendPoint { Term = t.Term, OverallAverage = (double)t.OverallAverage }).ToList();
+        ViewBag.SubjectTrends = new List<SubjectTrend>();
         return View(vms);
     }
 
@@ -139,15 +138,15 @@ public class AcademicController(ApiClient _api) : Controller
         await LoadHeaderAsync(id.Value);
 
         var data = await _api.GetAsync<List<ReportCardSummaryDto>>($"api/academic/student/{id}/report-cards");
-        var vms = (data ?? []).Select(d => new ReportCardSummaryDto
+        var vms = (data ?? []).Select(d => new ReportCardSummary
         {
             ReportCardID = d.ReportCardID,
             Term = d.Term,
-            AcademicYear = d.AcademicYear,
-            GradeName = d.GradeName,
-            OverallAverage = d.OverallAverage,
-            StatusCode = d.StatusCode,
-            PublishedAt = d.PublishedAt
+            Year = d.AcademicYear,
+            Grade = d.GradeName,
+            AverageMark = (double)(d.OverallAverage ?? 0),
+            Status = d.StatusCode,
+            DateIssued = d.PublishedAt ?? DateTime.UtcNow
         }).ToList();
         return View(vms);
     }
@@ -158,12 +157,12 @@ public class AcademicController(ApiClient _api) : Controller
         if (id is null) return Forbid();
         await LoadHeaderAsync(id.Value);
 
-        var data = await _api.GetAsync<List<TeacherCommentDto>>($"api/academic/student/{id}/comments");
-        var vms = (data ?? []).Select(c => new TeacherCommentDto
+        var data = await _api.GetAsync<List<TeacherCommentSummaryDto>>($"api/academic/student/{id}/comments");
+        var vms = (data ?? []).Select(c => new TeacherCommentItem
         {
-            StaffName = c.StaffName,
-            CommentText = c.CommentText,
-            CommentDate = c.CommentDate
+            TeacherName = c.StaffName,
+            Comment = c.CommentText,
+            DatePosted = c.CommentDate.ToDateTime(TimeOnly.MinValue)
         }).ToList();
         return View(vms);
     }
@@ -175,11 +174,11 @@ public class AcademicController(ApiClient _api) : Controller
         await LoadHeaderAsync(id.Value);
 
         var data = await _api.GetAsync<List<LearningSupportUpdateDto>>($"api/wellness/student/{id}/support");
-        var vms = (data ?? []).Select(d => new LearningSupportUpdateDto
+        var vms = (data ?? []).Select(d => new LearningSupportUpdate
         {
             UpdateID = d.UpdateID,
             Title = d.Title,
-            CategoryID = d.CategoryID,
+            Category = d.CategoryID,
             Update = d.Update,
             SupportStaff = d.SupportStaff,
             DatePosted = d.DatePosted
@@ -188,7 +187,7 @@ public class AcademicController(ApiClient _api) : Controller
     }
 
     // ------------------------------------------------------------
-    // MARK ENTRY 
+    // MARK ENTRY (Merged from MarkEntryController)
     // ------------------------------------------------------------
 
     [Authorize(Roles = "Teacher,Admin,HeadOfDepartment")]
@@ -197,7 +196,7 @@ public class AcademicController(ApiClient _api) : Controller
         var data = await _api.GetAsync<JsonElement>($"api/academic/assessments/{assessmentId}/mark-entry");
         ViewBag.AssessmentID = assessmentId;
         ViewBag.Data = data;
-        return View(); 
+        return View(); // Will look for Views/Academic/EnterMarks.cshtml
     }
 
     [HttpPost]
@@ -206,8 +205,8 @@ public class AcademicController(ApiClient _api) : Controller
     {
         try
         {
-            var marks = JsonSerializer.Deserialize<List<MarkEntryItemDto>>(marksJson);
-            var payload = new { marks };
+            var marks = JsonSerializer.Deserialize<List<MarkEntryItem>>(marksJson);
+            var payload = new { marks = marks };
             await _api.PostAsync<object, object>($"api/academic/assessments/{assessmentId}/marks", payload);
             return Json(new { success = true });
         }
@@ -217,5 +216,9 @@ public class AcademicController(ApiClient _api) : Controller
         }
     }
 
-   
+    public class MarkEntryItem
+    {
+        public int StudentID { get; set; }
+        public decimal? Mark { get; set; }
+    }
 }

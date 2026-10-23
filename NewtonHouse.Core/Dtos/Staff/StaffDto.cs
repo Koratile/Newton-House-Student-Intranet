@@ -1,7 +1,5 @@
 ﻿#nullable disable
-using NewtonHouse;
-
-namespace NewtonHouse.Core.Dtos.People;
+namespace NewtonHouse.Core.Dtos.Staff;
 
 public class StaffDto
 {

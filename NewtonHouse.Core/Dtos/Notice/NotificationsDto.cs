@@ -3,7 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 
-namespace NewtonHouse.Core.Dtos.Operations;
+namespace NewtonHouse.Core.Dtos.Notice;
 
 public class NotificationDto
 {

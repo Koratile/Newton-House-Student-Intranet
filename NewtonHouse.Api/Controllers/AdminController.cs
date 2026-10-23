@@ -2,8 +2,8 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NewtonHouse.Core.Dtos.Common;
+using NewtonHouse.Core.Dtos.Admin;
 using NewtonHouse.Core.Services;
-using NewtonHouse.Core.Dtos.People;
 
 namespace NewtonHouse.Api.Controllers;
 

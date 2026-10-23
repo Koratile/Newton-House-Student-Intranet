@@ -1,10 +1,9 @@
 ﻿#nullable disable
-using NewtonHouse;
 using NewtonHouse.Core.Data;
 using System;
 using System.ComponentModel.DataAnnotations;
 
-namespace NewtonHouse.Core.Dtos.People;
+namespace NewtonHouse.Core.Dtos.Student;
 
 public class StudentDto
 {
