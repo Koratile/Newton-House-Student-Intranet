@@ -1,5 +1,7 @@
 ﻿#nullable disable
-namespace NewtonHouse.Core.Dtos.Media;
+using NewtonHouse;
+
+namespace NewtonHouse.Core.Dtos.Operations;
 
 public class MediaDto
 {

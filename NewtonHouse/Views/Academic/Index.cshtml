@@ -1,5 +1,5 @@
 @using System.Globalization
-@model NewtonHouse.ViewModels.AcademicOverviewViewModel
+@model NewtonHouse.Core.Dtos.Academic.AcademicOverviewDto
 @{
     ViewData["Title"] = "Academic Centre";
 
@@ -10,7 +10,7 @@
     Func<double, string> F = d => d.ToString("0.##", CultureInfo.InvariantCulture);
     Func<int, double> X = i => pts.Count <= 1 ? padL + plotW / 2 : padL + plotW * i / (pts.Count - 1);
     Func<double, double> Y = v => padT + plotH * (1 - (v - minY) / (maxY - minY));
-    var poly = string.Join(" ", pts.Select((p, i) => $"{F(X(i))},{F(Y(p.OverallAverage))}"));
+    var poly = string.Join(" ", pts.Select((p, i) => $"{F(X(i))},{F(Y((double)p.OverallAverage))}"));
 }
 
 <div class="academic-page">
@@ -25,7 +25,7 @@
 
     <div class="ac-stats">
         <div class="ac-stat">
-            <div class="num">@Model.OverallAverage.ToString("0.#")%</div>
+            <div class="num">@Model.OverallAverage %</div>
             <div class="cap">Overall average</div>
         </div>
         <div class="ac-stat">
@@ -64,7 +64,7 @@
 
                         @for (int i = 0; i < pts.Count; i++)
                         {
-                            <circle cx="@F(X(i))" cy="@F(Y(pts[i].OverallAverage))" r="4" fill="#00a8b9" />
+                            <circle cx="@F(X(i))" cy="@F(Y((double)pts[i].OverallAverage))" r="4" fill="#00a8b9" />
                             @Html.Raw($"<text x='{F(X(i))}' y='{F(h - 8)}' text-anchor='middle' font-size='10' fill='#5b646c'>{pts[i].Term}</text>")
                         }
                     </svg>
@@ -111,8 +111,8 @@
                             {
                                 <tr>
                                     <td>@a.AssessmentName</td>
-                                    <td>@a.Subject</td>
-                                    <td>@a.DueDate.ToString("dd MMM")</td>
+                                    <td>@a.SubjectName</td>
+                                    <td>@a.DueDate</td>
                                 </tr>
                             }
                         </tbody>
@@ -134,10 +134,10 @@
                 @if (Model.LatestComment != null)
                 {
                     <div class="comment-item" style="padding-top:0;">
-                        <span class="who">@Model.LatestComment.TeacherName</span>
-                        <span class="badge-ac badge-blue">@Model.LatestComment.Subject</span>
-                        <div class="when">@Model.LatestComment.DatePosted.ToString("dd MMM yyyy")</div>
-                        <p class="text">@Model.LatestComment.Comment</p>
+                        <span class="who">@Model.LatestComment.StaffName</span>
+                        <span class="badge-ac badge-blue">@Model.LatestComment.SubjectName</span>
+                        <div class="when">@Model.LatestComment.CommentDate.ToString("dd MMM yyyy")</div>
+                        <p class="text">@Model.LatestComment.CommentText</p>
                     </div>
                 }
                 else

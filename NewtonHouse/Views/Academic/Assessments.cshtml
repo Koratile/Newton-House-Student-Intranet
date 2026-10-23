@@ -1,104 +1,50 @@
-@model IEnumerable<NewtonHouse.ViewModels.AssessmentItem>
+@model IEnumerable<NewtonHouse.Core.Dtos.Academic.AssessmentItemDto>
 @{
     ViewData["Title"] = "Assessments";
-    var upcoming = Model.Where(a => !a.IsCompleted).OrderBy(a => a.DueDate).ToList();
-    var completed = Model.Where(a => a.IsCompleted).OrderByDescending(a => a.DueDate).ToList();
-    var today = new DateTime(2026, 8, 17);
+    var isStaff = User.IsInRole("Teacher") || User.IsInRole("Admin") || User.IsInRole("HeadOfDepartment");
 }
 
 <div class="academic-page">
-
-    <div class="academic-header">
-        <h1>Assessments</h1>
-        <p>Upcoming and completed assessments across all subjects.</p>
-    </div>
-
     <partial name="_AcademicHeader" />
     <partial name="_AcademicNav" />
 
     <div class="ac-card">
-        <div class="ac-card-header">
-            <h2>Upcoming</h2>
-            <span class="badge-ac badge-gold">@upcoming.Count due</span>
-        </div>
         <div class="ac-card-body">
-            @if (upcoming.Any())
-            {
-                <table class="ac-table">
-                    <thead>
-                        <tr>
-                            <th>Assessment</th>
-                            <th>Subject</th>
-                            <th>Type</th>
-                            <th>Total</th>
-                            <th>Due date</th>
-                            <th>Countdown</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var a in upcoming)
+            <table class="ac-table">
+                <thead>
+                    <tr>
+                        <th>Assessment</th>
+                        <th>Subject</th>
+                        <th>Type</th>
+                        <th>Total</th>
+                        <th>Due</th>
+                        @if (isStaff)
                         {
-                            var days = (a.DueDate.Date - today.Date).Days;
-                            <tr>
-                                <td>@a.AssessmentName</td>
-                                <td>@a.Subject</td>
-                                <td>@a.Type</td>
-                                <td>@a.TotalMarks</td>
-                                <td>@a.Weighting.ToString("0.#")%</td>
-                                <td>@a.DueDate.ToString("dd MMM yyyy")</td>
+                            <th>Action</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var a in Model)
+                    {
+                        <tr>
+                            <td>@a.AssessmentName</td>
+                            <td>@a.SubjectName</td>
+                            <td>@a.TypeCode</td>
+                            <td>@a.TotalMarks</td>
+                            <td>@a.DueDate.("dd MMM yyyy")</td>
+                            @if (isStaff)
+                            {
                                 <td>
-                                    <span class="badge-ac @(days <= 7 ? "badge-red" : "badge-blue")">
-                                        @(days == 0 ? "Today" : days > 0 ? $"in {days} days" : "Overdue")
-                                    </span>
+                                    <a asp-action="EnterMarks" asp-route-assessmentId="@a.AssessmentID" class="ac-btn">
+                                        Enter Marks
+                                    </a>
                                 </td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            }
-            else
-            {
-                <p class="ac-muted">No upcoming assessments.</p>
-            }
-        </div>
-    </div>
-
-    <div class="ac-card">
-        <div class="ac-card-header">
-            <h2>Completed</h2>
-            <span class="badge-ac badge-green">@completed.Count done</span>
-        </div>
-        <div class="ac-card-body">
-            @if (completed.Any())
-            {
-                <table class="ac-table">
-                    <thead>
-                        <tr>
-                            <th>Assessment</th>
-                            <th>Subject</th>
-                            <th>Type</th>
-                            <th>Total</th>
-                            <th>Date</th>
+                            }
                         </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var a in completed)
-                        {
-                            <tr>
-                                <td>@a.AssessmentName</td>
-                                <td>@a.Subject</td>
-                                <td>@a.Type</td>
-                                <td>@a.TotalMarks</td>
-                                <td>@a.DueDate.ToString("dd MMM yyyy")</td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            }
-            else
-            {
-                <p class="ac-muted">No completed assessments.</p>
-            }
+                    }
+                </tbody>
+            </table>
         </div>
     </div>
 </div>

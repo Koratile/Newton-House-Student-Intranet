@@ -1,5 +1,5 @@
 ﻿using NewtonHouse.Core.Data;
-using NewtonHouse.Core.Dtos.Notice;
+using NewtonHouse.Core.Dtos.Operations;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 

@@ -1,5 +1,5 @@
 @using NewtonHouse.Core.Data
-@model IEnumerable<NewtonHouse.ViewModels.LearningSupportUpdate>
+@model IEnumerable<NewtonHouse.Core.Dtos.Academic.LearningSupportUpdateDto>
 @{
     ViewData["Title"] = "Learning Support";
 
@@ -37,7 +37,7 @@
             <div class="ac-card">
                 <div class="ac-card-header">
                     <h2>@u.Title</h2>
-                    <span class="badge-ac badge-blue">@Pretty(u.Category)</span>
+                    <span class="badge-ac badge-blue">@Pretty(u.CategoryID)</span>
                 </div>
                 <div class="ac-card-body">
                     <div class="when">@u.SupportStaff &nbsp;|&nbsp; @u.DatePosted.ToString("dd MMM yyyy")</div>

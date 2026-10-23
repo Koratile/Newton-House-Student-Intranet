@@ -1,5 +1,7 @@
 ﻿#nullable disable
-namespace NewtonHouse.Core.Dtos.Attendance;
+using NewtonHouse;
+
+namespace NewtonHouse.Core.Dtos.Operations;
 
 public class AttendanceRecordDto
 {

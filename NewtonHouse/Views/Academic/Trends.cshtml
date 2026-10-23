@@ -1,10 +1,10 @@
 @using System.Globalization
-@model IEnumerable<NewtonHouse.ViewModels.AcademicTrendPoint>
+@model IEnumerable<NewtonHouse.Core.Dtos.Academic.AcademicTrendPointDto>
 @{
     ViewData["Title"] = "Academic Trends";
     var pts = Model.ToList();
-    var subjectTrends = ViewBag.SubjectTrends as List<NewtonHouse.ViewModels.SubjectTrend>
-                        ?? new List<NewtonHouse.ViewModels.SubjectTrend>();
+    var subjectTrends = ViewBag.SubjectTrends as List<NewtonHouse.Core.Dtos.Academic.SubjectTrendDto>
+                        ?? new List<NewtonHouse.Core.Dtos.Academic.SubjectTrendDto>();
 
     double w = 700, h = 300, padL = 42, padR = 20, padT = 20, padB = 42;
     double plotW = w - padL - padR, plotH = h - padT - padB;
@@ -12,7 +12,7 @@
     Func<double, string> F = d => d.ToString("0.##", CultureInfo.InvariantCulture);
     Func<int, double> X = i => pts.Count <= 1 ? padL + plotW / 2 : padL + plotW * i / (pts.Count - 1);
     Func<double, double> Y = v => padT + plotH * (1 - (v - minY) / (maxY - minY));
-    var poly = string.Join(" ", pts.Select((p, i) => $"{F(X(i))},{F(Y(p.OverallAverage))}"));
+    var poly = string.Join(" ", pts.Select((p, i) => $"{F(X(i))},{F(Y((double)p.OverallAverage))}"));
 }
 
 <div class="academic-page">
@@ -45,9 +45,9 @@
                     @for (int i = 0; i < pts.Count; i++)
                     {
                         var val = pts[i].OverallAverage.ToString("0.#");
-                        <circle cx="@F(X(i))" cy="@F(Y(pts[i].OverallAverage))" r="5" fill="#00a8b9"
+                        <circle cx="@F(X(i))" cy="@F(Y((double)pts[i].OverallAverage))" r="5" fill="#00a8b9"
                                 stroke="#047681" stroke-width="1.5" />
-                        @Html.Raw($"<text x='{F(X(i))}' y='{F(Y(pts[i].OverallAverage) - 12)}' text-anchor='middle' font-size='12' font-weight='600' fill='#066974'>{val}</text>")
+                        @Html.Raw($"<text x='{F(X(i))}' y='{F(Y((double)pts[i].OverallAverage) - 12)}' text-anchor='middle' font-size='12' font-weight='600' fill='#066974'>{val}</text>")
                         @Html.Raw($"<text x='{F(X(i))}' y='{F(h - 12)}' text-anchor='middle' font-size='12' fill='#5b646c'>{pts[i].Term}</text>")
                     }
                 </svg>
@@ -87,31 +87,17 @@
                         <th>Term 1</th>
                         <th>Term 2</th>
                         <th>Term 3</th>
-                        <th>Trend</th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach (var st in subjectTrends)
                     {
                         <tr>
-                            <td><strong style="color:#2b2f33;">@st.Subject</strong></td>
-                            <td>@st.Term1.ToString("0.#")%</td>
-                            <td>@st.Term2.ToString("0.#")%</td>
-                            <td>@st.Term3.ToString("0.#")%</td>
-                            <td>
-                                @if (st.Change > 0)
-                                {
-                                    <span class="trend-up">▲ +@st.Change</span>
-                                }
-                                else if (st.Change < 0)
-                                {
-                                    <span class="trend-down">▼ @st.Change</span>
-                                }
-                                else
-                                {
-                                    <span class="trend-flat">■ 0</span>
-                                }
-                            </td>
+                            <td><strong style="color:#2b2f33;">@st.SubjectName</strong></td>
+                            <td>@st.Term1</td>
+                            <td>@st.Term2</td>
+                            <td>@st.Term3</td>
+                            
                         </tr>
                     }
                 </tbody>

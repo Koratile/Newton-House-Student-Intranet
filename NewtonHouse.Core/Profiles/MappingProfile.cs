@@ -2,16 +2,9 @@
 using AutoMapper;
 using NewtonHouse.Core.Data;
 using NewtonHouse.Core.Dtos.Academic;
-using NewtonHouse.Core.Dtos.Admin;
-using NewtonHouse.Core.Dtos.Attendance;
-using NewtonHouse.Core.Dtos.Homework;
 using NewtonHouse.Core.Dtos.Location;
-using NewtonHouse.Core.Dtos.Media;
-using NewtonHouse.Core.Dtos.Notice;
-using NewtonHouse.Core.Dtos.Parent;
-using NewtonHouse.Core.Dtos.Staff;
-using NewtonHouse.Core.Dtos.Student;
-using NewtonHouse.Core.Dtos.User;
+using NewtonHouse.Core.Dtos.Operations;
+using NewtonHouse.Core.Dtos.People;
 using NewtonHouse.Core.Models;
 
 namespace NewtonHouse.Core.Profiles;
@@ -363,7 +356,7 @@ public class MappingProfile : Profile
         // ============================================================
         // TEACHER COMMENT
         // ============================================================
-        CreateMap<TeacherComment, TeacherCommentDto>()
+        CreateMap<TeacherComment, TeachertDtos>()
             .ForMember(d => d.StudentName,
                 o => o.MapFrom(tc => tc.Student.User.FullName))
             .ForMember(d => d.StaffName,

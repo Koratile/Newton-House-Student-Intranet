@@ -1,5 +1,7 @@
 ﻿#nullable disable
-namespace NewtonHouse.Core.Dtos.Parent;
+using NewtonHouse;
+
+namespace NewtonHouse.Core.Dtos.People;
 
 public class ParentDto
 {

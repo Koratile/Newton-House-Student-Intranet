@@ -1,5 +1,7 @@
 ﻿#nullable disable
-namespace NewtonHouse.Core.Dtos.User;
+using NewtonHouse;
+
+namespace NewtonHouse.Core.Dtos.People;
 
 public class UserDto
 {
