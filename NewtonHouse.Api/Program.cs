@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
+using NewtonHouse.Api.Services;
 using NewtonHouse.Core.Data;
 using NewtonHouse.Core.Models;
 using NewtonHouse.Core.Profiles;
@@ -28,15 +29,13 @@ builder.Services.AddDataProtection()
 // ---------- Password hasher (needed by DBSeeder) ----------
 builder.Services.AddScoped<IPasswordHasher<AppUser>, BCryptPasswordHasher>();
 
-<<<<<<< Updated upstream
-=======
 // ---------- Services ----------
 builder.Services.AddScoped<IAdminService, AdminService>();
 builder.Services.AddScoped<IPaymentService, PaymentService>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
+builder.Services.AddScoped<IConsentService, ConsentService>();
 builder.Services.AddMemoryCache();
 
->>>>>>> Stashed changes
 // ---------- Cookie auth — read the cookie set by MVC, no Identity needed ----------
 builder.Services.AddScoped<IAdminService, AdminService>();
 builder.Services
