@@ -34,7 +34,6 @@ builder.Services.AddScoped<IPasswordHasher<AppUser>, BCryptPasswordHasher>();
 // ---------- Services ----------
 builder.Services.AddScoped<IAdminService, AdminService>();
 builder.Services.AddScoped<IPaymentService, PaymentService>();
-builder.Services.AddScoped<INotificationService, NotificationService>();
 builder.Services.AddScoped<IConsentService, ConsentService>();
 builder.Services.AddMemoryCache();
 
