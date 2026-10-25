@@ -43,18 +43,22 @@ public class ConsentController : Controller
     {
         try
         {
-            // ApiClient.PostAsync returns the Data property (bool in this case)
-            var result = await _api.PostAsync<SignConsentRequest, bool>("api/consents/sign", request);
+            // ApiClient.PostAsync returns the Data property (ConsentReceiptDto now)
+            var receipt = await _api.PostAsync<SignConsentRequest, ConsentReceiptDto>(
+                "api/consents/sign", request);
 
-            if (result)
+            if (receipt is not null)
             {
                 TempData["Success"] = "Form signed and saved successfully.";
+                // Optional: keep the receipt ID so the next page can offer a PDF download
+                TempData["LastReceiptId"] = receipt.ConsentID;
             }
         }
         catch (HttpRequestException ex)
         {
             _logger.LogError(ex, "Signing consent for student {StudentId} failed.", request.StudentID);
-            TempData["Error"] = "Failed to sign the form. Please try again.";
+            // Show the API's exact message (e.g., "Parent profile not found.")
+            TempData["Error"] = ex.Message;
         }
 
         return RedirectToAction(nameof(Index), new { studentId = request.StudentID });

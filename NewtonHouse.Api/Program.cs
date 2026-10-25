@@ -102,6 +102,9 @@ builder.Services.AddCors(options =>
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<DBContext>("database");
 
+// ---------- PDF Generation  ----------
+QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
+
 var app = builder.Build();
 
 // ---------- Seed initial data ----------
