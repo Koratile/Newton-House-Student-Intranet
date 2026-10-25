@@ -15,6 +15,7 @@ env:
   DOTNET_CORE_VERSION: 10.0.x
   WORKING_DIRECTORY: NewtonHouse.Api
   PROJECT_FILE: NewtonHouse.Api/NewtonHouse.Api.csproj
+  SOLUTION_FILE: NewtonHouse.sln # <--- ADJUST IF YOUR SLN HAS A DIFFERENT NAME
 
 jobs:
   build:
@@ -29,17 +30,16 @@ jobs:
         dotnet-version: ${{ env.DOTNET_CORE_VERSION }}
         
     - name: Restore dependencies
-      run: dotnet restore ${{ env.PROJECT_FILE }}
+      # Restoring the whole solution ensures QuestPDF and other packages are grabbed
+      run: dotnet restore ${{ env.SOLUTION_FILE }}
       
     - name: Build
       run: dotnet build ${{ env.PROJECT_FILE }} --configuration ${{ env.CONFIGURATION }} --no-restore
       
     - name: Publish
-      # We publish to a folder called 'publish' in the workspace root
       run: dotnet publish ${{ env.PROJECT_FILE }} --configuration ${{ env.CONFIGURATION }} --no-build --output ./publish
       
     - name: Copy Migrations Bundle
-      # This ensures your bundle makes it into the deployment package
       run: |
         if [ -f "migrationsbundle" ]; then
           cp migrationsbundle ./publish/
