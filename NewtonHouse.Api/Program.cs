@@ -85,7 +85,8 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("MvcClient", policy =>
     {
-        policy.WithOrigins("https://localhost:7076")
+        policy.WithOrigins("https://localhost:7076",
+        "https://newtonhouse-api-fae2h7d7ezb5arfn.southafricanorth-01.azurewebsites.net")
               .AllowAnyHeader()
               .AllowAnyMethod()
               .AllowCredentials();
