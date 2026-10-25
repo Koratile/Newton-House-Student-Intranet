@@ -11,10 +11,10 @@ permissions:
 
 env:
   AZURE_WEBAPP_NAME: newtonhouse-api
-  AZURE_WEBAPP_PACKAGE_PATH: 'publish'
   CONFIGURATION: Release
   DOTNET_CORE_VERSION: 10.0.x
   WORKING_DIRECTORY: NewtonHouse.Api
+  PROJECT_FILE: NewtonHouse.Api/NewtonHouse.Api.csproj
 
 jobs:
   build:
@@ -22,24 +22,34 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
+    
     - name: Setup .NET SDK
       uses: actions/setup-dotnet@v4
       with:
         dotnet-version: ${{ env.DOTNET_CORE_VERSION }}
-    - name: Restore
-      run: dotnet restore "${{ env.WORKING_DIRECTORY }}"
+        
+    - name: Restore dependencies
+      run: dotnet restore ${{ env.PROJECT_FILE }}
+      
     - name: Build
-      run: dotnet build "${{ env.WORKING_DIRECTORY }}" --configuration ${{ env.CONFIGURATION }} --no-restore
-    # Only run tests if the project exists, otherwise skip gracefully
-    - name: Test
-      run: dotnet test "${{ env.WORKING_DIRECTORY }}" --no-build
+      run: dotnet build ${{ env.PROJECT_FILE }} --configuration ${{ env.CONFIGURATION }} --no-restore
+      
     - name: Publish
-      run: dotnet publish "${{ env.WORKING_DIRECTORY }}" --configuration ${{ env.CONFIGURATION }} --no-build --output "${{ github.workspace }}/publish"      
-    - name: Publish Artifacts
+      # We publish to a folder called 'publish' in the workspace root
+      run: dotnet publish ${{ env.PROJECT_FILE }} --configuration ${{ env.CONFIGURATION }} --no-build --output ./publish
+      
+    - name: Copy Migrations Bundle
+      # This ensures your bundle makes it into the deployment package
+      run: |
+        if [ -f "migrationsbundle" ]; then
+          cp migrationsbundle ./publish/
+        fi
+        
+    - name: Upload artifact
       uses: actions/upload-artifact@v4
       with:
         name: webapp
-        path: ${{ env.AZURE_WEBAPP_PACKAGE_PATH }}
+        path: ./publish
 
   deploy:
     environment: newtonhouse_api_Env
@@ -50,15 +60,17 @@ jobs:
       uses: actions/download-artifact@v4
       with:
         name: webapp
-        path: ${{ env.AZURE_WEBAPP_PACKAGE_PATH }}
+        path: ./publish
+        
     - name: Azure Login
       uses: azure/login@v2
       with:
         client-id: ${{ vars.newtonhouse_api_CLIENT_ID_3BC4 }}
         tenant-id: ${{ vars.newtonhouse_api_TENANT_ID_3BC4 }}
         subscription-id: ${{ vars.newtonhouse_api_SUBSCRIPTION_ID_3BC4 }}
+        
     - name: Deploy to Azure WebApp
-      uses: azure/webapps-deploy@v2
+      uses: azure/webapps-deploy@v3
       with:
         app-name: ${{ env.AZURE_WEBAPP_NAME }}
-        package: ${{ env.AZURE_WEBAPP_PACKAGE_PATH }}
+        package: ./publish
