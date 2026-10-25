@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
+using NewtonHouse.Api.Services;
 using NewtonHouse.Api.Middleware;
 using NewtonHouse.Core.Data;
 using NewtonHouse.Core.Models;
@@ -28,10 +29,23 @@ builder.Services.AddDataProtection()
 
 // ---------- Password hasher (needed by DBSeeder) ----------
 builder.Services.AddScoped<IPasswordHasher<AppUser>, BCryptPasswordHasher>();
+
+
+// ---------- Services ----------
+builder.Services.AddScoped<IAdminService, AdminService>();
+builder.Services.AddScoped<IPaymentService, PaymentService>();
+builder.Services.AddScoped<INotificationService, NotificationService>();
+builder.Services.AddScoped<IConsentService, ConsentService>();
+builder.Services.AddMemoryCache();
+
+// ---------- Cookie auth — read the cookie set by MVC, no Identity needed ----------
+builder.Services.AddScoped<IAdminService, AdminService>();
+
 // ---------- Services ----------
 builder.Services.AddScoped<IAdminService, AdminService>();
 
 // ---------- Cookie auth —--------//
+
 builder.Services
     .AddAuthentication(IdentityConstants.ApplicationScheme)
     .AddCookie(IdentityConstants.ApplicationScheme, options =>
@@ -96,6 +110,9 @@ builder.Services.AddCors(options =>
 // ---------- Health checks ----------
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<DBContext>("database");
+
+// ---------- PDF Generation  ----------
+QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
 
 var app = builder.Build();
 
