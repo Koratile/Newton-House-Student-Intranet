@@ -36,4 +36,6 @@ public partial class Payment
     public virtual Staff ReceivedByStaff { get; set; }
 
     public virtual PaymentStatus Status { get; set; }
+
+    public virtual ICollection<ProofOfPayment> ProofsOfPayments { get; set; } = new List<ProofOfPayment>();
 }

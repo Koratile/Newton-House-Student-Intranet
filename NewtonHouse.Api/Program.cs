@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
 using NewtonHouse.Api.Services;
+using NewtonHouse.Api.Middleware;
 using NewtonHouse.Core.Data;
 using NewtonHouse.Core.Models;
 using NewtonHouse.Core.Profiles;
@@ -29,6 +30,7 @@ builder.Services.AddDataProtection()
 // ---------- Password hasher (needed by DBSeeder) ----------
 builder.Services.AddScoped<IPasswordHasher<AppUser>, BCryptPasswordHasher>();
 
+
 // ---------- Services ----------
 builder.Services.AddScoped<IAdminService, AdminService>();
 builder.Services.AddScoped<IPaymentService, PaymentService>();
@@ -38,6 +40,12 @@ builder.Services.AddMemoryCache();
 
 // ---------- Cookie auth — read the cookie set by MVC, no Identity needed ----------
 builder.Services.AddScoped<IAdminService, AdminService>();
+
+// ---------- Services ----------
+builder.Services.AddScoped<IAdminService, AdminService>();
+
+// ---------- Cookie auth —--------//
+
 builder.Services
     .AddAuthentication(IdentityConstants.ApplicationScheme)
     .AddCookie(IdentityConstants.ApplicationScheme, options =>
@@ -91,7 +99,8 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("MvcClient", policy =>
     {
-        policy.WithOrigins("https://localhost:7076")
+        policy.WithOrigins("https://localhost:7076",
+        "https://newtonhouse-api-fae2h7d7ezb5arfn.southafricanorth-01.azurewebsites.net")
               .AllowAnyHeader()
               .AllowAnyMethod()
               .AllowCredentials();
@@ -130,8 +139,10 @@ else
     app.UseExceptionHandler("/error");
     app.UseHsts();
 }
-
+app.UseMiddleware<ExceptionMiddleware>();
 app.UseHttpsRedirection();
+// Allows the API to serve the uploaded PDFs/Images
+app.UseStaticFiles(); 
 app.UseRouting();
 app.UseCors("MvcClient");
 app.UseAuthentication();

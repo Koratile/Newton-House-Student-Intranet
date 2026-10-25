@@ -1,0 +1,52 @@
+﻿@model List<NewtonHouse.Core.Dtos.Payments.InvoiceSummaryDto>
+@{
+    ViewData["Title"] = "Invoices";
+}
+
+<div class="dash-head">
+    <h1>Invoices</h1>
+    <a class="dash-btn" asp-action="CreateInvoice">+ Create Invoice</a>
+</div>
+
+@if (TempData["Success"] is string ok)
+{
+    <div class="nh-alert nh-alert-success">@ok</div>
+}
+@if (TempData["Error"] is string err)
+{
+    <div class="nh-alert nh-alert-danger">@err</div>
+}
+
+<div class="dash-card">
+    <div class="dash-card-body">
+        <table class="nh-table">
+            <thead>
+                <tr>
+                    <th>Invoice #</th>
+                    <th>Student</th>
+                    <th>Fee</th>
+                    <th>Amount</th>
+                    <th>Paid</th>
+                    <th>Balance</th>
+                    <th>Status</th>
+                    <th>Due</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var i in Model)
+                {
+                    <tr>
+                        <td>@i.InvoiceNumber</td>
+                        <td>@i.StudentName</td>
+                        <td>@i.FeeTypeName</td>
+                        <td>R @i.Amount.ToString("N2")</td>
+                        <td>R @i.AmountPaid.ToString("N2")</td>
+                        <td>R @i.Balance.ToString("N2")</td>
+                        <td><span class="badge-ac badge-blue">@i.StatusName</span></td>
+                        <td>@i.DueDate.ToString("dd MMM yyyy")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

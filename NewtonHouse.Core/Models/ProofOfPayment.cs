@@ -19,4 +19,6 @@ public partial class ProofOfPayment
     public DateTime UploadedAt { get; set; }
 
     public bool IsVerified { get; set; }
+    public virtual Payment Payment { get; set; }
+
 }

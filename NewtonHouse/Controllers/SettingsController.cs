@@ -10,18 +10,11 @@ namespace NewtonHouse.Controllers;
 
 [Authorize]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public class SettingsController : Controller
+public class SettingsController(UserManager<AppUser> userManager, SignInManager<AppUser> signInManager, ILogger<SettingsController> logger) : Controller
 {
-    private readonly UserManager<AppUser> _userManager;
-    private readonly SignInManager<AppUser> _signInManager;
-    private readonly ILogger<SettingsController> _logger;
-
-    public SettingsController(UserManager<AppUser> userManager, SignInManager<AppUser> signInManager, ILogger<SettingsController> logger)
-    {
-        _userManager = userManager;
-        _signInManager = signInManager;
-        _logger = logger;
-    }
+    private readonly UserManager<AppUser> _userManager = userManager;
+    private readonly SignInManager<AppUser> _signInManager = signInManager;
+    private readonly ILogger<SettingsController> _logger = logger;
 
     [HttpGet]
     public async Task<IActionResult> Index()

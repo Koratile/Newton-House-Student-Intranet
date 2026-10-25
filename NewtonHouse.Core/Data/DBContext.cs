@@ -6,13 +6,8 @@ using NewtonHouse.Core.Models;
 
 namespace NewtonHouse.Core.Data;
 
-public partial class DBContext : DbContext
+public partial class DBContext(DbContextOptions<DBContext> options) : DbContext(options)
 {
-    public DBContext(DbContextOptions<DBContext> options)
-        : base(options)
-    {
-    }
-
     public virtual DbSet<AppUser> AppUsers { get; set; }
 
     public virtual DbSet<Assessment> Assessments { get; set; }
@@ -99,6 +94,7 @@ public partial class DBContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+
         modelBuilder.Entity<AppUser>(entity =>
         {
             entity.HasKey(e => e.UserID);
@@ -666,26 +662,31 @@ public partial class DBContext : DbContext
                 .IsRequired()
                 .HasMaxLength(40);
         });
-        modelBuilder.HasDefaultSchema("db_accessadmin");
-
         modelBuilder.Entity<ProofOfPayment>(entity =>
         {
             entity.HasKey(e => e.ProofID);
+            entity.ToTable("ProofOfPayment");
 
-            entity.ToTable("ProofOfPayment", "dbo");
+            entity.Property(e => e.FileName)
+                .IsRequired()
+                .HasMaxLength(255);
 
-            entity.HasIndex(e => e.PaymentID, "IX_ProofOfPayment_PaymentID");
+            entity.Property(e => e.FilePath)
+                .IsRequired()
+                .HasMaxLength(500);
 
             entity.Property(e => e.ContentType)
                 .IsRequired()
                 .HasMaxLength(100);
-            entity.Property(e => e.FileName)
-                .IsRequired()
-                .HasMaxLength(255);
-            entity.Property(e => e.FilePath)
-                .IsRequired()
-                .HasMaxLength(500);
-            entity.Property(e => e.UploadedAt).HasDefaultValueSql("(sysutcdatetime())", "DF_ProofOfPayment_UploadedAt");
+
+            entity.Property(e => e.UploadedAt)
+                .HasDefaultValueSql("(sysutcdatetime())");
+
+            entity.HasOne(d => d.Payment)
+                .WithMany(p => p.ProofsOfPayments)
+                .HasForeignKey(d => d.PaymentID)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("FK_ProofOfPayment_Payment");
         });
         modelBuilder.Entity<ReportCard>(entity =>
         {

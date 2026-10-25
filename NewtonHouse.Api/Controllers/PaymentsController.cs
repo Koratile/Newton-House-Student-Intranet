@@ -12,154 +12,132 @@ namespace NewtonHouse.Api.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
-public class InvoicesController : ControllerBase
+public class PaymentsController : ControllerBase
 {
     private readonly DBContext _context;
-    public InvoicesController(DBContext context) => _context = context;
+    private readonly IWebHostEnvironment _env;
 
-    [HttpGet]
+    public PaymentsController(DBContext context, IWebHostEnvironment env) { _context = context; _env = env; }
+
+    [HttpGet("invoices")]
     [Authorize(Roles = "Admin,HeadOfDepartment")]
-    public async Task<ActionResult<ApiResponse<IEnumerable<InvoiceSummaryDto>>>> GetAll()
+    public async Task<ActionResult<ApiResponse<object>>> GetAllInvoices()
     {
-        var list = await _context.vw_InvoiceSummaries
-            .AsNoTracking()
-            .OrderByDescending(i => i.IssueDate)
-            .Select(i => new InvoiceSummaryDto
-            {
-                InvoiceID = i.InvoiceID,
-                InvoiceNumber = i.InvoiceNumber,
-                StudentID = i.StudentID,
-                StudentName = i.StudentName,
-                GradeName = i.GradeName,
-                FeeTypeName = i.FeeTypeName,
-                Amount = i.Amount,
-                AmountPaid = i.AmountPaid,
-                Balance = (decimal)i.Balance,
-                IssueDate = i.IssueDate,
-                DueDate = i.DueDate,
-                StatusCode = i.StatusCode,
-                StatusName = i.StatusName,
-                IsOverdue = (bool)i.IsOverdue
-            })
-            .ToListAsync();
-
-        return Ok(ApiResponse<IEnumerable<InvoiceSummaryDto>>.Ok(list));
+        var invoices = await _context.vw_InvoiceSummaries.AsNoTracking().OrderByDescending(i => i.IssueDate)
+            .Select(i => new { i.InvoiceID, i.InvoiceNumber, i.StudentName, i.FeeTypeName, i.Amount, i.AmountPaid, i.Balance, i.StatusName, i.DueDate }).ToListAsync();
+        return Ok(ApiResponse<object>.Ok(invoices));
     }
 
-    [HttpGet("student/{studentId:int}")]
-    public async Task<ActionResult<ApiResponse<IEnumerable<InvoiceSummaryDto>>>> GetByStudent(int studentId)
+    [HttpGet("student/{studentId:int}/invoices")]
+    public async Task<ActionResult<ApiResponse<object>>> GetStudentInvoices(int studentId)
     {
-        var list = await _context.vw_InvoiceSummaries
-            .AsNoTracking()
-            .Where(i => i.StudentID == studentId)
-            .OrderByDescending(i => i.IssueDate)
-            .Select(i => new InvoiceSummaryDto
-            {
-                InvoiceID = i.InvoiceID,
-                InvoiceNumber = i.InvoiceNumber,
-                StudentID = i.StudentID,
-                StudentName = i.StudentName,
-                GradeName = i.GradeName,
-                FeeTypeName = i.FeeTypeName,
-                Amount = i.Amount,
-                AmountPaid = i.AmountPaid,
-                Balance = (decimal)i.Balance,
-                IssueDate = i.IssueDate,
-                DueDate = i.DueDate,
-                StatusCode = i.StatusCode,
-                StatusName = i.StatusName,
-                IsOverdue = (bool)i.IsOverdue
-            })
-            .ToListAsync();
-
-        return Ok(ApiResponse<IEnumerable<InvoiceSummaryDto>>.Ok(list));
+        var invoices = await _context.vw_InvoiceSummaries.AsNoTracking().Where(i => i.StudentID == studentId).OrderByDescending(i => i.IssueDate)
+            .Select(i => new { i.InvoiceID, i.InvoiceNumber, i.FeeTypeName, i.Amount, i.AmountPaid, i.Balance, i.StatusName, i.DueDate }).ToListAsync();
+        return Ok(ApiResponse<object>.Ok(invoices));
     }
 
-    [HttpPost]
+    [HttpPost("invoices")]
     [Authorize(Roles = "Admin")]
-    public async Task<ActionResult<ApiResponse<object>>> Create([FromBody] CreateInvoiceDto dto)
+    public async Task<ActionResult<ApiResponse<object>>> CreateInvoice([FromBody] CreateInvoiceDto dto)
     {
-        if (!ModelState.IsValid) return BadRequest(ModelState);
+        if (!await _context.Students.AnyAsync(s => s.StudentID == dto.StudentID)) return BadRequest(ApiResponse<object>.Fail("Student not found."));
+        if (!await _context.FeeTypes.AnyAsync(f => f.FeeTypeID == dto.FeeTypeID)) return BadRequest(ApiResponse<object>.Fail("Fee type not found."));
 
-        if (!await _context.Students.AnyAsync(s => s.StudentID == dto.StudentID))
-            return BadRequest(ApiResponse<object>.Fail($"Student {dto.StudentID} not found."));
-
-        if (!await _context.FeeTypes.AnyAsync(f => f.FeeTypeID == dto.FeeTypeID))
-            return BadRequest(ApiResponse<object>.Fail($"Fee type {dto.FeeTypeID} not found."));
-
-        // Generate a unique invoice number
-        var seq = await _context.Invoices.CountAsync() + 1;
-        var invoiceNumber = $"INV-{dto.AcademicYear}-{seq:D4}";
-
+        var count = await _context.Invoices.CountAsync();
         var invoice = new Invoice
         {
-            InvoiceNumber = invoiceNumber,
+            InvoiceNumber = $"INV-{DateTime.UtcNow.Year}-{count + 1:D4}",
             StudentID = dto.StudentID,
             FeeTypeID = dto.FeeTypeID,
             Description = dto.Description,
             Amount = dto.Amount,
             AmountPaid = 0,
-            IssueDate = dto.IssueDate,
+            IssueDate = DateOnly.FromDateTime(DateTime.UtcNow),
             DueDate = dto.DueDate,
-            AcademicYear = dto.AcademicYear,
+            AcademicYear = (short)DateTime.UtcNow.Year,
             Term = dto.Term,
-            StatusID = PaymentStatusCodes.Pending,
-            Notes = dto.Notes,
+            StatusID = 1,
             CreatedAt = DateTime.UtcNow
         };
-
-        _context.Invoices.Add(invoice);
-        await _context.SaveChangesAsync();
-
+        _context.Invoices.Add(invoice); await _context.SaveChangesAsync();
         return Ok(ApiResponse<object>.Ok(new { invoice.InvoiceID, invoice.InvoiceNumber }, "Invoice created."));
     }
 
-    [HttpPost("{id:int}/payments")]
-    [Authorize(Roles = "Admin")]
-    public async Task<ActionResult<ApiResponse<object>>> RecordPayment(int id, [FromBody] CreatePaymentDto dto)
+    [HttpPost("upload")]
+    [Authorize(Roles = "Admin,Parent")]
+    public async Task<ActionResult<ApiResponse<object>>> UploadProofOfPayment([FromForm] ProofOfPaymentDto dto)
     {
-        var invoice = await _context.Invoices.FirstOrDefaultAsync(i => i.InvoiceID == id);
-        if (invoice is null)
-            return NotFound(ApiResponse<object>.NotFound($"Invoice {id} not found."));
+        // 1. Validate Invoice
+        var invoice = await _context.Invoices.FindAsync(dto.InvoiceID);
+        if (invoice == null)
+            return NotFound(ApiResponse<object>.NotFound("Invoice not found."));
 
-        if (dto.Amount <= 0)
-            return BadRequest(ApiResponse<object>.Fail("Payment amount must be positive."));
+        // 2. Validate File (Max 5MB, PDF only)
+        if (dto.File == null || dto.File.Length == 0)
+            return BadRequest(ApiResponse<object>.Fail("Please upload a file."));
 
-        if (invoice.AmountPaid + dto.Amount > invoice.Amount)
-            return BadRequest(ApiResponse<object>.Fail("Payment exceeds remaining balance."));
+        if (dto.File.Length > 5 * 1024 * 1024)
+            return BadRequest(ApiResponse<object>.Fail("File is too large. Max 5MB."));
 
-        // Generate unique payment reference
-        var seq = await _context.Payments.CountAsync() + 1;
-        var reference = $"PAY-{DateTime.UtcNow.Year}-{seq:D4}";
+        if (Path.GetExtension(dto.File.FileName).ToLower() != ".pdf")
+            return BadRequest(ApiResponse<object>.Fail("Only PDF files are allowed."));
 
-        _context.Payments.Add(new Payment
+        // 3. Save File to wwwroot/uploads
+        var uploadsFolder = Path.Combine(_env.WebRootPath, "uploads");
+        if (!Directory.Exists(uploadsFolder)) Directory.CreateDirectory(uploadsFolder);
+
+        var uniqueFileName = Guid.NewGuid().ToString() + ".pdf";
+        var filePath = Path.Combine(uploadsFolder, uniqueFileName);
+
+        using (var stream = new FileStream(filePath, FileMode.Create))
         {
-            PaymentReference = reference,
-            InvoiceID = id,
-            Amount = dto.Amount,
-            PaidOn = dto.PaidOn ?? DateTime.UtcNow,
-            MethodID = dto.MethodID,
-            StatusID = PaymentStatusCodes.Paid,
-            ExternalReference = dto.ExternalReference,
-            ReceivedByStaffID = await GetCurrentStaffIdAsync(),
-            Notes = dto.Notes,
-            CreatedAt = DateTime.UtcNow
-        });
+            await dto.File.CopyToAsync(stream);
+        }
 
-        // Trigger updates Invoice.AmountPaid + StatusID automatically
+        // 4. Record Payment (Status = Pending Verification)
+        var paymentCount = await _context.Payments.CountAsync();
+        var reference = $"PAY-{DateTime.UtcNow.Year}-{paymentCount + 1:D4}";
+
+        var payment = new Payment
+        {
+            InvoiceID = dto.InvoiceID,
+            Amount = dto.Amount,
+            PaidOn = DateTime.UtcNow,
+            MethodID = 1, // EFT
+            StatusID = 1, // Pending Verification
+            PaymentReference = reference,
+            CreatedAt = DateTime.UtcNow
+        };
+        _context.Payments.Add(payment);
+        await _context.SaveChangesAsync(); // Save to get PaymentID
+
+        // 5. Save ProofOfPayment record
+        var proof = new ProofOfPayment
+        {
+            PaymentID = payment.PaymentID,
+            FileName = dto.File.FileName,
+            FilePath = "/uploads/" + uniqueFileName,
+            ContentType = "application/pdf",
+            UploadedAt = DateTime.UtcNow,
+            IsVerified = false
+        };
+        _context.ProofOfPayments.Add(proof);
         await _context.SaveChangesAsync();
 
-        return Ok(ApiResponse<object>.Ok(new { reference }, "Payment recorded."));
+        return Ok(ApiResponse<object>.Ok(null, "Payment proof uploaded. Awaiting admin verification."));
     }
 
-    private async Task<int?> GetCurrentStaffIdAsync()
+    [HttpPost("{paymentId:int}/verify")]
+    [Authorize(Roles = "Admin")]
+    public async Task<ActionResult<ApiResponse<object>>> VerifyPayment(int paymentId)
     {
-        var userIdStr = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
-        if (!int.TryParse(userIdStr, out var userId)) return null;
-
-        return await _context.Staff
-            .Where(s => s.UserID == userId)
-            .Select(s => (int?)s.StaffID)
-            .FirstOrDefaultAsync();
+        var payment = await _context.Payments.FindAsync(paymentId);
+        if (payment == null) return NotFound(ApiResponse<object>.NotFound("Payment not found."));
+        payment.StatusID = 2;
+        var proof = await _context.ProofOfPayments.FirstOrDefaultAsync(p => p.PaymentID == paymentId);
+        if (proof != null) proof.IsVerified = true;
+        await _context.SaveChangesAsync();
+        return Ok(ApiResponse<object>.Ok(null, "Payment verified."));
     }
 }
+

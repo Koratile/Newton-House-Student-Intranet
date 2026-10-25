@@ -1,0 +1,20 @@
+@model NewtonHouse.Core.Dtos.Operations.NoticeDto
+@{
+    ViewData["Title"] = "Notice";
+}
+
+<div class="dash-head">
+    <h1>@Model.NoticeName</h1>
+    <p>@Model.NoticeType &middot; @Model.DatePosted.ToString("dd MMM yyyy HH:mm")</p>
+</div>
+
+<div class="dash-card">
+    <div class="dash-card-body">
+        <p>@Model.Description</p>
+
+        <div class="card-actions" style="margin-top:1rem;">
+            <a class="dash-btn" asp-action="Edit" asp-route-id="@Model.NoticeID">Edit</a>
+            <a class="dash-btn" asp-action="Index">Back to list</a>
+        </div>
+    </div>
+</div>
