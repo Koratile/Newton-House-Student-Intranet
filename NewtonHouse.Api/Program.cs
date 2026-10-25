@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -27,7 +26,7 @@ builder.Services.AddDataProtection()
     .SetApplicationName("NewtonHouse")
     .PersistKeysToFileSystem(new DirectoryInfo(keysDir));
 
-// ---------- Password hasher (needed by DBSeeder) ----------
+// ---------- Password hasher ----------//
 builder.Services.AddScoped<IPasswordHasher<AppUser>, BCryptPasswordHasher>();
 
 
@@ -42,9 +41,6 @@ builder.Services.AddScoped<IAdminService, AdminService>();
 
 // ---------- Services ----------
 builder.Services.AddScoped<IAdminService, AdminService>();
-
-// ---------- Cookie auth —--------//
-
 builder.Services
     .AddAuthentication(IdentityConstants.ApplicationScheme)
     .AddCookie(IdentityConstants.ApplicationScheme, options =>
