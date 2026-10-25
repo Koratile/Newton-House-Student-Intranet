@@ -30,8 +30,22 @@ builder.Services.AddDataProtection()
 // ---------- Password hasher (needed by DBSeeder) ----------
 builder.Services.AddScoped<IPasswordHasher<AppUser>, BCryptPasswordHasher>();
 
+
+// ---------- Services ----------
+builder.Services.AddScoped<IAdminService, AdminService>();
+builder.Services.AddScoped<IPaymentService, PaymentService>();
+builder.Services.AddScoped<INotificationService, NotificationService>();
+builder.Services.AddScoped<IConsentService, ConsentService>();
+builder.Services.AddMemoryCache();
+
 // ---------- Cookie auth — read the cookie set by MVC, no Identity needed ----------
 builder.Services.AddScoped<IAdminService, AdminService>();
+
+// ---------- Services ----------
+builder.Services.AddScoped<IAdminService, AdminService>();
+
+// ---------- Cookie auth —--------//
+
 builder.Services
     .AddAuthentication(IdentityConstants.ApplicationScheme)
     .AddCookie(IdentityConstants.ApplicationScheme, options =>
@@ -127,6 +141,8 @@ else
 }
 app.UseMiddleware<ExceptionMiddleware>();
 app.UseHttpsRedirection();
+// Allows the API to serve the uploaded PDFs/Images
+app.UseStaticFiles(); 
 app.UseRouting();
 app.UseCors("MvcClient");
 app.UseAuthentication();
