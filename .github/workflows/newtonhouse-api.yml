@@ -15,7 +15,7 @@ env:
   DOTNET_CORE_VERSION: 10.0.x
   WORKING_DIRECTORY: NewtonHouse.Api
   PROJECT_FILE: NewtonHouse.Api/NewtonHouse.Api.csproj
-  SOLUTION_FILE: NewtonHouse.sln # <--- ADJUST IF YOUR SLN HAS A DIFFERENT NAME
+  SOLUTION_FILE: NewtonHouse.slnx
 
 jobs:
   build:
