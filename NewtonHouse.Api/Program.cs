@@ -13,7 +13,7 @@ using Azure.Storage.Blobs;
 
 
 var builder = WebApplication.CreateBuilder(args);
-
+builder.Services.AddHttpClient("GeminiClient");
 // ---------- Database ----------
 builder.Services.AddDbContext<DBContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DBConnection")));
@@ -113,6 +113,9 @@ builder.Services.AddHealthChecks()
 
 // ---------- PDF Generation  ----------
 QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
+
+// ---------- Gemini Client ----------
+builder.Services.AddHttpClient("GeminiClient");
 
 var app = builder.Build();
 
