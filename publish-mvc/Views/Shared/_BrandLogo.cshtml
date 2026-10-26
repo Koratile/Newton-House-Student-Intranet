@@ -1,0 +1,6 @@
+@model int?
+@{
+    var height = Model ?? 56;
+    var width = (int)Math.Round(height * 233 / 280.0);
+}
+<img class="nh-logo" src="~/images/newton-house-logo.png" asp-append-version="true" width="@width" height="@height" alt="Newton House School crest" />

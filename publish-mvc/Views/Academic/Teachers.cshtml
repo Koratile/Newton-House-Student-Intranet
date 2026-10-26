@@ -1,0 +1,53 @@
+@model IEnumerable<NewtonHouse.ViewModels.TeacherSummary>
+@{
+    ViewData["Title"] = "Teachers";
+}
+
+<div class="academic-page">
+
+    <div class="academic-header">
+        <h1>Teachers</h1>
+        <p>Subject teachers for @ViewBag.StudentName, including how to reach them.</p>
+    </div>
+
+    <partial name="_AcademicHeader" />
+    <partial name="_AcademicNav" />
+
+    @if (!Model.Any())
+    {
+        <partial name="_EmptyState" model="@(new NewtonHouse.ViewModels.EmptyStateViewModel { Icon = "people", Title = "No teachers listed", Message = "Subject teachers will appear here once classes have been assigned." })" />
+    }
+    else
+    {
+    <div class="ac-card">
+        <div class="ac-card-body">
+            <table class="ac-table">
+                <thead>
+                    <tr>
+                        <th>Teacher</th>
+                        <th>Subject</th>
+                        <th>Office</th>
+                        <th>Consultation</th>
+                        <th>Contact</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var t in Model)
+                    {
+                        <tr>
+                            <td><strong style="color:#2b2f33;">@t.FullName</strong></td>
+                            <td>@t.Subject</td>
+                            <td>@t.Office</td>
+                            <td>@t.ConsultationTimes</td>
+                            <td>
+                                <a class="ac-btn" href="mailto:@t.Email">Email</a>
+                                <a class="ac-btn ac-btn-outline" href="tel:@t.Phone">Call</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    }
+</div>

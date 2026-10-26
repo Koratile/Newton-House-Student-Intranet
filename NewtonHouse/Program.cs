@@ -7,6 +7,8 @@ using NewtonHouse.Core.Models;
 using NewtonHouse.Core.Profiles;
 using NewtonHouse.Core.Security;
 using NewtonHouse.Core.Services;
+using Azure.Storage.Blobs; 
+
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -15,15 +17,23 @@ builder.Services.AddDbContext<DBContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DBConnection")));
 
 // ---------- Data Protection (shared key ring with the API) ----------
-var keysDir = Path.Combine(
-    Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-    ".newtonhouse-keys");
-Directory.CreateDirectory(keysDir);
+//var keysDir = Path.Combine(
+//    Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+//    ".newtonhouse-keys");
+//Directory.CreateDirectory(keysDir);
+
+//builder.Services.AddDataProtection()
+//    .SetApplicationName("NewtonHouse")
+//    .PersistKeysToFileSystem(new DirectoryInfo(keysDir));
+
+// ---------- AZURE Data Protection ---------- 
+var blobConnectionString = builder.Configuration["DataProtectionBlob"];
+var blobContainerName = "dataprotection";
+var blobName = "keys.xml";
 
 builder.Services.AddDataProtection()
     .SetApplicationName("NewtonHouse")
-    .PersistKeysToFileSystem(new DirectoryInfo(keysDir));
-
+    .PersistKeysToAzureBlobStorage(blobConnectionString, blobContainerName, blobName);
 // ---------- API client ----------
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddTransient<CookieForwardHandler>();

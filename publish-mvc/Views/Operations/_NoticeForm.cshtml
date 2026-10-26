@@ -1,0 +1,27 @@
+﻿@using NewtonHouse.Core.Data
+@model NewtonHouse.Core.Dtos.Operations.NoticeDto
+
+<div asp-validation-summary="ModelOnly" class="nh-alert nh-alert-danger"></div>
+
+<div class="form-row">
+    <label asp-for="NoticeName">Title</label>
+    <input asp-for="NoticeName" class="nh-input" />
+    <span asp-validation-for="NoticeName" class="nh-error"></span>
+</div>
+
+<div class="form-row">
+    <label asp-for="NoticeType">Type</label>
+    <select asp-for="NoticeType" class="nh-input">
+        <option value="@NoticeTypes.General">General</option>
+        <option value="@NoticeTypes.Academic">Academic</option>
+        <option value="@NoticeTypes.Event">Event</option>
+        <option value="@NoticeTypes.Urgent">Urgent</option>
+        <option value="@NoticeTypes.Holiday">Holiday</option>
+    </select>
+</div>
+
+<div class="form-row">
+    <label asp-for="Description">Body</label>
+    <textarea asp-for="Description" rows="6" class="nh-input"></textarea>
+    <span asp-validation-for="Description" class="nh-error"></span>
+</div>

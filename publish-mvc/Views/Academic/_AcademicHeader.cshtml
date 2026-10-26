@@ -1,0 +1,17 @@
+@{
+    var studentName = ViewBag.StudentName as string ?? "";
+    var grade = ViewBag.Grade as string ?? "";
+    var classTeacher = ViewBag.ClassTeacher as string ?? "";
+    var overall = ViewBag.OverallAverage != null ? (double)ViewBag.OverallAverage : 0;
+}
+
+<div class="student-bar">
+    <div>
+        <div class="student-name">@studentName</div>
+        <div class="student-meta">@grade &nbsp;|&nbsp; Class Teacher: @classTeacher</div>
+    </div>
+    <div class="student-bar-average">
+        <span class="val">@overall.ToString("0.#")%</span>
+        <span class="lbl">Overall Average</span>
+    </div>
+</div>

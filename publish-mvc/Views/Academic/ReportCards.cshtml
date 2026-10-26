@@ -1,0 +1,91 @@
+@using NewtonHouse.Core.Data
+@model IEnumerable<NewtonHouse.ViewModels.ReportCardSummary>
+@{
+    ViewData["Title"] = "Report Cards";
+
+    string StatusText(string code) => code switch
+    {
+        ReportCardStatuses.Draft => "Draft",
+        ReportCardStatuses.PendingReview => "Pending Review",
+        ReportCardStatuses.Approved => "Approved",
+        ReportCardStatuses.Published => "Published",
+        ReportCardStatuses.Archived => "Archived",
+        ReportCardStatuses.Withdrawn => "Withdrawn",
+        _ => code ?? "—"
+    };
+    string StatusClass(string code) => code switch
+    {
+        ReportCardStatuses.Published => "badge-green",
+        ReportCardStatuses.Approved => "badge-blue",
+        ReportCardStatuses.PendingReview => "badge-blue",
+        ReportCardStatuses.Draft => "badge-gold",
+        ReportCardStatuses.Archived => "badge-grey",
+        ReportCardStatuses.Withdrawn => "badge-red",
+        _ => "badge-grey"
+    };
+}
+
+<div class="academic-page">
+
+    <div class="academic-header">
+        <h1>Report Cards</h1>
+        <p>Termly report cards for @ViewBag.StudentName.</p>
+    </div>
+
+    <partial name="_AcademicHeader" />
+    <partial name="_AcademicNav" />
+
+    @if (!Model.Any())
+    {
+        <partial name="_EmptyState" model="@(new NewtonHouse.ViewModels.EmptyStateViewModel { Icon = "book", Title = "No report cards yet", Message = "Report cards will appear here at the end of each term." })" />
+    }
+    else
+    {
+    <div class="ac-card">
+        <div class="ac-card-body">
+            <table class="ac-table">
+                <thead>
+                    <tr>
+                        <th>Term</th>
+                        <th>Year</th>
+                        <th>Grade</th>
+                        <th>Average</th>
+                        <th>Class Teacher</th>
+                        <th>Status</th>
+                        <th>Date</th>
+                        <th><span class="nh-visually-hidden">Actions</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in Model)
+                    {
+                        <tr>
+                            <td><strong style="color:#2b2f33;">Term @(r.Term)</strong></td>
+                            <td>@r.Year</td>
+                            <td>@r.Grade</td>
+                            <td>@r.AverageMark.ToString("0.#")%</td>
+                            <td>@r.ClassTeacher</td>
+                            <td><span class="badge-ac @StatusClass(r.Status)">@StatusText(r.Status)</span></td>
+                            <td>@r.DateIssued.ToString("dd MMM yyyy")</td>
+                            <td>
+                                @if (r.Status == ReportCardStatuses.Draft)
+                                {
+                                    <span class="ac-muted">In progress</span>
+                                }
+                                else
+                                {
+                                    <a class="ac-btn" href="#">View</a>
+                                    <a class="ac-btn ac-btn-outline" href="#">Download</a>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <p class="ac-muted" style="margin-top:12px;">
+                View and Download are placeholders for this prototype and will link to the generated PDF report card in the final system.
+            </p>
+        </div>
+    </div>
+    }
+</div>

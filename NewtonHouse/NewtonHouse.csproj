@@ -6,19 +6,23 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UserSecretsId>6c8e4e81-78b1-4482-9a32-34600616ce8b</UserSecretsId>
     <UserSecretsId>newtonhouse-web-group16</UserSecretsId>
+	  <RazorCompileOnBuild>true</RazorCompileOnBuild>
+	  <RazorCompileOnPublish>true</RazorCompileOnPublish>
+
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="AutoMapper" Version="16.2.0" />
     <PackageReference Include="Azure.Core" Version="1.63.0" />
+    <PackageReference Include="Azure.Extensions.AspNetCore.DataProtection.Blobs" Version="1.5.5" />
     <PackageReference Include="BCrypt.Net-Next" Version="4.2.0" />
     <PackageReference Include="Microsoft.Data.SqlClient" Version="7.1.1" />
     <PackageReference Include="Microsoft.Data.SqlClient.Extensions.Azure" Version="7.1.1" />
-	  <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.13">
+	  <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.14">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
-	  <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.13" />
+	  <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.14" />
 	  <PackageReference Include="Swashbuckle.AspNetCore.Swagger" Version="10.3.1" />
 	  <PackageReference Include="Swashbuckle.AspNetCore.SwaggerGen" Version="10.3.1" />
 	  <PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" Version="10.3.1" />

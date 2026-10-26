@@ -1,0 +1,11 @@
+@model NewtonHouse.Core.Dtos.Dashboard.DashboardStatsDto
+@{
+    ViewData["Title"] = "Teacher Dashboard";
+}
+
+<div class="dash-head"><h1>Dashboard</h1><p>Welcome, @Model.FullName</p></div>
+
+<div class="stat-row">
+    <div class="stat-tile"><div class="n">@Model.ClassesToday</div><div class="l">Allocated Classes</div></div>
+    <div class="stat-tile"><div class="n">@Model.PendingMarking</div><div class="l">Pending Marking</div></div>
+</div>

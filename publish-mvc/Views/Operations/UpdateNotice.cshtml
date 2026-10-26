@@ -1,0 +1,27 @@
+﻿@model NewtonHouse.Core.Dtos.Operations.UpdateNoticeDto
+@{
+    ViewData["Title"] = "Edit Notice";
+}
+
+<div class="dash-head">
+    <h1>Edit Notice</h1>
+</div>
+
+<div class="dash-card">
+    <div class="dash-card-body">
+        <form asp-action="Edit" asp-route-id="@Model.NoticeID" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="NoticeID" />
+            <partial name="_NoticeForm" model="Model" />
+
+            <div class="card-actions" style="margin-top:1rem;">
+                <button type="submit" class="dash-btn">Save Changes</button>
+                <a class="dash-btn" asp-action="Index">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

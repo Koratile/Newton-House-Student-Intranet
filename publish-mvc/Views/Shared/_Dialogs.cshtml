@@ -1,0 +1,27 @@
+<dialog class="nh-dialog" id="nh-confirm-dialog" aria-labelledby="nh-confirm-title" aria-describedby="nh-confirm-message">
+    <div class="nh-dialog-body">
+        <div class="nh-dialog-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10" /><path d="M9.5 9 A2.5 2.5 0 1 1 12 11.5 V13.5" /><circle cx="12" cy="17" r="0.6" fill="currentColor" /></svg>
+        </div>
+        <h2 class="nh-dialog-title" id="nh-confirm-title">Are you sure?</h2>
+        <p class="nh-dialog-message" id="nh-confirm-message"></p>
+    </div>
+    <div class="nh-dialog-actions">
+        <button type="button" class="nh-btn nh-btn-outline" data-dialog-cancel>Cancel</button>
+        <button type="button" class="nh-btn nh-btn-primary" data-dialog-confirm>Confirm</button>
+    </div>
+</dialog>
+
+<dialog class="nh-dialog" id="nh-session-dialog" aria-labelledby="nh-session-title" aria-describedby="nh-session-message">
+    <div class="nh-dialog-body">
+        <div class="nh-dialog-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10" /><path d="M12 7 V12 L15 14" /></svg>
+        </div>
+        <h2 class="nh-dialog-title" id="nh-session-title">Are you still there?</h2>
+        <p class="nh-dialog-message" id="nh-session-message">For your security you'll be signed out in <strong data-session-countdown>2:00</strong> because you haven't been active.</p>
+    </div>
+    <form class="nh-dialog-actions" asp-controller="Session" asp-action="KeepAlive" method="post" data-session-form>
+        <button type="button" class="nh-btn nh-btn-outline" data-session-signout>Sign out now</button>
+        <button type="submit" class="nh-btn nh-btn-primary" data-session-stay>Stay signed in</button>
+    </form>
+</dialog>

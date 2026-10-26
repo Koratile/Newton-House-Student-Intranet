@@ -1,0 +1,16 @@
+@{
+    var action = ViewContext.RouteData.Values["action"]?.ToString();
+    string Active(string a) => action == a ? "active" : "";
+}
+
+<div class="academic-tabs">
+    <a asp-controller="Academic" asp-action="Index" class="@Active("Index")">Overview</a>
+    <a asp-controller="Academic" asp-action="Subjects" class="@Active("Subjects")">Subjects</a>
+    <a asp-controller="Academic" asp-action="Marks" class="@Active("Marks")">Marks</a>
+    <a asp-controller="Academic" asp-action="Teachers" class="@Active("Teachers")">Teachers</a>
+    <a asp-controller="Academic" asp-action="Assessments" class="@Active("Assessments")">Assessments</a>
+    <a asp-controller="Academic" asp-action="Trends" class="@Active("Trends")">Academic Trends</a>
+    <a asp-controller="Academic" asp-action="ReportCards" class="@Active("ReportCards")">Report Cards</a>
+    <a asp-controller="Academic" asp-action="Comments" class="@Active("Comments")">Teacher Comments</a>
+    <a asp-controller="Academic" asp-action="LearningSupport" class="@Active("LearningSupport")">Learning Support</a>
+</div>

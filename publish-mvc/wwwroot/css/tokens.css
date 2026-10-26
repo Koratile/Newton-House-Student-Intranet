@@ -1,0 +1,89 @@
+:root {
+    --nh-teal-50: #f7fcfd;
+    --nh-teal-100: #f0fafb;
+    --nh-teal-150: #e6f6f8;
+    --nh-teal-200: #c7ecf0;
+    --nh-teal-300: #8cd8e0;
+    --nh-teal-500: #00a8b9;
+    --nh-teal-600: #03828f;
+    --nh-teal-700: #047681;
+    --nh-teal-800: #066974;
+    --nh-teal-900: #075c66;
+
+    --nh-brand: var(--nh-teal-500);
+    --nh-brand-text: var(--nh-teal-700);
+    --nh-brand-strong: var(--nh-teal-800);
+
+    --nh-ink: #2b2f33;
+    --nh-text: #3a4046;
+    --nh-muted: #5b646c;
+    --nh-border: #d3e3e6;
+    --nh-border-soft: #e4eff1;
+    --nh-surface: #ffffff;
+    --nh-surface-alt: var(--nh-teal-50);
+    --nh-bg: var(--nh-teal-100);
+    --nh-header-bg: var(--nh-teal-200);
+    --nh-header-text: var(--nh-teal-800);
+    --nh-accent-line: #ffffff;
+
+    --nh-success: #1f7a45;
+    --nh-success-bg: #e8f6ee;
+    --nh-success-border: #b9e2c9;
+    --nh-danger: #b3261e;
+    --nh-danger-bg: #fcecec;
+    --nh-danger-border: #f2c4c0;
+    --nh-warning: #8a5a00;
+    --nh-warning-bg: #fdf5e4;
+    --nh-warning-border: #f0d9a8;
+    --nh-info: var(--nh-teal-800);
+    --nh-info-bg: var(--nh-teal-150);
+    --nh-info-border: var(--nh-teal-200);
+
+    --nh-series-1: #00a8b9;
+    --nh-series-2: #d9722e;
+    --nh-series-3: #5f5fc4;
+    --nh-status-good: #1f9d57;
+    --nh-status-warning: #e0a100;
+    --nh-status-critical: #d64545;
+    --nh-chart-grid: #e4eff1;
+    --nh-chart-track: #e6f6f8;
+
+    --nh-font-heading: "Montserrat", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    --nh-font-body: "Open Sans", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    --nh-font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+
+    --nh-text-xs: 0.75rem;
+    --nh-text-sm: 0.875rem;
+    --nh-text-base: 1rem;
+    --nh-text-lg: 1.125rem;
+    --nh-text-xl: 1.375rem;
+    --nh-text-2xl: 1.75rem;
+    --nh-text-3xl: 2.125rem;
+
+    --nh-space-1: 0.25rem;
+    --nh-space-2: 0.5rem;
+    --nh-space-3: 0.75rem;
+    --nh-space-4: 1rem;
+    --nh-space-5: 1.5rem;
+    --nh-space-6: 2rem;
+    --nh-space-7: 3rem;
+
+    --nh-radius-sm: 6px;
+    --nh-radius: 10px;
+    --nh-radius-lg: 14px;
+    --nh-radius-pill: 999px;
+
+    --nh-shadow-sm: 0 1px 2px rgba(6, 105, 116, 0.06);
+    --nh-shadow: 0 4px 14px rgba(6, 105, 116, 0.08);
+    --nh-shadow-lg: 0 12px 32px rgba(6, 105, 116, 0.12);
+
+    --nh-focus-color: var(--nh-teal-600);
+    --nh-focus-ring: 0 0 0 2px #ffffff, 0 0 0 4px var(--nh-teal-600);
+    --nh-transition: 150ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :root {
+        --nh-transition: 0ms;
+    }
+}

@@ -1,0 +1,24 @@
+﻿@model NewtonHouse.Core.Dtos.Operations.NoticeDto
+@{
+    ViewData["Title"] = "Delete Notice";
+}
+
+<div class="dash-head">
+    <h1>Delete Notice</h1>
+    <p>Are you sure you want to delete this notice?</p>
+</div>
+
+<div class="dash-card">
+    <div class="dash-card-body">
+        <p><strong>@Model.NoticeName</strong></p>
+        <p>@Model.NoticeType &middot; @Model.DatePosted.ToString("dd MMM yyyy")</p>
+
+        <form asp-action="DeleteNotice" asp-route-id="@Model.NoticeID" method="post">
+            @Html.AntiForgeryToken()
+            <div class="card-actions" style="margin-top:1rem;">
+                <button type="submit" class="dash-btn dash-btn-danger">Delete</button>
+                <a class="dash-btn" asp-action="Index">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>

@@ -1,0 +1,29 @@
+@model List<NewtonHouse.Core.Dtos.People.StudentDto>
+@{
+    ViewData["Title"] = "Students";
+}
+
+<div class="dash-head">
+    <h1>Students</h1>
+</div>
+
+<div class="dash-card">
+    <div class="dash-card-body">
+        <table class="nh-table">
+            <thead>
+                <tr><th>Name</th><th>Grade</th><th>Class</th><th>Class Teacher</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var s in Model)
+                {
+                    <tr>
+                        <td>@s.Fullname</td>
+                        <td>@s.GradeLevel</td>
+                        <td>@s.ClassSymbol</td>
+                        <td>@s.ClassTeacher</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

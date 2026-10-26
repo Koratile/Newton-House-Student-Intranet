@@ -1,0 +1,27 @@
+@model NewtonHouse.Core.Dtos.Dashboard.DashboardStatsDto
+@{
+    ViewData["Title"] = "Admin Dashboard";
+   
+
+}
+
+<div class="dash-head"><h1>Dashboard</h1><p>Welcome back, @Model.FullName</p></div>
+
+<div class="stat-row">
+    <div class="stat-tile"><div class="n">@Model.TotalUsers</div><div class="l">Total Users</div></div>
+    <div class="stat-tile"><div class="n">@Model.Students</div><div class="l">Students</div></div>
+    <div class="stat-tile"><div class="n">@Model.Parents</div><div class="l">Parents</div></div>
+    <div class="stat-tile"><div class="n">@Model.PendingApprovals</div><div class="l">Pending Approvals</div></div>
+</div>
+
+<div class="dash-grid">
+    <div class="dash-card">
+        <h2>Staff Overview</h2>
+        <div class="dash-card-body">
+            <div class="class-bar-row">
+                <div class="top"><span>Teachers</span><span>@Model.Staff.Teachers</span></div>
+                <div class="bar-track"><span style="width:@(Model.Staff.Teachers * 10)%;"></span></div>
+            </div>
+        </div>
+    </div>
+</div>
