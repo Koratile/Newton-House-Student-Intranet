@@ -13,7 +13,7 @@ using Azure.Storage.Blobs;
 
 
 var builder = WebApplication.CreateBuilder(args);
-
+builder.Services.AddHttpClient("GeminiClient");
 // ---------- Database ----------
 builder.Services.AddDbContext<DBContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DBConnection")));
