@@ -114,6 +114,9 @@ builder.Services.AddHealthChecks()
 // ---------- PDF Generation  ----------
 QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
 
+// ---------- Gemini Client ----------
+builder.Services.AddHttpClient("GeminiClient");
+
 var app = builder.Build();
 
 // ---------- Seed initial data ----------
