@@ -149,7 +149,18 @@ public class AcademicController(DBContext context) : ControllerBase
         var students = await _context.Students.Where(s => s.GradeID == assessment.GradeID)
             .Select(s => new { s.StudentID, Fullname = s.User.FullName, Mark = _context.AssessmentResults.Where(r => r.AssessmentID == id && r.StudentID == s.StudentID).Select(r => r.Mark).FirstOrDefault() }).ToListAsync();
 
-        return Ok(new { success = true, data = new { assessmentID = assessment.AssessmentID, assessmentName = assessment.AssessmentName, subjectName = assessment.Subject.Description, gradeName = assessment.Grade.GradeLevel + " " + assessment.Grade.ClassSymbol, totalMarks = assessment.TotalMarks, students } });
+        var result = new
+        {
+            assessmentID = assessment.AssessmentID,
+            assessmentName = assessment.AssessmentName,
+            subjectName = assessment.Subject.Description,
+            gradeName = assessment.Grade.GradeLevel + " " + assessment.Grade.ClassSymbol,
+            totalMarks = assessment.TotalMarks,
+            students
+        };
+
+        // Returned via ApiResponse<object> so the MVC ApiClient can unwrap .Data consistently
+        return Ok(ApiResponse<object>.Ok(result));
     }
 
 
@@ -277,5 +288,12 @@ public class AcademicController(DBContext context) : ControllerBase
     };
 }
 
-public class MarkEntryItemDto { public int StudentID { get; set; } public decimal? Mark { get; set; } }
-public class MarkEntryRequestDto { public List<MarkEntryItemDto> Marks { get; set; } = new(); }
+public class MarkEntryItemDto 
+{   
+    public int StudentID { get; set; } 
+    public decimal? Mark { get; set; } 
+}
+public class MarkEntryRequestDto 
+{ 
+    public List<MarkEntryItemDto> Marks { get; set; } = new();
+}
