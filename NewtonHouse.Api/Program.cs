@@ -34,6 +34,7 @@ builder.Services.AddScoped<IPasswordHasher<AppUser>, BCryptPasswordHasher>();
 builder.Services.AddScoped<IAdminService, AdminService>();
 builder.Services.AddScoped<IPaymentService, PaymentService>();
 builder.Services.AddScoped<IConsentService, ConsentService>();
+builder.Services.AddScoped<IAcademicsService, AcademicsService>();
 builder.Services.AddMemoryCache();
 
 // ---------- Cookie auth — read the cookie set by MVC, no Identity needed ----------
