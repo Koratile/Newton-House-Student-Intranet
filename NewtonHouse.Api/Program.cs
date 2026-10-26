@@ -101,7 +101,7 @@ builder.Services.AddCors(options =>
     options.AddPolicy("MvcClient", policy =>
     {
         policy.WithOrigins("https://localhost:7076",
-        "https://newtonhouse-api-fae2h7d7ezb5arfn.southafricanorth-01.azurewebsites.net")
+        "https://newtonhouse-web-ewb8bwd8awcudvc6.southafricanorth-01.azurewebsites.net")
               .AllowAnyHeader()
               .AllowAnyMethod()
               .AllowCredentials();
@@ -132,14 +132,16 @@ using (var scope = app.Services.CreateScope())
 if (app.Environment.IsDevelopment())
 {
     app.UseDeveloperExceptionPage();
-    app.UseSwagger();
-    app.UseSwaggerUI();
 }
 else
 {
     app.UseExceptionHandler("/error");
     app.UseHsts();
 }
+
+app.UseSwagger();
+app.UseSwaggerUI();
+
 app.UseMiddleware<ExceptionMiddleware>();
 app.UseHttpsRedirection();
 // Allows the API to serve the uploaded PDFs/Images
