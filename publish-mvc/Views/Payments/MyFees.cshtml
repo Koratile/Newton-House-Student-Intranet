@@ -1,0 +1,86 @@
+﻿@using System.Text.Json
+@{
+    ViewData["Title"] = "My Fees";
+    var raw = ViewData["Data"] as JsonElement?;
+    var invoices = (raw.HasValue && raw.Value.ValueKind == JsonValueKind.Object && raw.Value.TryGetProperty("data", out var d))
+        ? d : raw;
+    var studentId = ViewBag.StudentID;
+}
+
+<div class="academic-page">
+    <div class="academic-header">
+        <h1>My Fees</h1>
+        <p>View your invoices and upload proof of payment below.</p>
+    </div>
+
+    @if (TempData["Success"] is string ok)
+    {
+        <div class="nh-alert nh-alert-success">@ok</div>
+    }
+    @if (TempData["Error"] is string err)
+    {
+        <div class="nh-alert nh-alert-danger">@err</div>
+    }
+
+    <div class="ac-card">
+        <div class="ac-card-body">
+            @if (invoices == null || invoices.Value.ValueKind != JsonValueKind.Array || !invoices.Value.EnumerateArray().Any())
+            {
+                <p class="ac-muted">No invoices on record. Well done!</p>
+            }
+            else
+            {
+                <table class="ac-table">
+                    <thead>
+                        <tr>
+                            <th>Invoice</th>
+                            <th>Fee</th>
+                            <th>Amount</th>
+                            <th>Balance</th>
+                            <th>Status</th>
+                            <th>Due</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var i in invoices.Value.EnumerateArray())
+                        {
+                            var isPaid = i.GetProperty("statusName").GetString() == "Paid";
+                            var invoiceId = i.GetProperty("invoiceID").GetInt32();
+
+                            <tr>
+                                <td>@i.GetProperty("invoiceNumber").GetString()</td>
+                                <td>@i.GetProperty("feeTypeName").GetString()</td>
+                                <td>R @i.GetProperty("amount").GetDecimal().ToString("N2")</td>
+                                <td>R @i.GetProperty("balance").GetDecimal().ToString("N2")</td>
+                                <td>
+                                    <span class="badge-ac @(isPaid ? "badge-green" : "badge-gold")">
+                                        @i.GetProperty("statusName").GetString()
+                                    </span>
+                                </td>
+                                <td>@i.GetProperty("dueDate").GetDateTime().ToString("dd MMM yyyy")</td>
+                                <td>
+                                    @if (!isPaid)
+                                    {
+                                        <form asp-action="Upload" method="post" enctype="multipart/form-data" class="d-flex gap-2">
+                                            <input type="hidden" name="invoiceId" value="@invoiceId" />
+                                            <input type="hidden" name="studentId" value="@studentId" />
+
+                                            <input type="number" name="amount" step="0.01" class="form-control form-control-sm" style="max-width:90px" placeholder="Amount" required />
+                                            <input type="file" name="file" accept=".pdf" class="form-control form-control-sm" style="max-width:150px" required />
+                                            <button type="submit" class="btn btn-sm btn-primary">Upload</button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <span class="ac-muted">Settled</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </div>
+    </div>
+</div>

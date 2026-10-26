@@ -1,0 +1,58 @@
+@model IEnumerable<NewtonHouse.ViewModels.MarkRecord>
+@{
+    ViewData["Title"] = "Marks";
+    string PctClass(double p) => p >= 80 ? "badge-green" : p >= 60 ? "badge-blue" : p >= 50 ? "badge-gold" : "badge-red";
+    var grouped = Model.GroupBy(m => m.Subject).OrderBy(g => g.Key);
+}
+
+<div class="academic-page">
+
+    <div class="academic-header">
+        <h1>Marks</h1>
+        <p>Recorded marks for completed assessments, grouped by subject.</p>
+    </div>
+
+    <partial name="_AcademicHeader" />
+    <partial name="_AcademicNav" />
+
+    @if (!Model.Any())
+    {
+        <partial name="_EmptyState" model="@(new NewtonHouse.ViewModels.EmptyStateViewModel { Icon = "chart", Title = "No marks recorded yet", Message = "Marks will appear here once completed assessments have been graded." })" />
+    }
+
+    @foreach (var group in grouped)
+    {
+        var subjectAvg = group.Average(m => m.Percentage);
+        <div class="ac-card">
+            <div class="ac-card-header">
+                <h2>@group.Key</h2>
+                <span class="badge-ac @PctClass(subjectAvg)">Subject average: @subjectAvg.ToString("0.#")%</span>
+            </div>
+            <div class="ac-card-body">
+                <table class="ac-table">
+                    <thead>
+                        <tr>
+                            <th>Assessment</th>
+                            <th>Type</th>
+                            <th>Mark</th>
+                            <th>Percentage</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var m in group.OrderByDescending(x => x.DateRecorded))
+                        {
+                            <tr>
+                                <td>@m.AssessmentName</td>
+                                <td>@m.AssessmentType</td>
+                                <td>@m.MarkObtained.ToString("0.#") / @m.TotalMarks.ToString("0.#")</td>
+                                <td><span class="badge-ac @PctClass(m.Percentage)">@m.Percentage.ToString("0.#")%</span></td>
+                                <td>@m.DateRecorded.ToString("dd MMM yyyy")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</div>

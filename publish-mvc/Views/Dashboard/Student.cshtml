@@ -1,0 +1,32 @@
+@model NewtonHouse.Core.Dtos.Dashboard.DashboardStatsDto
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<div class="dash-head"><h1>Dashboard</h1><p>Welcome, @Model.FullName</p></div>
+
+<div class="stat-row">
+    <div class="stat-tile"><div class="n">@Model.AttendanceRate.ToString("0.#")%</div><div class="l">Attendance</div></div>
+    <div class="stat-tile"><div class="n">@Model.UpcomingAssessments.Count</div><div class="l">Upcoming Tests</div></div>
+</div>
+
+<div class="dash-grid">
+    <div class="dash-card">
+        <h2>Upcoming Assessments</h2>
+        <div class="dash-card-body">
+            @if (Model.UpcomingAssessments.Any())
+            {
+                <ul class="list-plain">
+                    @foreach (var a in Model.UpcomingAssessments)
+                    {
+                        <li><span><span class="gold-bar"></span><span class="item-label">@a.Name (@a.Subject)</span></span><span class="date-pill">@a.DueDate.ToString("dd MMM")</span></li>
+                    }
+                </ul>
+            }
+            else
+            {
+                <p class="ac-muted">No upcoming assessments.</p>
+            }
+        </div>
+    </div>
+</div>

@@ -1,0 +1,45 @@
+@model NewtonHouse.ViewModels.ErrorViewModel
+@{
+    ViewData["Title"] = Model.Title;
+    Layout = "_AuthLayout";
+    var isServerError = Model.StatusCode >= 500;
+    var signedIn = User.Identity?.IsAuthenticated == true;
+}
+
+<section class="nh-auth-body nh-auth-center" aria-labelledby="error-title">
+    <div class="nh-auth-icon @(isServerError ? "" : "nh-auth-icon-info")" aria-hidden="true">
+        @if (isServerError)
+        {
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 L22 20 H2 Z" /><line x1="12" y1="10" x2="12" y2="14" /><circle cx="12" cy="17" r="0.6" fill="currentColor" /></svg>
+        }
+        else
+        {
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7" /><line x1="16.5" y1="16.5" x2="21" y2="21" /><line x1="8.5" y1="11" x2="13.5" y2="11" /></svg>
+        }
+    </div>
+
+    <p class="nh-auth-code">Error @Model.StatusCode</p>
+    <h1 id="error-title" class="nh-auth-title">@Model.Title</h1>
+    <p class="nh-auth-subtitle">@Model.Message</p>
+
+    <div class="nh-auth-actions">
+        @if (signedIn)
+        {
+            <a class="nh-btn nh-btn-primary nh-btn-block" asp-controller="Dashboard" asp-action="Index">Go to my dashboard</a>
+        }
+        else
+        {
+            <a class="nh-btn nh-btn-primary nh-btn-block" asp-controller="Login" asp-action="Index">Go to sign in</a>
+        }
+        <button type="button" class="nh-btn nh-btn-outline nh-btn-block" data-history-back>Go back</button>
+    </div>
+
+    @if (Model.ShowRequestId)
+    {
+        <p class="nh-auth-meta">Reference: <code>@Model.RequestId</code></p>
+    }
+</section>
+
+@section Footer {
+    <span>If this keeps happening, please contact the school office and quote the reference above.</span>
+}

@@ -9,6 +9,8 @@ using NewtonHouse.Core.Models;
 using NewtonHouse.Core.Profiles;
 using NewtonHouse.Core.Security;
 using NewtonHouse.Core.Services;
+using Azure.Storage.Blobs;
+
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -16,15 +18,24 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddDbContext<DBContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DBConnection")));
 
-// ---------- Data Protection (SAME key ring as MVC) ----------
-var keysDir = Path.Combine(
-    Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-    ".newtonhouse-keys");
-Directory.CreateDirectory(keysDir);
+var blobConnectionString = builder.Configuration["DataProtectionBlob"];
 
-builder.Services.AddDataProtection()
-    .SetApplicationName("NewtonHouse")
-    .PersistKeysToFileSystem(new DirectoryInfo(keysDir));
+if (!string.IsNullOrEmpty(blobConnectionString))
+{
+    // Use Azure Blob Storage (Production/Azure)
+    builder.Services.AddDataProtection()
+        .SetApplicationName("NewtonHouse")
+        .PersistKeysToAzureBlobStorage(blobConnectionString, "dataprotection", "keys.xml");
+}
+else
+{
+    // Fallback for Local Development
+    var keysDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".newtonhouse-keys");
+    Directory.CreateDirectory(keysDir);
+    builder.Services.AddDataProtection()
+        .SetApplicationName("NewtonHouse")
+        .PersistKeysToFileSystem(new DirectoryInfo(keysDir));
+}
 
 // ---------- Password hasher ----------//
 builder.Services.AddScoped<IPasswordHasher<AppUser>, BCryptPasswordHasher>();
@@ -35,12 +46,6 @@ builder.Services.AddScoped<IAdminService, AdminService>();
 builder.Services.AddScoped<IPaymentService, PaymentService>();
 builder.Services.AddScoped<IConsentService, ConsentService>();
 builder.Services.AddMemoryCache();
-
-// ---------- Cookie auth — read the cookie set by MVC, no Identity needed ----------
-builder.Services.AddScoped<IAdminService, AdminService>();
-
-// ---------- Services ----------
-builder.Services.AddScoped<IAdminService, AdminService>();
 builder.Services
     .AddAuthentication(IdentityConstants.ApplicationScheme)
     .AddCookie(IdentityConstants.ApplicationScheme, options =>
@@ -48,7 +53,7 @@ builder.Services
         options.Cookie.Name = SecurityServiceExtensions.AuthCookieName;
         options.Cookie.HttpOnly = true;
         options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
-        options.Cookie.SameSite = SameSiteMode.Lax;
+        options.Cookie.SameSite = SameSiteMode.None;
         options.ExpireTimeSpan = TimeSpan.FromMinutes(30);
         options.SlidingExpiration = true;
 

@@ -1,0 +1,121 @@
+@using System.Globalization
+@model IEnumerable<NewtonHouse.ViewModels.AcademicTrendPoint>
+@{
+    ViewData["Title"] = "Academic Trends";
+    var pts = Model.ToList();
+    var subjectTrends = ViewBag.SubjectTrends as List<NewtonHouse.ViewModels.SubjectTrend>
+                        ?? new List<NewtonHouse.ViewModels.SubjectTrend>();
+
+    double w = 700, h = 300, padL = 42, padR = 20, padT = 20, padB = 42;
+    double plotW = w - padL - padR, plotH = h - padT - padB;
+    double minY = 40, maxY = 100;
+    Func<double, string> F = d => d.ToString("0.##", CultureInfo.InvariantCulture);
+    Func<int, double> X = i => pts.Count <= 1 ? padL + plotW / 2 : padL + plotW * i / (pts.Count - 1);
+    Func<double, double> Y = v => padT + plotH * (1 - (v - minY) / (maxY - minY));
+    var poly = string.Join(" ", pts.Select((p, i) => $"{F(X(i))},{F(Y(p.OverallAverage))}"));
+}
+
+<div class="academic-page">
+
+    <div class="academic-header">
+        <h1>Academic Trends</h1>
+        <p>How @ViewBag.StudentName's performance has changed over time.</p>
+    </div>
+
+    <partial name="_AcademicHeader" />
+    <partial name="_AcademicNav" />
+
+    <div class="ac-card">
+        <div class="ac-card-header">
+            <h2>Overall Average per Term</h2>
+        </div>
+        <div class="ac-card-body">
+            <div class="trend-chart-wrap">
+                <svg class="trend-svg" viewBox="0 0 @F(w) @F(h)" role="img" aria-label="Overall average per term line chart">
+
+                    @foreach (var g in new[] { 40, 50, 60, 70, 80, 90, 100 })
+                    {
+                        <line x1="@F(padL)" y1="@F(Y(g))" x2="@F(w - padR)" y2="@F(Y(g))"
+                              stroke="#e4eff1" stroke-width="1" />
+                        @Html.Raw($"<text x='{F(padL - 8)}' y='{F(Y(g) + 3)}' text-anchor='end' font-size='11' fill='#5b646c'>{g}</text>")
+                    }
+
+                    <polyline points="@poly" fill="none" stroke="#047681" stroke-width="3" />
+
+                    @for (int i = 0; i < pts.Count; i++)
+                    {
+                        var val = pts[i].OverallAverage.ToString("0.#");
+                        <circle cx="@F(X(i))" cy="@F(Y(pts[i].OverallAverage))" r="5" fill="#00a8b9"
+                                stroke="#047681" stroke-width="1.5" />
+                        @Html.Raw($"<text x='{F(X(i))}' y='{F(Y(pts[i].OverallAverage) - 12)}' text-anchor='middle' font-size='12' font-weight='600' fill='#066974'>{val}</text>")
+                        @Html.Raw($"<text x='{F(X(i))}' y='{F(h - 12)}' text-anchor='middle' font-size='12' fill='#5b646c'>{pts[i].Term}</text>")
+                    }
+                </svg>
+            </div>
+            @if (pts.Count >= 2)
+            {
+                var change = Math.Round(pts.Last().OverallAverage - pts.First().OverallAverage, 1);
+                <p class="ac-muted" style="margin-top:12px;">
+                    @if (change > 0)
+                    {
+                        <span class="trend-up">▲ Up @change points</span>
+                    }
+                    else if (change < 0)
+                    {
+                        <span class="trend-down">▼ Down @Math.Abs(change) points</span>
+                    }
+                    else
+                    {
+                        <span class="trend-flat">■ No change</span>
+                    }
+                    &nbsp; from @pts.First().Term (@pts.First().OverallAverage.ToString("0.#")%)
+                    to @pts.Last().Term (@pts.Last().OverallAverage.ToString("0.#")%).
+                </p>
+            }
+        </div>
+    </div>
+
+    <div class="ac-card">
+        <div class="ac-card-header">
+            <h2>Subject Breakdown by Term</h2>
+        </div>
+        <div class="ac-card-body">
+            <table class="ac-table">
+                <thead>
+                    <tr>
+                        <th>Subject</th>
+                        <th>Term 1</th>
+                        <th>Term 2</th>
+                        <th>Term 3</th>
+                        <th>Trend</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var st in subjectTrends)
+                    {
+                        <tr>
+                            <td><strong style="color:#2b2f33;">@st.Subject</strong></td>
+                            <td>@st.Term1.ToString("0.#")%</td>
+                            <td>@st.Term2.ToString("0.#")%</td>
+                            <td>@st.Term3.ToString("0.#")%</td>
+                            <td>
+                                @if (st.Change > 0)
+                                {
+                                    <span class="trend-up">▲ +@st.Change</span>
+                                }
+                                else if (st.Change < 0)
+                                {
+                                    <span class="trend-down">▼ @st.Change</span>
+                                }
+                                else
+                                {
+                                    <span class="trend-flat">■ 0</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

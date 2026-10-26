@@ -1,0 +1,162 @@
+﻿.forms-card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: var(--nh-space-4);
+    margin-top: var(--nh-space-4);
+}
+
+.form-card {
+    background: var(--nh-surface);
+    border: 1px solid var(--nh-border);
+    border-radius: var(--nh-radius);
+    padding: var(--nh-space-4);
+    box-shadow: var(--nh-shadow-sm);
+    transition: box-shadow 150ms ease, transform 150ms ease;
+}
+
+    .form-card:hover {
+        box-shadow: var(--nh-shadow);
+    }
+
+.form-card-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    border-radius: var(--nh-radius-sm);
+    font-size: 1.5rem;
+    margin-bottom: var(--nh-space-3);
+    background: var(--nh-teal-150);
+}
+
+.nh-tint-1 {
+    background: #e6f6f8;
+}
+
+.nh-tint-2 {
+    background: #fdf5e4;
+}
+
+.nh-tint-3 {
+    background: #eaf3ec;
+}
+
+.form-card h2 {
+    margin: 0 0 var(--nh-space-3);
+    font-family: var(--nh-font-heading);
+    font-size: var(--nh-text-lg);
+    color: var(--nh-ink);
+}
+
+.form-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+    .form-list li + li {
+        margin-top: var(--nh-space-2);
+    }
+
+    .form-list a {
+        display: flex;
+        gap: var(--nh-space-3);
+        align-items: flex-start;
+        padding: var(--nh-space-3);
+        border-radius: var(--nh-radius-sm);
+        text-decoration: none;
+        color: var(--nh-ink);
+        transition: background-color 150ms ease;
+    }
+
+        .form-list a:hover,
+        .form-list a:focus-visible {
+            background: var(--nh-teal-100);
+            outline: none;
+        }
+
+        .form-list a:focus-visible {
+            box-shadow: var(--nh-focus-ring);
+        }
+
+    .form-list strong {
+        display: block;
+        font-weight: 600;
+    }
+
+.form-desc {
+    display: block;
+    font-size: var(--nh-text-sm);
+    color: var(--nh-muted);
+    margin-top: 2px;
+}
+
+/* Form view */
+.nh-form {
+    max-width: 720px;
+    margin-top: var(--nh-space-4);
+}
+
+    .nh-form .nh-field.has-error .nh-input,
+    .nh-form .nh-field.has-error textarea,
+    .nh-form .nh-field.has-error select {
+        border-color: var(--nh-danger);
+        background: #fffafa;
+    }
+
+.nh-checkbox {
+    display: flex;
+    gap: var(--nh-space-3);
+    align-items: flex-start;
+    cursor: pointer;
+    padding: var(--nh-space-2) 0;
+}
+
+    .nh-checkbox input {
+        flex: 0 0 auto;
+        width: 20px;
+        height: 20px;
+        margin-top: 2px;
+        accent-color: var(--nh-teal-600);
+    }
+
+.nh-radio-group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--nh-space-2);
+}
+
+.nh-radio {
+    display: flex;
+    gap: var(--nh-space-3);
+    align-items: center;
+    cursor: pointer;
+    padding: var(--nh-space-2);
+    border-radius: var(--nh-radius-sm);
+}
+
+    .nh-radio input {
+        width: 20px;
+        height: 20px;
+        accent-color: var(--nh-teal-600);
+    }
+
+.nh-form-actions {
+    display: flex;
+    gap: var(--nh-space-3);
+    justify-content: flex-end;
+    margin-top: var(--nh-space-5);
+    padding-top: var(--nh-space-4);
+    border-top: 1px solid var(--nh-border-soft);
+}
+
+@media (max-width: 640px) {
+    .nh-form-actions {
+        flex-direction: column-reverse;
+    }
+
+        .nh-form-actions .nh-btn {
+            width: 100%;
+        }
+}

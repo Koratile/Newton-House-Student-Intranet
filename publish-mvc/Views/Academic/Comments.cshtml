@@ -1,0 +1,36 @@
+@model IEnumerable<NewtonHouse.ViewModels.TeacherCommentItem>
+@{
+    ViewData["Title"] = "Teacher Comments";
+}
+
+<div class="academic-page">
+
+    <div class="academic-header">
+        <h1>Teacher Comments</h1>
+        <p>Feedback from @ViewBag.StudentName's subject teachers.</p>
+    </div>
+
+    <partial name="_AcademicHeader" />
+    <partial name="_AcademicNav" />
+
+    @if (!Model.Any())
+    {
+        <partial name="_EmptyState" model="@(new NewtonHouse.ViewModels.EmptyStateViewModel { Icon = "chat", Title = "No teacher comments yet", Message = "Feedback from subject teachers will appear here." })" />
+    }
+    else
+    {
+    <div class="ac-card">
+        <div class="ac-card-body">
+            @foreach (var c in Model.OrderByDescending(x => x.DatePosted))
+            {
+                <div class="comment-item">
+                    <span class="who">@c.TeacherName</span>
+                    <span class="badge-ac badge-blue">@c.Subject</span>
+                    <div class="when">@c.DatePosted.ToString("dd MMM yyyy")</div>
+                    <p class="text">@c.Comment</p>
+                </div>
+            }
+        </div>
+    </div>
+    }
+</div>
