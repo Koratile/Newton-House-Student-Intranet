@@ -1,0 +1,66 @@
+name: Deploy API and MVC to Azure
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch: # Allows you to run this manually from the Actions tab
+
+env:
+  DOTNET_VERSION: '10.0.x' # Adjust if your exact version is different
+
+jobs:
+  build-and-deploy-api:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Restore API
+        run: dotnet restore NewtonHouse.Api/NewtonHouse.Api.csproj
+
+      - name: Build API
+        run: dotnet build NewtonHouse.Api/NewtonHouse.Api.csproj --configuration Release --no-restore
+
+      - name: Publish API
+        run: dotnet publish NewtonHouse.Api/NewtonHouse.Api.csproj --configuration Release --no-build --output ./publish-api
+
+      - name: Deploy API to Azure
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: 'newtonhouse-api'
+          publish-profile: ${{ secrets.AZURE_API_PUBLISH_PROFILE }}
+          package: ./publish-api
+
+  build-and-deploy-mvc:
+    runs-on: windows-latest
+    needs: build-and-deploy-api # Waits for the API to deploy first
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Restore MVC
+        run: dotnet restore NewtonHouse/NewtonHouse.csproj
+
+      - name: Build MVC
+        run: dotnet build NewtonHouse/NewtonHouse.csproj --configuration Release --no-restore
+
+      - name: Publish MVC
+        run: dotnet publish NewtonHouse/NewtonHouse.csproj --configuration Release --no-build --output ./publish-mvc
+
+      - name: Deploy MVC to Azure
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: 'newtonhouse-web'
+          publish-profile: ${{ secrets.AZURE_MVC_PUBLISH_PROFILE }}
+          package: ./publish-mvc
