@@ -1,8 +1,8 @@
 ﻿#nullable disable
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using NewtonHouse.Core.Dtos.Admin;
 using NewtonHouse.Core.Dtos.Common;
+using NewtonHouse.Core.Dtos.People;
 using NewtonHouse.Core.Services;
 
 namespace NewtonHouse.Api.Controllers;

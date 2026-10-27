@@ -1,7 +1,7 @@
 ﻿#nullable disable
 using Microsoft.EntityFrameworkCore;
 using NewtonHouse.Core.Data;
-using NewtonHouse.Core.Dtos.Admin;
+using NewtonHouse.Core.Dtos.People;
 using NewtonHouse.Core.Models;
 
 namespace NewtonHouse.Core.Services;
