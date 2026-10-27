@@ -4,7 +4,6 @@ namespace NewtonHouse.Core.Models;
 public partial class Student
 {
     public int StudentID { get; set; }
-
     //===========HUMAN READABLE STUDENT NUMBER======ReadOnly=====//
     // FORMAT: 'ST' + DOB(yyMMdd) + StudentID (safty 4-digit padding)
     // EXAMPLE: ST0401010001 ======== Extreme: ST9912319999
@@ -26,17 +25,17 @@ public partial class Student
     public string EmergencyName { get; set; }
     public string EmergencyPhone { get; set; }
     public bool WellnessFlag { get; set; }
-    public virtual ICollection<AssessmentResult> AssessmentResults { get; set; } = new List<AssessmentResult>();
-    public virtual ICollection<AttendanceRecord> AttendanceRecords { get; set; } = new List<AttendanceRecord>();
+    public virtual ICollection<AssessmentResult> AssessmentResults { get; set; } = [];
+    public virtual ICollection<AttendanceRecord> AttendanceRecords { get; set; } = [];
     public virtual Grade Grade { get; set; }
-    public virtual ICollection<Incident> Incidents { get; set; } = new List<Incident>();
-    public virtual ICollection<Invoice> Invoices { get; set; } = new List<Invoice>();
-    public virtual ICollection<ReportCard> ReportCards { get; set; } = new List<ReportCard>();
-    public virtual ICollection<StudentConsent> StudentConsents { get; set; } = new List<StudentConsent>();
-    public virtual ICollection<StudentSubject> StudentSubjects { get; set; } = new List<StudentSubject>();
-    public virtual ICollection<SupportNote> SupportNotes { get; set; } = new List<SupportNote>();
-    public virtual ICollection<TeacherComment> TeacherComments { get; set; } = new List<TeacherComment>();
+    public virtual ICollection<Incident> Incidents { get; set; } = [];
+    public virtual ICollection<Invoice> Invoices { get; set; } = [];
+    public virtual ICollection<ReportCard> ReportCards { get; set; } = [];
+    public virtual ICollection<StudentConsent> StudentConsents { get; set; } = [];
+    public virtual ICollection<StudentSubject> StudentSubjects { get; set; } = [];
+    public virtual ICollection<SupportNote> SupportNotes { get; set; } = [];
+    public virtual ICollection<TeacherComment> TeacherComments { get; set; } = [];
     public virtual AppUser User { get; set; }
-    public virtual ICollection<WellnessCheckin> WellnessCheckins { get; set; } = new List<WellnessCheckin>();
-    public virtual ICollection<Parent> Parents { get; set; } = new List<Parent>();
+    public virtual ICollection<WellnessCheckin> WellnessCheckins { get; set; } = [];
+    public virtual ICollection<Parent> Parents { get; set; } = [];
 }
