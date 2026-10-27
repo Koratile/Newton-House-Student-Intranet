@@ -1,7 +1,8 @@
 ﻿#nullable disable
+using NewtonHouse;
 using System.ComponentModel.DataAnnotations;
 
-namespace NewtonHouse.Core.Dtos.Admin;
+namespace NewtonHouse.Core.Dtos.People;
 // Used by AdminController to create a student with a User account and subjects
 public class CreateStudentDto
 {

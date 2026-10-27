@@ -1,8 +1,8 @@
 ﻿#nullable disable
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using NewtonHouse.Core.Dtos.Admin;
 using NewtonHouse.Core.Dtos.Common;
+using NewtonHouse.Core.Dtos.People;
 using NewtonHouse.Core.Services;
 
 namespace NewtonHouse.Api.Controllers;
@@ -10,6 +10,7 @@ namespace NewtonHouse.Api.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize(Roles = "Admin")]
+[Authorize(Roles = "Admin,Administrator")]
 public class AdminController(IAdminService adminService) : ControllerBase
 {
     private readonly IAdminService _adminService = adminService;
