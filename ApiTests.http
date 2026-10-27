@@ -1,0 +1,18 @@
+@cookie = NewtonHouse.Core.Auth=CfDJ8DHCaEh9zbpGkxjf6p5cKRiHTGtAkaKfXyfLEv8Eb-6Rw7ifQ7jYHJdYldYFqUb8ylC6fY_I4ohe4Kbm6FZhV-sQ9zX3D5HrA0CC43OWjPU5b4ypptPzthYVssFISnFlS_y4641QTOEcgcbgDzhvTreBK2zyRxcK-fiMBUPWVHivwdPk4A7pz2MG8YGmabg0xnJo2nUb9PdPJuxyYJS3ozymMv0Z1eRQfKsyYNsydq-_Yd-Cz-U_u5Eu2Z-effhMpYzz9NQ_RL3IOwlshieoLluVe5S-ddgp6ZzQPsudvZ-XgQX1fg_rA5bjyYEn0Qy-2WEmOfsxMhK0u79ADZ9c0mIGh16QZDe-Lhlq5eYMR9P_FJkU1_f_cBZ8kAl7ANqyOOilTkIgL9dK1eu71vdJRCwjOsbrvrw4GGhCE0Y4DF9GjKFItL3Nw8NDA7H613_TmxbRRiBUw4aHndSlPkULsFngUWQxmq8OGOtu8IctHuIO8qq4bPPmZcA90Wdkg9MZ6E1KkhavtarGmyt4AJoCFNhkou6sgN_BPPbDy92lWc6giZrQMTMttahWBroOnPftR101pZ3OKvmDXNlK3J7dqQAq6nRdhb8b9MiAf8xFYXa__cjiRrSk7m88YaYQ6eypSPgq8p0iSFtR360ar8qG-bSRfE9ETiu_qyg56IEyJ0EpRPBl1Xv2ZPFhs2FOdm9AcwvDWD0cv9kGYCp-CqBEl893R9B0wT_Un9lcuyBHQFK44Hnn-DC6WdSQwysZRa2sso6xF0XCDz8Pc8gCv7fMc2jCsHU_VFbltK2ZUqcI6v0EM8zLnafjyVGbWYhGI7Ydzj9Up2Ca_Wfa5CnjyRMWLQE
+@baseUrl = https://newtonhouse-api-fae2h7d7ezb5arfn.southafricanorth-01.azurewebsites.net
+
+
+### Get Academic Overview
+GET {{baseUrl}}/api/Academic/overview?studentId=1
+Accept: application/json
+Cookie: {{cookie}}
+
+### Get Dashboard Stats
+GET {{baseUrl}}/api/Dashboard/stats
+Accept: application/json
+Cookie: {{cookie}}
+
+### Get All Students
+GET {{baseUrl}}/api/People/students
+Accept: application/json
+Cookie: {{cookie}}

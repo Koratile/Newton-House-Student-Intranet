@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NewtonHouse.Core.Clients;
 using NewtonHouse.Core.Dtos.Academic;
-using NewtonHouse.Core.Dtos.Admin;
 using NewtonHouse.Core.Dtos.People;
 
 namespace NewtonHouse.Controllers;
@@ -130,7 +129,7 @@ public class AdminController(ApiClient _api) : Controller
         {
             await _api.PostAsync<CreateStudentDto, object>("api/admin/students", dto);
             TempData["Success"] = "Student created successfully.";
-            return RedirectToAction(nameof(Index));
+            return RedirectToAction("Students", "People ");
         }
         catch (Exception ex)
         {
