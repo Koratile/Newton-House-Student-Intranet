@@ -7,14 +7,13 @@ namespace NewtonHouse.Core.Models;
 public partial class Student
 {
     public int StudentID { get; set; }
-
     public int UserID { get; set; }
-    //public string IDNumber { get; set; }
+    public string IDNumber { get; set; }
     public int GradeID { get; set; }
     public DateOnly DOB { get; set; }
-    //public string Gender { get; set; }
-    //public string Ethnicity { get; set; }
-    //public string HomeLanguage { get; set; }
+    public string Gender { get; set; }
+    public string Ethnicity { get; set; }
+    public string HomeLanguage { get; set; }
     public DateOnly EnrolmentDate { get; set; }
     public DateTime CreatedAt { get; set; } 
     public DateTime? ModifiedAt { get; set; }
