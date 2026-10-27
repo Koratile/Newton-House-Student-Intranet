@@ -82,10 +82,11 @@ else
 app.UseStatusCodePagesWithReExecute("/Login/StatusCode", "?code={0}");
 app.UseHttpsRedirection();
 
+app.UseMiddleware<NewtonHouse.Middleware.SecurityHeadersMiddleware>();
+
 // ---------- Proof of payments files ----------
 app.UseStaticFiles();
 
-app.UseMiddleware<SecurityHeadersMiddleware>();
 app.UseRouting();
 
 app.UseRateLimiter();
