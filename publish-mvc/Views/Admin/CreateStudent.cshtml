@@ -1,0 +1,103 @@
+﻿@using NewtonHouse.Core.Dtos.People
+@model CreateStudentDto
+
+@{
+    ViewData["Title"] = "Enrol New Student";
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2>Enrol New Student</h2>
+        <a asp-action="Index" class="btn btn-outline-secondary">Back to Admin</a>
+    </div>
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">@TempData["Error"]</div>
+    }
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <form asp-action="CreateStudent" method="post">
+
+                <h5 class="mb-3 text-primary">Personal Details</h5>
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label asp-for="Firstname" class="form-label">First Name</label>
+                        <input asp-for="Firstname" class="form-control" />
+                        <span asp-validation-for="Firstname" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Lastname" class="form-label">Last Name</label>
+                        <input asp-for="Lastname" class="form-control" />
+                        <span asp-validation-for="Lastname" class="text-danger"></span>
+                    </div>
+                </div>
+
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label asp-for="Email" class="form-label">Email Address</label>
+                        <input asp-for="Email" class="form-control" type="email" />
+                        <span asp-validation-for="Email" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="DOB" class="form-label">Date of Birth</label>
+                        <input asp-for="DOB" class="form-control" type="date" />
+                        <span asp-validation-for="DOB" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="EnrolmentDate" class="form-label">Enrolment Date</label>
+                        <input asp-for="EnrolmentDate" class="form-control" type="date" />
+                        <span asp-validation-for="EnrolmentDate" class="text-danger"></span>
+                    </div>
+                </div>
+
+                <h5 class="mb-3 mt-4 text-primary">Account Details</h5>
+                <div class="row mb-3">
+                    <div class="col-md-4">
+                        <label asp-for="Username" class="form-label">Username</label>
+                        <input asp-for="Username" class="form-control" />
+                        <span asp-validation-for="Username" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="Password" class="form-label">Password</label>
+                        <input asp-for="Password" class="form-control" type="password" />
+                        <span asp-validation-for="Password" class="text-danger"></span>
+                    </div>
+                </div>
+
+                <h5 class="mb-3 mt-4 text-primary">Academic Details</h5>
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label asp-for="GradeID" class="form-label">Grade</label>
+                        <select asp-for="GradeID" class="form-select">
+                            <option value="">-- Select Grade --</option>
+                            @foreach (var grade in ViewBag.Grades as List<NewtonHouse.Core.Dtos.Academic.GradeDto> ?? new())
+                            {
+                                <option value="@grade.GradeID">@grade.GradeLevel @grade.ClassSymbol</option>
+                            }
+                        </select>
+                        <span asp-validation-for="GradeID" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="SubjectIDs" class="form-label">Subjects</label>
+                        <select asp-for="SubjectIDs" class="form-select" multiple size="5">
+                            @foreach (var sub in ViewBag.Subjects as List<NewtonHouse.Core.Dtos.Academic.SubjectDto> ?? new())
+                            {
+                                <option value="@sub.SubjectID">@sub.Description</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary mt-3">Create Student</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}
