@@ -193,10 +193,25 @@ public class AcademicController(ApiClient _api) : Controller
     [Authorize(Roles = "Teacher,Admin,HeadOfDepartment")]
     public async Task<IActionResult> EnterMarks(int assessmentId)
     {
-        var data = await _api.GetAsync<JsonElement>($"api/academic/assessments/{assessmentId}/mark-entry");
-        ViewBag.AssessmentID = assessmentId;
-        ViewBag.Data = data;
-        return View(); // Will look for Views/Academic/EnterMarks.cshtml
+        if (assessmentId <= 0)
+        {
+            // Redirect back to Assessments page with an error
+            TempData["Error"] = "Invalid assessment ID. Please select an assessment from the list.";
+            return RedirectToAction(nameof(Assessments));
+        }
+
+        try
+        {
+            var data = await _api.GetAsync<JsonElement>($"api/academic/assessments/{assessmentId}/mark-entry");
+            ViewBag.AssessmentID = assessmentId;
+            ViewBag.Data = data;
+            return View();
+        }
+        catch (HttpRequestException ex) when (ex.Message.Contains("404"))
+        {
+            TempData["Error"] = $"Assessment with ID {assessmentId} was not found in the database.";
+            return RedirectToAction(nameof(Assessments));
+        }
     }
 
     [HttpPost]
