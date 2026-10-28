@@ -129,7 +129,7 @@ public class AdminController(ApiClient _api) : Controller
         {
             await _api.PostAsync<CreateStudentDto, object>("api/admin/students", dto);
             TempData["Success"] = "Student created successfully.";
-            return RedirectToAction("Students", "People ");
+            return RedirectToAction("Students", "People");
         }
         catch (Exception ex)
         {

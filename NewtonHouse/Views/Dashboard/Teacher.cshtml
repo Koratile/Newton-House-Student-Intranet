@@ -1,11 +1,158 @@
 @model NewtonHouse.Core.Dtos.Dashboard.DashboardStatsDto
+@using NewtonHouse.ViewModels
 @{
     ViewData["Title"] = "Teacher Dashboard";
+
+    // ------------------------------------------------------------------
+    // Sample content shown in the user manual (Figures 5.2 / 5.3).
+    // DashboardStatsDto does not carry these yet — replace each list with
+    // API data once the endpoints exist.
+    // ------------------------------------------------------------------
+    var todaysClasses = new[]
+    {
+        (Time: "08:00", Subject: "Mathematics", Class: "Gr 10A", Room: "Room 101"),
+        (Time: "09:00", Subject: "Mathematics", Class: "Gr 10B", Room: "Room 102"),
+        (Time: "10:00", Subject: "Mathematics", Class: "Gr 11A", Room: "Room 103"),
+        (Time: "11:00", Subject: "Mathematics", Class: "Gr 11B", Room: "Room 104")
+    };
+
+    var classAttendance = new[]
+    {
+        (Class: "Gr 10A", Present: 24, Total: 25),
+        (Class: "Gr 10B", Present: 25, Total: 28),
+        (Class: "Gr 11A", Present: 28, Total: 30)
+    };
+
+    var announcements = new[]
+    {
+        "Staff Meeting – Today 2:00 PM",
+        "Principal Update – New assessment policy",
+        "Reports due – End of term"
+    };
+
+    var parentMessages = new[]
+    {
+        "Mrs. Naidoo – Re: John's progress",
+        "Mr. Peters – Absence note",
+        "Ms. Adams – Meeting request"
+    };
+
+    var avgAttendance = classAttendance.Sum(c => c.Present) * 100.0 / Math.Max(1, classAttendance.Sum(c => c.Total));
+
+    var perfLabels = new[] { "T4 '25", "T1", "T2", "T3" };
+    var perfSeries = new List<ChartSeries>
+    {
+        new ChartSeries { Name = "Gr 10A", Color = "#00a8b9", Values = new double[] { 68, 71, 74, 76 } },
+        new ChartSeries { Name = "Gr 11A", Color = "#d9773a", Values = new double[] { 65, 66, 70, 72 } }
+    };
 }
 
-<div class="dash-head"><h1>Dashboard</h1><p>Welcome, @Model.FullName</p></div>
+<div class="dash-head">
+    <h1>Dashboard</h1>
+    <p>Your classes, attendance and staff updates for today.</p>
+</div>
 
 <div class="stat-row">
-    <div class="stat-tile"><div class="n">@Model.ClassesToday</div><div class="l">Allocated Classes</div></div>
-    <div class="stat-tile"><div class="n">@Model.PendingMarking</div><div class="l">Pending Marking</div></div>
+    <div class="stat-tile"><div class="n">@(Model.ClassesToday > 0 ? Model.ClassesToday : todaysClasses.Length)</div><div class="l">Classes today</div></div>
+    <div class="stat-tile"><div class="n">@parentMessages.Length</div><div class="l">Parent messages</div></div>
+    <div class="stat-tile"><div class="n">@avgAttendance.ToString("0")%</div><div class="l">Avg attendance</div></div>
+    <div class="stat-tile"><div class="n">@Model.PendingMarking</div><div class="l">Assessments to mark</div></div>
+</div>
+
+<div class="dash-grid">
+    <!-- Today's classes -->
+    <section class="dash-card" aria-labelledby="classes-h">
+        <h2 id="classes-h">Today's Classes</h2>
+        <div class="dash-card-body">
+            @foreach (var c in todaysClasses)
+            {
+                <div class="tt-row">
+                    <span class="tt-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2" /><path d="M8 10 H16" /></svg>
+                    </span>
+                    <span class="tt-text"><strong>@c.Time</strong>@c.Subject – @c.Class – @c.Room</span>
+                </div>
+            }
+        </div>
+    </section>
+
+    <!-- Class attendance -->
+    <section class="dash-card" aria-labelledby="attendance-h">
+        <h2 id="attendance-h">Class Attendance</h2>
+        <div class="dash-card-body">
+            @foreach (var a in classAttendance)
+            {
+                var pct = a.Present * 100.0 / Math.Max(1, a.Total);
+                <div class="class-bar-row">
+                    <div class="top"><span>@a.Class</span><span>@a.Present/@a.Total (@pct.ToString("0")%)</span></div>
+                    <div class="bar-track"><span style="width:@pct.ToString("0", System.Globalization.CultureInfo.InvariantCulture)%;"></span></div>
+                </div>
+            }
+            <div class="card-actions">
+                <a class="dash-btn" asp-controller="Academic" asp-action="Index">Register Attendance &rsaquo;</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Staff announcements -->
+    <section class="dash-card" aria-labelledby="announce-h">
+        <h2 id="announce-h">Staff Announcements</h2>
+        <div class="dash-card-body">
+            @foreach (var n in announcements)
+            {
+                <div class="notice-item"><span class="sq-gold"></span>@n</div>
+            }
+            <div class="card-actions">
+                <a class="dash-btn" asp-controller="Operations" asp-action="Notices">Read More &rsaquo;</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Parent messages -->
+    <section class="dash-card" aria-labelledby="messages-h">
+        <h2 id="messages-h">Parent Messages</h2>
+        <div class="dash-card-body">
+            <ul class="list-plain">
+                @foreach (var m in parentMessages)
+                {
+                    <li><span><span class="gold-bar"></span><span class="item-label">@m</span></span><span class="date-pill">New</span></li>
+                }
+            </ul>
+            <div class="card-actions">
+                <a class="dash-btn" asp-controller="People" asp-action="Contacts">Open Messages &rsaquo;</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Assessments to mark -->
+    <section class="dash-card" aria-labelledby="marking-h">
+        <h2 id="marking-h">Assessments Requiring Attention</h2>
+        <div class="dash-card-body">
+            @if (Model.PendingMarking > 0)
+            {
+                <p class="ac-muted">You have <strong>@Model.PendingMarking</strong> @(Model.PendingMarking == 1 ? "assessment" : "assessments") with no marks captured yet.</p>
+            }
+            else
+            {
+                <p class="ac-muted">All assessments are marked. Well done!</p>
+            }
+            <div class="card-actions">
+                <a class="dash-btn" asp-controller="Academic" asp-action="Assessments">View Assessments &rsaquo;</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Class performance -->
+    <section class="dash-card wide" aria-labelledby="performance-h">
+        <h2 id="performance-h">Class Performance</h2>
+        <div class="dash-card-body">
+            @Html.Raw(Charts.LineChart(perfLabels, perfSeries, 50, 100))
+            <div class="trend-legend">
+                @foreach (var s in perfSeries)
+                {
+                    <span><span class="tl-line" style="background:@s.Color"></span>@s.Name</span>
+                }
+            </div>
+        </div>
+    </section>
 </div>

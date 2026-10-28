@@ -1,0 +1,159 @@
+@model List<NewtonHouse.Core.Dtos.Consent.ConsentCurrentDto>
+@{
+    ViewData["Title"] = "Digital Forms";
+
+    int studentId = ViewBag.StudentId is int sid ? sid : 0;
+    var selected = DigitalForms.Find(ViewBag.Form as string);
+
+    // Match the chosen catalogue form to its consent row (by ConsentType.Code).
+    var selectedConsent = selected?.ConsentCode is null
+        ? null
+        : Model.FirstOrDefault(c => string.Equals(c.ConsentCode, selected.ConsentCode, StringComparison.OrdinalIgnoreCase));
+
+    var isParent = User.IsInRole("Parent");
+
+    (string Text, string Css) StatusOf(NewtonHouse.Core.Dtos.Consent.ConsentCurrentDto c) =>
+        c.IsSignedThisYear ? ("Signed", "badge-green")
+        : c.IsSigned ? ("Renewal needed", "badge-gold")
+        : c.IsRequired ? ("Required", "badge-red")
+        : ("Not signed", "badge-grey");
+}
+
+<div class="academic-page">
+    <div class="academic-header">
+        <h1>@(selected?.Title ?? "My Forms")</h1>
+        <p>@(selected?.Description ?? "Check which forms have been signed and sign any that are outstanding.")</p>
+    </div>
+
+    <p><a class="dash-btn" asp-controller="Operations" asp-action="Consents">&lsaquo; All forms</a></p>
+
+    @if (TempData["Success"] is string ok)
+    {
+        <div class="nh-alert nh-alert-success" role="status">@ok</div>
+    }
+    @if (TempData["Error"] is string err)
+    {
+        <div class="nh-alert nh-alert-danger" role="alert">@err</div>
+    }
+
+    @if (studentId == 0)
+    {
+        <div class="ac-card">
+            <div class="ac-card-body">
+                <p class="ac-muted">No learner is linked to your account, so there are no forms to show. Please contact the school office.</p>
+            </div>
+        </div>
+    }
+    else
+    {
+        @* ---------- Selected form: sign it here ---------- *@
+        if (selected is not null)
+        {
+            <div class="ac-card">
+                <div class="ac-card-header">@selected.Icon @selected.Title</div>
+                <div class="ac-card-body">
+                    @if (selectedConsent is null)
+                    {
+                        <p class="ac-muted">
+                            This form is not available to sign online yet. Please contact the school office on 011 794 2878
+                            or <a href="mailto:info@@newtonhouse.co.za">info@@newtonhouse.co.za</a> for a copy.
+                        </p>
+                    }
+                    else
+                    {
+                        var status = StatusOf(selectedConsent);
+                        <p>
+                            Status: <span class="badge-ac @status.Css">@status.Text</span>
+                            @if (selectedConsent.SignedAt is DateTime signedAt)
+                            {
+                                <span class="ac-muted"> &middot; last signed @signedAt.ToString("dd MMM yyyy")</span>
+                            }
+                        </p>
+
+                        if (selectedConsent.IsSignedThisYear)
+                        {
+                            <p class="ac-muted">This form has already been signed for this year. No further action is needed.</p>
+                        }
+                        else if (isParent)
+                        {
+                            <form asp-controller="Consent" asp-action="Sign" method="post" class="nh-form">
+                                <input type="hidden" name="StudentID" value="@studentId" />
+                                <input type="hidden" name="ConsentTypeID" value="@selectedConsent.ConsentTypeID" />
+                                <input type="hidden" name="form" value="@selected.Slug" />
+
+                                <div class="nh-field">
+                                    <label class="nh-label" for="Notes">Notes (optional)</label>
+                                    <textarea id="Notes" name="Notes" class="nh-input" rows="3" maxlength="500"
+                                              placeholder="Anything the school should know, e.g. allergies or special arrangements"></textarea>
+                                </div>
+
+                                <label class="nh-checkbox">
+                                    <input type="checkbox" name="confirm" value="true" required />
+                                    <span>
+                                        I am the parent or legal guardian of this learner and I give consent for
+                                        <strong>@selected.Title</strong> (version @selectedConsent.CurrentFormVersion).
+                                        My name, the date and my IP address will be recorded as my digital signature.
+                                    </span>
+                                </label>
+
+                                <div class="nh-form-actions">
+                                    <a class="nh-btn nh-btn-outline" asp-controller="Operations" asp-action="Consents">Cancel</a>
+                                    <button type="submit" class="nh-btn nh-btn-primary" data-loading-text="Signing&hellip;">Sign form</button>
+                                </div>
+                            </form>
+                        }
+                        else
+                        {
+                            <p class="ac-muted">Only a parent or guardian can sign this form.</p>
+                        }
+                    }
+                </div>
+            </div>
+        }
+
+        @* ---------- Overview of every consent for the learner ---------- *@
+        <div class="ac-card">
+            <div class="ac-card-header">All consent forms</div>
+            <div class="ac-card-body">
+                @if (!Model.Any())
+                {
+                    <p class="ac-muted">No consent forms are on record for this learner.</p>
+                }
+                else
+                {
+                    <table class="ac-table">
+                        <thead>
+                            <tr>
+                                <th>Form</th>
+                                <th>Required</th>
+                                <th>Status</th>
+                                <th>Last signed</th>
+                                <th><span class="nh-visually-hidden">Action</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var c in Model)
+                            {
+                                var status = StatusOf(c);
+                                var catalogue = DigitalForms.ForConsentCode(c.ConsentCode);
+                                <tr>
+                                    <td>@(catalogue?.Title ?? c.ConsentName)</td>
+                                    <td>@(c.IsRequired ? "Yes" : "No")</td>
+                                    <td><span class="badge-ac @status.Css">@status.Text</span></td>
+                                    <td>@(c.SignedAt?.ToString("dd MMM yyyy") ?? "—")</td>
+                                    <td>
+                                        @if (catalogue is not null && !c.IsSignedThisYear && isParent)
+                                        {
+                                            <a class="ac-btn" asp-controller="Consent" asp-action="Index"
+                                               asp-route-form="@catalogue.Slug" asp-route-studentId="@studentId">Sign</a>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </div>
+        </div>
+    }
+</div>
