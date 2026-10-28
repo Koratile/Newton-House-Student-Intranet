@@ -29,7 +29,9 @@ public class SecurityHeadersMiddleware
                   "script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; " +
                   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
                   "font-src 'self' https://fonts.gstatic.com; " +
-                  "img-src 'self' data:; " +
+                  "img-src 'self' data: https:; " +          // gallery photos are stored as external https URLs
+                  "media-src 'self' https:; " +              // gallery videos / podcasts
+                  "frame-src https://www.google.com https://maps.google.com https://www.youtube-nocookie.com; " + // campus map embed
                   "connect-src 'self' https://newtonhouse-api-fae2h7d7ezb5arfn.southafricanorth-01.azurewebsites.net wss://newtonhouse-api-fae2h7d7ezb5arfn.southafricanorth-01.azurewebsites.net;";
 
         context.Response.Headers.Append("Content-Security-Policy", csp);

@@ -34,6 +34,57 @@ public class OperationsController(ApiClient _api) : Controller
     // STATIC PAGES
     // ==========================================
     public IActionResult Consents() => View();
-    public IActionResult Gallery() => View();
     public IActionResult Maps() => View();
+
+    // GET /Operations/Gallery?section=sports
+    public async Task<IActionResult> Gallery(string? section)
+    {
+        ViewBag.Section = section;
+        try
+        {
+            var media = await _api.GetAsync<List<NewtonHouse.Core.Dtos.Media.MediaDto>>("api/operations") ?? [];
+            return View(media);
+        }
+        catch (HttpRequestException)
+        {
+            TempData["Error"] = "The gallery could not be loaded. Please refresh the page.";
+            return View(new List<NewtonHouse.Core.Dtos.Media.MediaDto>());
+        }
+    }
+
+    // POST /Operations/UploadMedia — add an item to the gallery by URL
+    [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = "Admin,Teacher")]
+    public async Task<IActionResult> UploadMedia(NewtonHouse.Core.Dtos.Media.CreateMediaDto dto)
+    {
+        if (string.IsNullOrWhiteSpace(dto.FileURL) || string.IsNullOrWhiteSpace(dto.Description))
+        {
+            TempData["Error"] = "Please enter a description and a file URL.";
+            return RedirectToAction(nameof(Gallery));
+        }
+
+        try
+        {
+            await _api.PostAsync<NewtonHouse.Core.Dtos.Media.CreateMediaDto, NewtonHouse.Core.Dtos.Media.MediaDto>("api/operations", dto);
+            TempData["Success"] = "Media added to the gallery.";
+        }
+        catch (HttpRequestException)
+        {
+            TempData["Error"] = "The media could not be saved. Please check the URL and try again.";
+        }
+        return RedirectToAction(nameof(Gallery));
+    }
+
+    // GET /Operations/MediaDetails/5 — one gallery item
+    public async Task<IActionResult> MediaDetails(int id)
+    {
+        try
+        {
+            var media = await _api.GetAsync<NewtonHouse.Core.Dtos.Media.MediaDto>($"api/operations/{id}");
+            return media is null ? NotFound() : View(media);
+        }
+        catch (HttpRequestException)
+        {
+            return NotFound();
+        }
+    }
 }

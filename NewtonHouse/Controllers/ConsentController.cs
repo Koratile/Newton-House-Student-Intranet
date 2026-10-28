@@ -9,9 +9,32 @@ public class ConsentController(ApiClient api, ILogger<ConsentController> logger)
     private readonly ApiClient _api = api;
     private readonly ILogger<ConsentController> _logger = logger;
 
-    // GET: /Forms?studentId=5
-    public async Task<IActionResult> Index(int studentId)
+    // Parents/students get their own child; staff can pass ?studentId=
+    private async Task<int?> ResolveStudentIdAsync(int? requested)
     {
+        if (User.IsInRole("Admin") || User.IsInRole("Teacher") || User.IsInRole("HeadOfDepartment"))
+            return requested;
+
+        var userIdStr = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        if (!int.TryParse(userIdStr, out var userId)) return null;
+
+        if (User.IsInRole("Student")) return await _api.GetAsync<int?>($"api/people/students/by-user/{userId}");
+        if (User.IsInRole("Parent")) return requested ?? await _api.GetAsync<int?>($"api/people/students/by-parent-user/{userId}");
+        return null;
+    }
+
+    // GET: /Consent?form=medical-consent  (studentId optional)
+    public async Task<IActionResult> Index(int? studentId, string? form)
+    {
+        ViewBag.Form = form;
+        var id = await ResolveStudentIdAsync(studentId);
+        ViewBag.StudentId = id ?? 0;
+
+        if (id is null or 0)
+        {
+            return View(new List<ConsentCurrentDto>());
+        }
+
         try
         {
             // ApiClient.GetAsync already returns the Data property (List<ConsentCurrentDto>)
@@ -30,13 +53,13 @@ public class ConsentController(ApiClient api, ILogger<ConsentController> logger)
     // POST: /Forms/Sign
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Sign(SignConsentRequest request)
+    public async Task<IActionResult> Sign(SignConsentRequest request, string? form)
     {
         try
         {
             // ApiClient.PostAsync returns the Data property (ConsentReceiptDto now)
             var receipt = await _api.PostAsync<SignConsentRequest, ConsentReceiptDto>(
-                "api/consents/sign", request);
+                "api/consent/sign", request);
 
             if (receipt is not null)
             {
@@ -52,6 +75,6 @@ public class ConsentController(ApiClient api, ILogger<ConsentController> logger)
             TempData["Error"] = ex.Message;
         }
 
-        return RedirectToAction(nameof(Index), new { request.StudentID });
+        return RedirectToAction(nameof(Index), new { studentId = request.StudentID, form });
     }
 }
