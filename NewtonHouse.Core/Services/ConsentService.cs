@@ -3,9 +3,8 @@ using Microsoft.EntityFrameworkCore;
 using NewtonHouse.Core.Data;
 using NewtonHouse.Core.Dtos.Consent;
 using NewtonHouse.Core.Models;
-using NewtonHouse.Core.Services;
 
-namespace NewtonHouse.Api.Services;
+namespace NewtonHouse.Core.Services;
 
 public interface IConsentService
 {
@@ -14,14 +13,9 @@ public interface IConsentService
     Task<ConsentDto> GetConsentByIdAsync(int consentId);
 }
 
-public class ConsentService : IConsentService
+public class ConsentService(DBContext db) : IConsentService
 {
-    private readonly DBContext _db;
-
-    public ConsentService(DBContext db)
-    {
-        _db = db;
-    }
+    private readonly DBContext _db = db;
 
     public async Task<List<ConsentCurrentDto>> GetStudentConsentsAsync(int studentId)
     {
@@ -53,20 +47,15 @@ public class ConsentService : IConsentService
         // 1. Verify Student Exists
         var student = await _db.Students
             .Include(s => s.User)
-            .FirstOrDefaultAsync(s => s.StudentID == request.StudentID);
-
-        if (student == null) throw new Exception("Student not found.");
+            .FirstOrDefaultAsync(s => s.StudentID == request.StudentID) ?? throw new Exception("Student not found.");
 
         // 2. Find the Parent by UserID
         var parent = await _db.Parents
             .Include(p => p.User)
-            .FirstOrDefaultAsync(p => p.UserID == parentUserId);
-
-        if (parent == null) throw new Exception("Parent profile not found.");
+            .FirstOrDefaultAsync(p => p.UserID == parentUserId) ?? throw new Exception("Parent profile not found.");
 
         // 3. Verify Consent Type Exists & get Current Version
-        var consentType = await _db.ConsentTypes.FindAsync(request.ConsentTypeID);
-        if (consentType == null) throw new Exception("Consent type not found.");
+        var consentType = await _db.ConsentTypes.FindAsync(request.ConsentTypeID) ?? throw new Exception("Consent type not found.");
 
         // 4. Create the Signature Record
         var newConsent = new StudentConsent
@@ -106,9 +95,9 @@ public class ConsentService : IConsentService
             .Include(c => c.SignedByParent).ThenInclude(p => p.User)
             .FirstOrDefaultAsync(c => c.ConsentID == consentId);
 
-        if (consent == null) throw new Exception("Consent not found.");
-
-        return new ConsentDto
+        return consent == null
+            ? throw new Exception("Consent not found.")
+            : new ConsentDto
         {
             ConsentID = consent.ConsentID,
             StudentID = consent.StudentID,

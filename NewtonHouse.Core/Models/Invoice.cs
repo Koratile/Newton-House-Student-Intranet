@@ -39,7 +39,7 @@ public partial class Invoice
 
     public virtual FeeType FeeType { get; set; }
 
-    public virtual ICollection<Payment> Payments { get; set; } = new List<Payment>();
+    public virtual ICollection<Payment> Payments { get; set; } = [];
 
     public virtual PaymentStatus Status { get; set; }
 

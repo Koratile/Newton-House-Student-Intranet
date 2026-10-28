@@ -53,13 +53,13 @@ public class AcademicController(ApiClient _api) : Controller
             OverallAverage = (double)(dto?.OverallAverage ?? 0),
             SubjectCount = dto?.SubjectCount ?? 0,
             UpcomingAssessmentCount = dto?.UpcomingAssessmentCount ?? 0,
-            UpcomingAssessments = (dto?.UpcomingAssessments ?? []).Select(a => new AssessmentItem
+            UpcomingAssessments = [.. (dto?.UpcomingAssessments ?? []).Select(a => new AssessmentItem
             {
                 AssessmentName = a.AssessmentName,
                 Subject = a.SubjectName,
                 Type = a.TypeCode,
                 DueDate = a.DueDate?.ToDateTime(TimeOnly.MinValue) ?? DateTime.Today
-            }).ToList()
+            })]
         };
         return View(vm);
     }
@@ -127,7 +127,7 @@ public class AcademicController(ApiClient _api) : Controller
 
         var data = await _api.GetAsync<List<AcademicTrendPointDto>>($"api/academic/student/{id}/trends");
         var vms = (data ?? []).Select(t => new AcademicTrendPoint { Term = t.Term, OverallAverage = (double)t.OverallAverage }).ToList();
-        ViewBag.SubjectTrends = new List<SubjectTrend>();
+        ViewBag.SubjectTrends = vms;
         return View(vms);
     }
 
@@ -206,7 +206,7 @@ public class AcademicController(ApiClient _api) : Controller
         try
         {
             var marks = JsonSerializer.Deserialize<List<MarkEntryItem>>(marksJson);
-            var payload = new { marks = marks };
+            var payload = new { marks };
             await _api.PostAsync<object, object>($"api/academic/assessments/{assessmentId}/marks", payload);
             return Json(new { success = true });
         }

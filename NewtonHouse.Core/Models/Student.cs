@@ -38,4 +38,5 @@ public partial class Student
     public virtual AppUser User { get; set; }
     public virtual ICollection<WellnessCheckin> WellnessCheckins { get; set; } = [];
     public virtual ICollection<Parent> Parents { get; set; } = [];
+    public virtual ICollection<StudentAddress> Addresses { get; set; } = [];
 }

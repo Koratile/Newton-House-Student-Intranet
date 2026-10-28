@@ -3,11 +3,10 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using NewtonHouse.Core.Clients;
 using NewtonHouse.Core.Data;
-using NewtonHouse.Core.Models;
 using NewtonHouse.Core.Profiles;
 using NewtonHouse.Core.Security;
 using NewtonHouse.Core.Services;
-using Azure.Storage.Blobs; 
+using Azure.Storage.Blobs;
 
 
 var builder = WebApplication.CreateBuilder(args);

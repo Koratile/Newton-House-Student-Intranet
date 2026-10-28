@@ -13,17 +13,17 @@ public partial class Subject
 
     public string SubjectType { get; set; }
 
-    public virtual ICollection<Assessment> Assessments { get; set; } = new List<Assessment>();
+    public virtual ICollection<Assessment> Assessments { get; set; } = [];
 
-    public virtual ICollection<Homework> Homeworks { get; set; } = new List<Homework>();
+    public virtual ICollection<Homework> Homeworks { get; set; } = [];
 
-    public virtual ICollection<ReportCardSubject> ReportCardSubjects { get; set; } = new List<ReportCardSubject>();
+    public virtual ICollection<ReportCardSubject> ReportCardSubjects { get; set; } = [];
 
     public virtual StaffSubject StaffSubject { get; set; }
 
-    public virtual ICollection<StudentSubject> StudentSubjects { get; set; } = new List<StudentSubject>();
+    public virtual ICollection<StudentSubject> StudentSubjects { get; set; } = [];
 
-    public virtual ICollection<Timetable> Timetables { get; set; } = new List<Timetable>();
+    public virtual ICollection<Timetable> Timetables { get; set; } = [];
 
-    public virtual ICollection<Grade> Grades { get; set; } = new List<Grade>();
+    public virtual ICollection<Grade> Grades { get; set; } = [];
 }

@@ -21,9 +21,9 @@ public class AdminController(ApiClient _api) : Controller
         var subjects = await _api.GetAsync<List<SubjectDto>>("api/academic/subjects");
         var grades = await _api.GetAsync<List<GradeDto>>("api/academic/grades");
 
-        ViewBag.Staff = staff ?? new List<StaffDto>();
-        ViewBag.Subjects = subjects ?? new List<SubjectDto>();
-        ViewBag.Grades = grades ?? new List<GradeDto>();
+        ViewBag.Staff = staff ?? [];
+        ViewBag.Subjects = subjects ?? [];
+        ViewBag.Grades = grades ?? [];
 
         return View();
     }
@@ -83,7 +83,7 @@ public class AdminController(ApiClient _api) : Controller
             var payload = new
             {
                 studentID = studentId,
-                subjectIDs = subjectIds ?? new List<int>()
+                subjectIDs = subjectIds ?? []
             };
             await _api.PostAsync<object, object>("api/admin/allocations/subjects", payload);
             TempData["Success"] = "Subjects assigned.";
@@ -104,8 +104,8 @@ public class AdminController(ApiClient _api) : Controller
         var subjects = await _api.GetAsync<List<SubjectDto>>("api/academic/subjects");
         var grades = await _api.GetAsync<List<GradeDto>>("api/academic/grades");
 
-        ViewBag.Subjects = subjects ?? new List<SubjectDto>();
-        ViewBag.Grades = grades ?? new List<GradeDto>();
+        ViewBag.Subjects = subjects ?? [];
+        ViewBag.Grades = grades ?? [];
 
         return View(new CreateStudentDto());
     }
@@ -120,8 +120,8 @@ public class AdminController(ApiClient _api) : Controller
         {
             var subjects = await _api.GetAsync<List<SubjectDto>>("api/academic/subjects");
             var grades = await _api.GetAsync<List<GradeDto>>("api/academic/grades");
-            ViewBag.Subjects = subjects ?? new List<SubjectDto>();
-            ViewBag.Grades = grades ?? new List<GradeDto>();
+            ViewBag.Subjects = subjects ?? [];
+            ViewBag.Grades = grades ?? [];
             return View(dto);
         }
 
@@ -137,8 +137,8 @@ public class AdminController(ApiClient _api) : Controller
 
             var subjects = await _api.GetAsync<List<SubjectDto>>("api/academic/subjects");
             var grades = await _api.GetAsync<List<GradeDto>>("api/academic/grades");
-            ViewBag.Subjects = subjects ?? new List<SubjectDto>();
-            ViewBag.Grades = grades ?? new List<GradeDto>();
+            ViewBag.Subjects = subjects ?? [];
+            ViewBag.Grades = grades ?? [];
 
             return View(dto);
         }

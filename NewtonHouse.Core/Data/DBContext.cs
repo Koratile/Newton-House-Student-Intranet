@@ -1,4 +1,5 @@
-﻿#nullable disable
+﻿
+#nullable disable
 using System;
 using System.Collections.Generic;
 using Microsoft.EntityFrameworkCore;
@@ -44,23 +45,29 @@ public partial class DBContext(DbContextOptions<DBContext> options) : DbContext(
 
     public virtual DbSet<Parent> Parents { get; set; }
 
-    public virtual DbSet<Payment> Payments { get; set; }
-    public virtual DbSet<ProofOfPayment> ProofOfPayments { get; set; }
+    public virtual DbSet<ParentAddress> ParentAddresses { get; set; }
 
-    
+    public virtual DbSet<Payment> Payments { get; set; }
+
     public virtual DbSet<PaymentMethod> PaymentMethods { get; set; }
 
     public virtual DbSet<PaymentStatus> PaymentStatuses { get; set; }
 
+    public virtual DbSet<ProofOfPayment> ProofOfPayments { get; set; }
+
     public virtual DbSet<ReportCard> ReportCards { get; set; }
 
     public virtual DbSet<ReportCardStatus> ReportCardStatuses { get; set; }
+
+    public virtual DbSet<ReportCardSubject> ReportCardSubjects { get; set; }
 
     public virtual DbSet<Staff> Staff { get; set; }
 
     public virtual DbSet<StaffSubject> StaffSubjects { get; set; }
 
     public virtual DbSet<Student> Students { get; set; }
+
+    public virtual DbSet<StudentAddress> StudentAddresses { get; set; }
 
     public virtual DbSet<StudentConsent> StudentConsents { get; set; }
 
@@ -94,7 +101,6 @@ public partial class DBContext(DbContextOptions<DBContext> options) : DbContext(
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-
         modelBuilder.Entity<AppUser>(entity =>
         {
             entity.HasKey(e => e.UserID);
@@ -553,11 +559,18 @@ public partial class DBContext(DbContextOptions<DBContext> options) : DbContext(
 
             entity.HasIndex(e => e.IsActive, "IX_Parent_IsActive").HasFilter("([IsActive]=(1))");
 
+            entity.HasIndex(e => e.IDNumber, "UQ_Parent_IDNumber")
+                .IsUnique()
+                .HasFilter("([IDNumber] IS NOT NULL)");
+
             entity.HasIndex(e => e.UserID, "UQ_Parent_UserID").IsUnique();
 
-            entity.Property(e => e.Address).HasMaxLength(250);
             entity.Property(e => e.ContactNumber).HasMaxLength(20);
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysutcdatetime())", "DF_Parent_CreatedAt");
+            entity.Property(e => e.Ethnicity).HasMaxLength(60);
+            entity.Property(e => e.Gender).HasMaxLength(30);
+            entity.Property(e => e.HomeLanguage).HasMaxLength(60);
+            entity.Property(e => e.IDNumber).HasMaxLength(13);
             entity.Property(e => e.IsActive).HasDefaultValue(true, "DF_Parent_IsActive");
             entity.Property(e => e.Relationship)
                 .IsRequired()
@@ -585,13 +598,42 @@ public partial class DBContext(DbContextOptions<DBContext> options) : DbContext(
                     });
         });
 
+        modelBuilder.Entity<ParentAddress>(entity =>
+        {
+            entity.HasKey(e => e.AddressID);
+            entity.ToTable("ParentAddress");
+
+            // Unique index: one address row per parent
+            entity.HasIndex(e => e.ParentID, "UQ_ParentAddress_ParentID")
+                  .IsUnique();
+
+            entity.Property(e => e.AddressType).IsRequired().HasMaxLength(20);
+            entity.Property(e => e.Line1).IsRequired().HasMaxLength(200);
+            entity.Property(e => e.Line2).HasMaxLength(200);
+            entity.Property(e => e.Suburb).HasMaxLength(100);
+            entity.Property(e => e.City).IsRequired().HasMaxLength(100);
+            entity.Property(e => e.Province).IsRequired().HasMaxLength(50);
+            entity.Property(e => e.PostalCode).IsRequired().HasMaxLength(10);
+            entity.Property(e => e.Country)
+                  .IsRequired().HasMaxLength(50)
+                  .HasDefaultValue("South Africa", "DF_ParentAddress_Country");
+            entity.Property(e => e.IsPrimary)
+                  .HasDefaultValue(false, "DF_ParentAddress_IsPrimary");
+
+            entity.HasOne(d => d.Parent)
+                  .WithOne(p => p.ParentAddress)          // one-to-one
+                  .HasForeignKey<ParentAddress>(d => d.ParentID)
+                  .OnDelete(DeleteBehavior.Cascade)
+                  .HasConstraintName("FK_ParentAddress_Parent");
+        });
+
         modelBuilder.Entity<Payment>(entity =>
         {
             entity.ToTable("Payment", tb =>
-            {
-                tb.HasTrigger("trg_Payment_Audit");
-                tb.HasTrigger("trg_Payment_UpdateInvoice");
-            });
+                {
+                    tb.HasTrigger("trg_Payment_Audit");
+                    tb.HasTrigger("trg_Payment_UpdateInvoice");
+                });
 
             entity.HasIndex(e => e.PaidOn, "IX_Payment_Date").IsDescending();
 
@@ -662,32 +704,31 @@ public partial class DBContext(DbContextOptions<DBContext> options) : DbContext(
                 .IsRequired()
                 .HasMaxLength(40);
         });
+
         modelBuilder.Entity<ProofOfPayment>(entity =>
         {
             entity.HasKey(e => e.ProofID);
+
             entity.ToTable("ProofOfPayment");
 
-            entity.Property(e => e.FileName)
-                .IsRequired()
-                .HasMaxLength(255);
-
-            entity.Property(e => e.FilePath)
-                .IsRequired()
-                .HasMaxLength(500);
+            entity.HasIndex(e => e.PaymentID, "IX_ProofOfPayment_PaymentID");
 
             entity.Property(e => e.ContentType)
                 .IsRequired()
                 .HasMaxLength(100);
+            entity.Property(e => e.FileName)
+                .IsRequired()
+                .HasMaxLength(255);
+            entity.Property(e => e.FilePath)
+                .IsRequired()
+                .HasMaxLength(500);
+            entity.Property(e => e.UploadedAt).HasDefaultValueSql("(sysutcdatetime())", "DF_ProofOfPayment_UploadedAt");
 
-            entity.Property(e => e.UploadedAt)
-                .HasDefaultValueSql("(sysutcdatetime())");
-
-            entity.HasOne(d => d.Payment)
-                .WithMany(p => p.ProofsOfPayments)
+            entity.HasOne(d => d.Payment).WithMany(p => p.ProofOfPayments)
                 .HasForeignKey(d => d.PaymentID)
-                .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("FK_ProofOfPayment_Payment");
         });
+
         modelBuilder.Entity<ReportCard>(entity =>
         {
             entity.ToTable("ReportCard");
@@ -727,6 +768,35 @@ public partial class DBContext(DbContextOptions<DBContext> options) : DbContext(
             entity.Property(e => e.DisplayName)
                 .IsRequired()
                 .HasMaxLength(60);
+        });
+
+        modelBuilder.Entity<ReportCardSubject>(entity =>
+        {
+            entity.ToTable("ReportCardSubject");
+
+            entity.HasIndex(e => e.ReportCardID, "IX_ReportCardSubject_ReportCard");
+
+            entity.HasIndex(e => e.SubjectID, "IX_ReportCardSubject_Subject");
+
+            entity.HasIndex(e => new { e.ReportCardID, e.SubjectID }, "UQ_ReportCardSubject").IsUnique();
+
+            entity.Property(e => e.Letter).HasMaxLength(3);
+            entity.Property(e => e.Mark).HasColumnType("decimal(5, 2)");
+            entity.Property(e => e.Percentage).HasColumnType("decimal(5, 2)");
+            entity.Property(e => e.Status)
+                .IsRequired()
+                .HasMaxLength(30)
+                .HasDefaultValue("Pending", "DF_RCS_Status");
+            entity.Property(e => e.TeacherComment).HasMaxLength(500);
+
+            entity.HasOne(d => d.ReportCard).WithMany(p => p.ReportCardSubjects)
+                .HasForeignKey(d => d.ReportCardID)
+                .HasConstraintName("FK_ReportCardSubject_ReportCard");
+
+            entity.HasOne(d => d.Subject).WithMany(p => p.ReportCardSubjects)
+                .HasForeignKey(d => d.SubjectID)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_ReportCardSubject_Subject");
         });
 
         modelBuilder.Entity<Staff>(entity =>
@@ -795,11 +865,19 @@ public partial class DBContext(DbContextOptions<DBContext> options) : DbContext(
 
             entity.HasIndex(e => e.WellnessFlag, "IX_Student_WellnessFlag").HasFilter("([WellnessFlag]=(1))");
 
+            entity.HasIndex(e => e.IDNumber, "UQ_Student_IDNumber")
+                .IsUnique()
+                .HasFilter("([IDNumber] IS NOT NULL)");
+
             entity.HasIndex(e => e.UserID, "UQ_Student_UserID").IsUnique();
 
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysutcdatetime())", "DF_Student_CreatedAt");
             entity.Property(e => e.EmergencyName).HasMaxLength(150);
             entity.Property(e => e.EmergencyPhone).HasMaxLength(20);
+            entity.Property(e => e.Ethnicity).HasMaxLength(60);
+            entity.Property(e => e.Gender).HasMaxLength(30);
+            entity.Property(e => e.HomeLanguage).HasMaxLength(60);
+            entity.Property(e => e.IDNumber).HasMaxLength(13);
             entity.Property(e => e.IsActive).HasDefaultValue(true, "DF_Student_IsActive");
             entity.Property(e => e.MedicalAlert).HasMaxLength(500);
 
@@ -812,6 +890,32 @@ public partial class DBContext(DbContextOptions<DBContext> options) : DbContext(
                 .HasForeignKey<Student>(d => d.UserID)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Student_User");
+        });
+
+        modelBuilder.Entity<StudentAddress>(entity =>
+        {
+            entity.HasKey(e => new { e.StudentID, e.AddressID });
+            entity.ToTable("StudentAddress");
+
+            entity.HasIndex(e => e.AddressID, "IX_StudentAddress_AddressID");
+            entity.HasIndex(e => e.StudentID, "UQ_StudentAddress_OnePrimary")
+                  .IsUnique()
+                  .HasFilter("([IsPrimary]=(1))");
+
+            entity.Property(e => e.IsPrimary)
+                  .HasDefaultValue(false, "DF_StudentAddress_IsPrimary");
+
+            entity.HasOne(d => d.Student)
+                  .WithMany(p => p.Addresses)
+                  .HasForeignKey(d => d.StudentID)
+                  .OnDelete(DeleteBehavior.Cascade)
+                  .HasConstraintName("FK_StudentAddress_Student");
+
+            entity.HasOne(d => d.ParentAddress)
+                  .WithMany(p => p.StudentAddresses)
+                  .HasForeignKey(d => d.AddressID)
+                  .OnDelete(DeleteBehavior.Cascade)
+                  .HasConstraintName("FK_StudentAddress_ParentAddress");
         });
 
         modelBuilder.Entity<StudentConsent>(entity =>

@@ -3,9 +3,8 @@ using Microsoft.EntityFrameworkCore;
 using NewtonHouse.Core.Data;
 using NewtonHouse.Core.Dtos.Academic;
 using NewtonHouse.Core.Models;
-using NewtonHouse.Core.Services;
 
-namespace NewtonHouse.Api.Services;
+namespace NewtonHouse.Core.Services;
 
 public interface IAcademicsService
 {
@@ -25,20 +24,13 @@ public interface IAcademicsService
     Task<List<AssessmentDto>> GetTeacherAssessmentsAsync(int teacherUserId);
 }
 
-public class AcademicsService : IAcademicsService
+public class AcademicsService(DBContext db) : IAcademicsService
 {
-    private readonly DBContext _db;
-
-    public AcademicsService(DBContext db)
-    {
-        _db = db;
-    }
+    private readonly DBContext _db = db;
 
     public async Task<AssessmentDto> CreateAssignmentAsync(CreateAssessmentDto dto, int staffUserId)
     {
-        var staff = await _db.Staff.FirstOrDefaultAsync(s => s.UserID == staffUserId);
-        if (staff == null) throw new Exception("Staff member not found.");
-
+        var staff = await _db.Staff.FirstOrDefaultAsync(s => s.UserID == staffUserId) ?? throw new Exception("Staff member not found.");
         var assessment = new Assessment
         {
             AssessmentName = dto.AssessmentName,
@@ -64,12 +56,8 @@ public class AcademicsService : IAcademicsService
         var assessment = await _db.Assessments
             .Include(a => a.AssessmentResults)
             .Include(a => a.Subject) // Ensure Subject is loaded for validation
-            .FirstOrDefaultAsync(a => a.AssessmentID == assessmentId);
-
-        if (assessment == null) throw new Exception("Assessment not found.");
-
-        var staff = await _db.Staff.FirstOrDefaultAsync(s => s.UserID == teacherUserId);
-        if (staff == null) throw new Exception("Teacher not found.");
+            .FirstOrDefaultAsync(a => a.AssessmentID == assessmentId) ?? throw new Exception("Assessment not found.");
+        var staff = await _db.Staff.FirstOrDefaultAsync(s => s.UserID == teacherUserId) ?? throw new Exception("Teacher not found.");
 
         // Ensure teacher is allocated
         var isAllocated = await _db.StaffSubjects.AnyAsync(ss =>
@@ -111,8 +99,7 @@ public class AcademicsService : IAcademicsService
 
     public async Task<bool> ApproveMarksAsync(int assessmentId)
     {
-        var assessment = await _db.Assessments.FindAsync(assessmentId);
-        if (assessment == null) throw new Exception("Assessment not found.");
+        var assessment = await _db.Assessments.FindAsync(assessmentId) ?? throw new Exception("Assessment not found.");
 
         // Set to Published (visible to parents)
         assessment.AssessmentStatusID = AssessmentStatusCodes.Published;
@@ -132,13 +119,13 @@ public class AcademicsService : IAcademicsService
             .Where(a => a.AssessmentStatusID == AssessmentStatusCodes.Marking) // Only show 'Marking' status
             .ToListAsync();
 
-        return assessments.Select(MapToDto).ToList();
+        return [.. assessments.Select(MapToDto)];
     }
 
     public async Task<List<AssessmentDto>> GetTeacherAssessmentsAsync(int teacherUserId)
     {
         var staff = await _db.Staff.FirstOrDefaultAsync(s => s.UserID == teacherUserId);
-        if (staff == null) return new List<AssessmentDto>();
+        if (staff == null) return [];
 
         var subjectIds = await _db.StaffSubjects
             .Where(ss => ss.StaffID == staff.StaffID)
@@ -155,7 +142,7 @@ public class AcademicsService : IAcademicsService
             .Where(a => subjectIds.Contains(a.SubjectID))
             .ToListAsync();
 
-        return assessments.Select(MapToDto).ToList();
+        return [.. assessments.Select(MapToDto)];
     }
 
     private async Task<AssessmentDto> GetAssessmentDtoById(int id)

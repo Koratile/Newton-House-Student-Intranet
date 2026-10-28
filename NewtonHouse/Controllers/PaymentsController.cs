@@ -25,7 +25,7 @@ public class PaymentsController(ApiClient _api) : Controller
     public async Task<IActionResult> Index()
     {
         var data = await _api.GetAsync<List<InvoiceSummaryDto>>("api/payments/invoices");
-        return View(data ?? new List<InvoiceSummaryDto>());
+        return View(data ?? []);
     }
 
     [Authorize(Roles = "Parent,Student,Admin")]
@@ -36,7 +36,7 @@ public class PaymentsController(ApiClient _api) : Controller
 
         var data = await _api.GetAsync<List<InvoiceSummaryDto>>($"api/payments/student/{id}/invoices");
         ViewBag.StudentID = id;
-        return View(data ?? new List<InvoiceSummaryDto>());
+        return View(data ?? []);
     }
 
     [Authorize(Roles = "Parent,Admin")]

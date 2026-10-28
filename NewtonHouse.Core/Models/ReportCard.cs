@@ -32,7 +32,7 @@ public partial class ReportCard
 
     public DateTime? ModifiedAt { get; set; }
 
-    public virtual ICollection<ReportCardSubject> ReportCardSubjects { get; set; } = new List<ReportCardSubject>();
+    public virtual ICollection<ReportCardSubject> ReportCardSubjects { get; set; } = [];
 
     public virtual ReportCardStatus Status { get; set; }
 

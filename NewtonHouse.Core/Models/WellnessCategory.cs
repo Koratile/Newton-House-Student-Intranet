@@ -15,9 +15,9 @@ public partial class WellnessCategory
 
     public short SortOrder { get; set; }
 
-    public virtual ICollection<Incident> Incidents { get; set; } = new List<Incident>();
+    public virtual ICollection<Incident> Incidents { get; set; } = [];
 
-    public virtual ICollection<SupportNote> SupportNotes { get; set; } = new List<SupportNote>();
+    public virtual ICollection<SupportNote> SupportNotes { get; set; } = [];
 
-    public virtual ICollection<WellnessCheckin> WellnessCheckins { get; set; } = new List<WellnessCheckin>();
+    public virtual ICollection<WellnessCheckin> WellnessCheckins { get; set; } = [];
 }

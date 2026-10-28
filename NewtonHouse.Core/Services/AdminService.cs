@@ -62,7 +62,7 @@ public class AdminService(DBContext context) : IAdminService
         await _context.SaveChangesAsync(); // Save to get StudentID
 
         // 4. Enrol in subjects (if any were provided)
-        if (dto.SubjectIDs != null && dto.SubjectIDs.Any())
+        if (dto.SubjectIDs != null && dto.SubjectIDs.Count != 0)
         {
             var validSubjectIds = await _context.Subjects
                 .Where(s => dto.SubjectIDs.Contains(s.SubjectID))

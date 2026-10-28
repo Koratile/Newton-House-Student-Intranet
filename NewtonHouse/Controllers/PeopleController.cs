@@ -29,6 +29,6 @@ public class PeopleController(ApiClient _api) : Controller
     public async Task<IActionResult> Students()
     {
         var students = await _api.GetAsync<List<StudentDto>>("api/people/students");
-        return View(students ?? new List<StudentDto>());
+        return View(students ?? []);
     }
 }

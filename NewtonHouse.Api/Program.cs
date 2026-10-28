@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
-using NewtonHouse.Api.Services;
 using NewtonHouse.Api.Middleware;
 using NewtonHouse.Core.Data;
 using NewtonHouse.Core.Models;

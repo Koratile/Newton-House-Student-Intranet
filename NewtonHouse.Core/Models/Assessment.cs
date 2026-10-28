@@ -31,7 +31,7 @@ public partial class Assessment
 
     public DateTime? ModifiedAt { get; set; }
 
-    public virtual ICollection<AssessmentResult> AssessmentResults { get; set; } = new List<AssessmentResult>();
+    public virtual ICollection<AssessmentResult> AssessmentResults { get; set; } = [];
 
     public virtual AssessmentStatus AssessmentStatus { get; set; }
 

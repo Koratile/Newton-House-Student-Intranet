@@ -31,7 +31,7 @@ public partial class AppUser
 
     public DateTime? ModifiedAt { get; set; }
 
-    public virtual ICollection<AuditLog> AuditLogs { get; set; } = new List<AuditLog>();
+    public virtual ICollection<AuditLog> AuditLogs { get; set; } = [];
 
     public virtual Parent Parent { get; set; }
 

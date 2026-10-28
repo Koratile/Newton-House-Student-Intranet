@@ -1,9 +1,9 @@
 ﻿#nullable disable
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using NewtonHouse.Api.Services;
 using NewtonHouse.Core.Dtos.Common;
 using NewtonHouse.Core.Dtos.Consent;
+using NewtonHouse.Core.Services;
 using System.Security.Claims;
 
 namespace NewtonHouse.Api.Controllers;

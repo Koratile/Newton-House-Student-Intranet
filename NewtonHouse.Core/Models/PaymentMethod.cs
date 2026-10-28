@@ -15,5 +15,5 @@ public partial class PaymentMethod
 
     public short SortOrder { get; set; }
 
-    public virtual ICollection<Payment> Payments { get; set; } = new List<Payment>();
+    public virtual ICollection<Payment> Payments { get; set; } = [];
 }

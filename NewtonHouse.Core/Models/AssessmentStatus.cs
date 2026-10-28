@@ -15,5 +15,5 @@ public partial class AssessmentStatus
 
     public short SortOrder { get; set; }
 
-    public virtual ICollection<Assessment> Assessments { get; set; } = new List<Assessment>();
+    public virtual ICollection<Assessment> Assessments { get; set; } = [];
 }
