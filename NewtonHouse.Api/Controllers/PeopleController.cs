@@ -24,14 +24,35 @@ public class PeopleController(DBContext context, IMapper mapper) : ControllerBas
             .Select(s => new StudentDto
             {
                 StudentID = s.StudentID,
+                StudentNum = s.StudentNum,
                 UserID = s.UserID,
                 Fullname = s.User.FullName,
+                IDNumber = s.IDNumber,
                 DOB = s.DOB,
+                Gender = s.Gender,
+                Ethnicity = s.Ethnicity,
+                HomeLanguage = s.HomeLanguage,
                 EnrolmentDate = s.EnrolmentDate,
                 GradeID = s.GradeID,
                 GradeLevel = s.Grade.GradeLevel,
                 ClassSymbol = s.Grade.ClassSymbol,
-                ClassTeacher = s.Grade.ClassTeacherStaff != null ? s.Grade.ClassTeacherStaff.User.FullName : null
+                ClassTeacher = s.Grade.ClassTeacherStaff != null ? s.Grade.ClassTeacherStaff.User.FullName : null,
+                MedicalAlert = s.MedicalAlert,
+                EmergencyName = s.EmergencyName,
+                EmergencyPhone = s.EmergencyPhone,
+                Addresses = s.Addresses.Select(a => new StudentAddressDto
+                {
+                    AddressID = a.AddressID,
+                    AddressType = a.ParentAddress.AddressType,
+                    Line1 = a.ParentAddress.Line1,
+                    Line2 = a.ParentAddress.Line2,
+                    Suburb = a.ParentAddress.Suburb,
+                    City = a.ParentAddress.City,
+                    Province = a.ParentAddress.Province,
+                    PostalCode = a.ParentAddress.PostalCode,
+                    Country = a.ParentAddress.Country,
+                    IsPrimary = a.IsPrimary
+                }).ToList()
             }).ToListAsync();
         return Ok(ApiResponse<IEnumerable<StudentDto>>.Ok(students));
     }
@@ -43,14 +64,35 @@ public class PeopleController(DBContext context, IMapper mapper) : ControllerBas
             .Select(s => new StudentDto
             {
                 StudentID = s.StudentID,
+                StudentNum = s.StudentNum,
                 UserID = s.UserID,
                 Fullname = s.User.FullName,
+                IDNumber = s.IDNumber,
                 DOB = s.DOB,
+                Gender = s.Gender,
+                Ethnicity = s.Ethnicity,
+                HomeLanguage = s.HomeLanguage,
                 EnrolmentDate = s.EnrolmentDate,
                 GradeID = s.GradeID,
                 GradeLevel = s.Grade.GradeLevel,
                 ClassSymbol = s.Grade.ClassSymbol,
-                ClassTeacher = s.Grade.ClassTeacherStaff != null ? s.Grade.ClassTeacherStaff.User.FullName : null
+                ClassTeacher = s.Grade.ClassTeacherStaff != null ? s.Grade.ClassTeacherStaff.User.FullName : null,
+                MedicalAlert = s.MedicalAlert,
+                EmergencyName = s.EmergencyName,
+                EmergencyPhone = s.EmergencyPhone,
+                Addresses = s.Addresses.Select(a => new StudentAddressDto
+                {
+                    AddressID = a.AddressID,
+                    AddressType = a.ParentAddress.AddressType,
+                    Line1 = a.ParentAddress.Line1,
+                    Line2 = a.ParentAddress.Line2,
+                    Suburb = a.ParentAddress.Suburb,
+                    City = a.ParentAddress.City,
+                    Province = a.ParentAddress.Province,
+                    PostalCode = a.ParentAddress.PostalCode,
+                    Country = a.ParentAddress.Country,
+                    IsPrimary = a.IsPrimary
+                }).ToList()
             }).FirstOrDefaultAsync();
         if (student == null) return NotFound(ApiResponse<StudentDto>.NotFound($"Student {id} not found."));
         return Ok(ApiResponse<StudentDto>.Ok(student));
@@ -83,7 +125,32 @@ public class PeopleController(DBContext context, IMapper mapper) : ControllerBas
     public async Task<ActionResult<ApiResponse<IEnumerable<ParentDto>>>> GetParents()
     {
         var parents = await _context.Parents.AsNoTracking()
-            .Select(p => new ParentDto { ParentID = p.ParentID, Fullname = p.User.FullName, Email = p.User.Email, Relationship = p.Relationship, ContactNumber = p.ContactNumber })
+            .Select(p => new ParentDto
+            {
+                ParentID = p.ParentID,
+                UserID = p.UserID,
+                Fullname = p.User.FullName,
+                Email = p.User.Email,
+                Relationship = p.Relationship,
+                ContactNumber = p.ContactNumber,
+                ChildCount = p.Students.Count,
+                IsActive = p.IsActive,
+                Addresses = _context.ParentAddresses
+                    .Where(pa => pa.ParentID == p.ParentID)
+                    .Select(pa => new ParentAddressDto
+                    {
+                        AddressID = pa.AddressID,
+                        AddressType = pa.AddressType,
+                        Line1 = pa.Line1,
+                        Line2 = pa.Line2,
+                        Suburb = pa.Suburb,
+                        City = pa.City,
+                        Province = pa.Province,
+                        PostalCode = pa.PostalCode,
+                        Country = pa.Country,
+                        IsPrimary = pa.IsPrimary
+                    }).ToList()
+            })
             .ToListAsync();
         return Ok(ApiResponse<IEnumerable<ParentDto>>.Ok(parents));
     }
