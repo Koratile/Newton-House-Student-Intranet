@@ -1,32 +1,32 @@
 @using NewtonHouse.Core.Dtos.Consent
 @{
-    ViewData["Title"] = "Digital Forms";
+    ViewData["Title"] = "Consent Forms";
 }
 
 <div class="dash-head">
-    <h1>Digital Forms</h1>
+    <h1>Consent Forms</h1>
     <p>Complete and sign forms digitally. Copies are automatically emailed to related parties.</p>
 </div>
 
 <div class="forms-card-grid">
-    @foreach (var category in DigitalForms.Categories)
+    @foreach (var category in ConsentForms.Categories)
     {
-        var forms = DigitalForms.All.Where(f => f.Category == category.Name).ToList();
-        if (forms.Count == 0) { continue; }
+        var consentForms = ConsentForms.All.Where(f => f.Category == category.Name).ToList();
+        if (consentForms.Count == 0) { continue; }
 
         <section class="form-card" aria-labelledby="cat-@category.Tint">
             <div class="form-card-icon @category.Tint" aria-hidden="true">@category.Icon</div>
             <h2 id="cat-@category.Tint">@category.Name</h2>
 
             <ul class="form-list">
-                @foreach (var form in forms)
+                @foreach (var consentForm in consentForms)
                 {
                     <li>
-                        <a class="form-entry" asp-controller="Consent" asp-action="Index" asp-route-form="@form.Slug">
-                            <span class="form-entry-icon" aria-hidden="true">@form.Icon</span>
+                        <a class="form-entry" asp-controller="Consent" asp-action="Index" asp-route-consent="@consentForm.Slug">
+                            <span class="form-entry-icon" aria-hidden="true">@consentForm.Icon</span>
                             <span class="form-entry-text">
-                                <span>@form.Title</span>
-                                <span class="form-desc">@form.Description</span>
+                                <span>@consentForm.Title</span>
+                                <span class="form-desc">@consentForm.Description</span>
                             </span>
                         </a>
                     </li>

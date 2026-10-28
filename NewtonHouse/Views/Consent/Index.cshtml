@@ -1,12 +1,12 @@
 @model List<NewtonHouse.Core.Dtos.Consent.ConsentCurrentDto>
 @using NewtonHouse.Core.Dtos.Consent
 @{
-    ViewData["Title"] = "Digital Forms";
+    ViewData["Title"] = "Consent Forms";
 
     int studentId = ViewBag.StudentId is int sid ? sid : 0;
-    var selected = DigitalForms.Find(ViewBag.Form as string);
+    var selected = ConsentForms.Find(ViewBag.Consent as string);
 
-    // Match the chosen catalogue form to its consent row (by ConsentType.Code).
+    // Match the chosen consent form to its consent row (by ConsentType.Code).
     var selectedConsent = selected?.ConsentCode is null
         ? null
         : Model.FirstOrDefault(c => string.Equals(c.ConsentCode, selected.ConsentCode, StringComparison.OrdinalIgnoreCase));
@@ -22,11 +22,11 @@
 
 <div class="academic-page">
     <div class="academic-header">
-        <h1>@(selected?.Title ?? "My Forms")</h1>
+        <h1>@(selected?.Title ?? "My Consent Forms")</h1>
         <p>@(selected?.Description ?? "Check which forms have been signed and sign any that are outstanding.")</p>
     </div>
 
-    <p><a class="dash-btn" asp-controller="Operations" asp-action="Consents">&lsaquo; All forms</a></p>
+    <p><a class="dash-btn" asp-controller="Operations" asp-action="Consents">&lsaquo; All consent forms</a></p>
 
     @if (TempData["Success"] is string ok)
     {
@@ -80,7 +80,7 @@
                             <form asp-controller="Consent" asp-action="Sign" method="post" class="nh-form">
                                 <input type="hidden" name="StudentID" value="@studentId" />
                                 <input type="hidden" name="ConsentTypeID" value="@selectedConsent.ConsentTypeID" />
-                                <input type="hidden" name="form" value="@selected.Slug" />
+                                <input type="hidden" name="consent" value="@selected.Slug" />
 
                                 <div class="nh-field">
                                     <label class="nh-label" for="Notes">Notes (optional)</label>
@@ -136,17 +136,17 @@
                             @foreach (var c in Model)
                             {
                                 var status = StatusOf(c);
-                                var catalogue = DigitalForms.ForConsentCode(c.ConsentCode);
+                                var consentForm = ConsentForms.ForConsentCode(c.ConsentCode);
                                 <tr>
-                                    <td>@(catalogue?.Title ?? c.ConsentName)</td>
+                                    <td>@(consentForm?.Title ?? c.ConsentName)</td>
                                     <td>@(c.IsRequired ? "Yes" : "No")</td>
                                     <td><span class="badge-ac @status.Css">@status.Text</span></td>
                                     <td>@(c.SignedAt?.ToString("dd MMM yyyy") ?? "—")</td>
                                     <td>
-                                        @if (catalogue is not null && !c.IsSignedThisYear && isParent)
+                                        @if (consentForm is not null && !c.IsSignedThisYear && isParent)
                                         {
                                             <a class="ac-btn" asp-controller="Consent" asp-action="Index"
-                                               asp-route-form="@catalogue.Slug" asp-route-studentId="@studentId">Sign</a>
+                                               asp-route-consent="@consentForm.Slug" asp-route-studentId="@studentId">Sign</a>
                                         }
                                     </td>
                                 </tr>

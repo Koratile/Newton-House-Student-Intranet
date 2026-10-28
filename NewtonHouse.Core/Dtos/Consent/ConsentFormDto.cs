@@ -1,11 +1,11 @@
 namespace NewtonHouse.Core.Dtos.Consent;
 
 /// <summary>
-/// One entry on the Digital Forms page (user manual, Figure 5.7).
+/// One consent form shown on the Consent Forms page (user manual, Figure 5.7).
 /// ConsentCode links the entry to a row in dbo.ConsentType so it can be
 /// signed online; entries with no ConsentCode are listed but not yet signable.
 /// </summary>
-public class DigitalFormDto
+public class ConsentFormDto
 {
     public string Slug { get; init; } = string.Empty;
     public string Title { get; init; } = string.Empty;
@@ -15,14 +15,14 @@ public class DigitalFormDto
     public string? ConsentCode { get; init; }
 }
 
-/// <summary>The fixed list of forms shown on the Digital Forms page.</summary>
-public static class DigitalForms
+/// <summary>The fixed list of consent forms shown on the Consent Forms page.</summary>
+public static class ConsentForms
 {
     public const string ConsentMedical = "Consent & Medical";
     public const string ActivitiesTransport = "Activities & Transport";
     public const string GeneralAdmin = "General Admin";
 
-    // Category order, icon and tint as shown on the Digital Forms screen.
+    // Category order, icon and tint as shown on the Consent Forms screen.
     public static readonly (string Name, string Icon, string Tint)[] Categories =
     {
         (ConsentMedical, "🩺", "nh-tint-1"),
@@ -31,7 +31,7 @@ public static class DigitalForms
     };
 
     // ConsentCode values match dbo.ConsentType.Code (see DBSeeder).
-    public static readonly IReadOnlyList<DigitalFormDto> All = new List<DigitalFormDto>
+    public static readonly IReadOnlyList<ConsentFormDto> All = new List<ConsentFormDto>
     {
         new() { Slug = "aftercare-indemnity", Category = ConsentMedical, Icon = "🛡️", ConsentCode = "Indemnity",
                 Title = "Aftercare Indemnity & Consent",
@@ -56,12 +56,12 @@ public static class DigitalForms
                 Description = "Acknowledge the school's code of conduct and key policies." }
     };
 
-    public static DigitalFormDto? Find(string? slug) =>
+    public static ConsentFormDto? Find(string? slug) =>
         string.IsNullOrWhiteSpace(slug)
             ? null
             : All.FirstOrDefault(f => string.Equals(f.Slug, slug, StringComparison.OrdinalIgnoreCase));
 
-    public static DigitalFormDto? ForConsentCode(string? code) =>
+    public static ConsentFormDto? ForConsentCode(string? code) =>
         string.IsNullOrWhiteSpace(code)
             ? null
             : All.FirstOrDefault(f => string.Equals(f.ConsentCode, code, StringComparison.OrdinalIgnoreCase));
