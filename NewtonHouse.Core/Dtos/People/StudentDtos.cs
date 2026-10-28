@@ -28,6 +28,8 @@ public class StudentDto
     [Display(Name = "Student Number")]
     public int UserID { get; set; }
     [Display(Name = "Fullname")]
+    public string IDNumber { get; set; }
+    [Display(Name = "ID Number")]
     public string Fullname { get; set; }
     [DataType(DataType.Date)]
     public DateOnly DOB { get; set; }
