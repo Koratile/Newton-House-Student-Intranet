@@ -53,8 +53,8 @@ public static class ConsentForms
                 Description = "Consent for your child to use school-arranged transport." },
         new() { Slug = "school-policy-acknowledgement", Category = GeneralAdmin, Icon = "🏛️",
                 Title = "School Policy Acknowledgement",
-                Description = "Acknowledge the school's code of conduct and key policies." }
-    ];
+                Description = "Acknowledge the school's code of conduct and key policies." },
+    };
 
     public static ConsentFormDto? Find(string? slug) =>
         string.IsNullOrWhiteSpace(slug)
