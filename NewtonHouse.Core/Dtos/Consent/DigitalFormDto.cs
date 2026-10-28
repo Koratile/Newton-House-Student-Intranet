@@ -24,15 +24,15 @@ public static class DigitalForms
 
     // Category order, icon and tint as shown on the Digital Forms screen.
     public static readonly (string Name, string Icon, string Tint)[] Categories =
-    {
+    [
         (ConsentMedical, "🩺", "nh-tint-1"),
         (ActivitiesTransport, "🚌", "nh-tint-2"),
         (GeneralAdmin, "🏛️", "nh-tint-4")
-    };
+    ];
 
     // ConsentCode values match dbo.ConsentType.Code (see DBSeeder).
-    public static readonly IReadOnlyList<DigitalFormDto> All = new List<DigitalFormDto>
-    {
+    public static readonly IReadOnlyList<DigitalFormDto> All =
+    [
         new() { Slug = "aftercare-indemnity", Category = ConsentMedical, Icon = "🛡️", ConsentCode = "Indemnity",
                 Title = "Aftercare Indemnity & Consent",
                 Description = "Required for learners enrolled in the Newton House Aftercare Programme." },
@@ -54,7 +54,7 @@ public static class DigitalForms
         new() { Slug = "school-policy-acknowledgement", Category = GeneralAdmin, Icon = "🏛️",
                 Title = "School Policy Acknowledgement",
                 Description = "Acknowledge the school's code of conduct and key policies." }
-    };
+    ];
 
     public static DigitalFormDto? Find(string? slug) =>
         string.IsNullOrWhiteSpace(slug)

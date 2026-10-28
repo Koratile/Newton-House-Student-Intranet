@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using NewtonHouse.Core.Data;
 using NewtonHouse.Core.Dtos.Common;
-using NewtonHouse.Core.Dtos.Location;
+using NewtonHouse.Core.Dtos.Operations;
 using NewtonHouse.Core.Models;
 
 namespace NewtonHouse.Api.Controllers;
@@ -13,16 +13,10 @@ namespace NewtonHouse.Api.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
-public class LocationsController : ControllerBase
+public class LocationsController(DBContext context, IMapper mapper) : ControllerBase
 {
-    private readonly DBContext _context;
-    private readonly IMapper _mapper;
-
-    public LocationsController(DBContext context, IMapper mapper)
-    {
-        _context = context;
-        _mapper = mapper;
-    }
+    private readonly DBContext _context = context;
+    private readonly IMapper _mapper = mapper;
 
     [HttpGet]
     public async Task<ActionResult<ApiResponse<IEnumerable<LocationDto>>>> GetAll()

@@ -31,3 +31,18 @@ public class ConsentCurrentDto
     public bool IsSigned { get; set; }
     public bool IsSignedThisYear { get; set; }
 }
+public class SignConsentRequest
+{
+    public int StudentID { get; set; }
+    public byte ConsentTypeID { get; set; }
+    public string Notes { get; set; }
+}
+public class ConsentReceiptDto
+{
+    public int ConsentID { get; set; }
+    public string ConsentTypeName { get; set; }
+    public DateTime SignedAt { get; set; }
+    public string IpAddress { get; set; }
+    public string StudentName { get; set; }
+    public string ParentName { get; set; }
+}
