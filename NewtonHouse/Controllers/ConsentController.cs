@@ -23,10 +23,10 @@ public class ConsentController(ApiClient api, ILogger<ConsentController> logger)
         return null;
     }
 
-    // GET: /Consent?form=medical-consent  (studentId optional)
-    public async Task<IActionResult> Index(int? studentId, string? form)
+    // GET: /Consent?consent=medical-consent  (studentId optional)
+    public async Task<IActionResult> Index(int? studentId, string? consent)
     {
-        ViewBag.Form = form;
+        ViewBag.Consent = consent;
         var id = await ResolveStudentIdAsync(studentId);
         ViewBag.StudentId = id ?? 0;
 
@@ -53,7 +53,7 @@ public class ConsentController(ApiClient api, ILogger<ConsentController> logger)
     // POST: /Forms/Sign
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Sign(SignConsentRequest request, string? form)
+    public async Task<IActionResult> Sign(SignConsentRequest request, string? consent)
     {
         try
         {
@@ -75,6 +75,6 @@ public class ConsentController(ApiClient api, ILogger<ConsentController> logger)
             TempData["Error"] = ex.Message;
         }
 
-        return RedirectToAction(nameof(Index), new { studentId = request.StudentID, form });
+        return RedirectToAction(nameof(Index), new { studentId = request.StudentID, consent });
     }
 }
