@@ -194,14 +194,17 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
         return Ok(ApiResponse<IEnumerable<AssessmentItemDto>>.Ok(assessments));
     }
 
-    [HttpGet("assessments/{id:int}/mark-entry")]
+    // ============================================================
+    // MARK ENTRY ENDPOINTS (FIXED: {assessmentId})
+    // ============================================================
+    [HttpGet("assessments/{assessmentId:int}/mark-entry")]
     [Authorize(Roles = "Teacher,Admin,HeadOfDepartment")]
-    public async Task<ActionResult<ApiResponse<object>>> GetMarkEntry(int id)
+    public async Task<ActionResult<ApiResponse<object>>> GetMarkEntry(int assessmentId)
     {
         var assessment = await _context.Assessments
             .Include(a => a.Subject)
             .Include(a => a.Grade)
-            .FirstOrDefaultAsync(a => a.AssessmentID == id);
+            .FirstOrDefaultAsync(a => a.AssessmentID == assessmentId);
 
         if (assessment is null)
             return NotFound(ApiResponse<object>.NotFound("Assessment not found."));
@@ -213,7 +216,7 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
                 s.StudentID,
                 Fullname = s.User.FullName,
                 Mark = _context.AssessmentResults
-                    .Where(r => r.AssessmentID == id && r.StudentID == s.StudentID)
+                    .Where(r => r.AssessmentID == assessmentId && r.StudentID == s.StudentID)
                     .Select(r => r.Mark)
                     .FirstOrDefault()
             })
@@ -232,9 +235,9 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
         return Ok(ApiResponse<object>.Ok(result));
     }
 
-    [HttpPost("assessments/{id:int}/marks")]
+    [HttpPost("assessments/{assessmentId:int}/marks")]
     [Authorize(Roles = "Teacher,Admin,HeadOfDepartment")]
-    public async Task<ActionResult<ApiResponse<object>>> SaveMarks(int id, [FromBody] MarkEntryRequestDto request)
+    public async Task<ActionResult<ApiResponse<object>>> SaveMarks(int assessmentId, [FromBody] MarkEntryRequestDto request)
     {
         if (!ModelState.IsValid)
             return BadRequest(ModelState);
@@ -242,7 +245,7 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
         try
         {
             var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-            await _academicsService.UploadMarksAsync(id, request, userId);
+            await _academicsService.UploadMarksAsync(assessmentId, request, userId);
             return Ok(ApiResponse<object>.Ok(null, "Marks saved."));
         }
         catch (InvalidOperationException ex)
@@ -255,11 +258,14 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Unexpected error saving marks for assessment {AssessmentId}", id);
+            _logger.LogError(ex, "Unexpected error saving marks for assessment {AssessmentId}", assessmentId);
             return StatusCode(500, ApiResponse<object>.Fail("An error occurred. Please try again."));
         }
     }
 
+    // ============================================================
+    // TIMETABLES
+    // ============================================================
     [HttpGet("timetables/grade/{gradeId:int}")]
     public async Task<ActionResult<ApiResponse<IEnumerable<TimetableDto>>>> GetTimetable(int gradeId)
     {
@@ -343,7 +349,6 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
         if (!await CallerMayAccessStudentAsync(studentId))
             return Forbid();
 
-        // GetTermFromDate is client-only — load the raw data then group in memory.
         var results = await _context.AssessmentResults.AsNoTracking()
             .Where(r => r.StudentID == studentId && r.Mark != null)
             .Select(r => new
@@ -423,8 +428,11 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
         return Ok(ApiResponse<IEnumerable<TeacherSummaryDto>>.Ok(teachers));
     }
 
+    // ============================================================
+    // COMMENTS (FIXED: Now returns TeacherCommentSummaryDto)
+    // ============================================================
     [HttpGet("student/{studentId:int}/comments")]
-    public async Task<ActionResult<ApiResponse<IEnumerable<TeacherCommentDto>>>> GetStudentComments(int studentId)
+    public async Task<ActionResult<ApiResponse<IEnumerable<TeacherCommentSummaryDto>>>> GetStudentComments(int studentId)
     {
         if (!await CallerMayAccessStudentAsync(studentId))
             return Forbid();
@@ -432,7 +440,7 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
         var comments = await _context.TeacherComments.AsNoTracking()
             .Where(c => c.StudentID == studentId)
             .OrderByDescending(c => c.CommentDate)
-            .Select(c => new TeacherCommentDto
+            .Select(c => new TeacherCommentSummaryDto
             {
                 CommentID = c.CommentID,
                 CommentText = c.CommentText,
@@ -441,7 +449,7 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
             })
             .ToListAsync();
 
-        return Ok(ApiResponse<IEnumerable<TeacherCommentDto>>.Ok(comments));
+        return Ok(ApiResponse<IEnumerable<TeacherCommentSummaryDto>>.Ok(comments));
     }
 
     private static string GetTermFromDate(DateOnly date) => date.Month switch
@@ -452,4 +460,3 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
         _ => TermPeriods.Term4
     };
 }
-
