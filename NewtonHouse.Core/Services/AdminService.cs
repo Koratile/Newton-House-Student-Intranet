@@ -13,91 +13,126 @@ public interface IAdminService
     Task AssignClassTeacherAsync(ClassTeacherAssignmentDto dto);
     Task AssignSubjectsToStudentAsync(StudentSubjectSelectionDto dto);
 }
+
 public class AdminService(DBContext context) : IAdminService
 {
     private readonly DBContext _context = context;
+
     // ------------------------------------------------------------
     // CREATE STUDENT
     // Handles: User account, Student profile, and Subject enrolment
     // ------------------------------------------------------------
     public async Task CreateStudentAsync(CreateStudentDto dto)
     {
-        // 1. Validate
+        // 1. Validate — all checks before any write
         if (await _context.AppUsers.AnyAsync(u => u.Username == dto.Username))
-            throw new Exception("Username is already taken.");
+            throw new InvalidOperationException("Username is already taken.");
 
         if (await _context.AppUsers.AnyAsync(u => u.Email == dto.Email))
-            throw new Exception("Email is already registered.");
+            throw new InvalidOperationException("Email is already registered.");
 
         if (!await _context.Grades.AnyAsync(g => g.GradeID == dto.GradeID))
-            throw new Exception($"Grade with ID {dto.GradeID} does not exist.");
+            throw new InvalidOperationException($"Grade with ID {dto.GradeID} does not exist.");
 
-        // 2. Create the User account
-        var user = new AppUser
+        if (!string.IsNullOrWhiteSpace(dto.IDNumber)
+            && await _context.Students.AnyAsync(s => s.IDNumber == dto.IDNumber))
+            throw new InvalidOperationException("A student with this SA ID number already exists.");
+
+        // Wrap all writes in a transaction: if student creation fails,
+        // the AppUser row must not be left orphaned.
+        await using var tx = await _context.Database.BeginTransactionAsync();
+        try
         {
-            Username = dto.Username.Trim(),
-            PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password, workFactor: 12),
-            Firstname = dto.Firstname.Trim(),
-            Lastname = dto.Lastname.Trim(),
-            Email = dto.Email.Trim(),
-            UserRole = UserRoles.Student,
-            IsActive = true,
-            DateCreated = DateTime.UtcNow
-        };
-        _context.AppUsers.Add(user);
-        await _context.SaveChangesAsync(); // Save to get UserID
-
-        // 3. Create the Student profile
-        var student = new Student
-        {
-            UserID = user.UserID,
-            GradeID = dto.GradeID,
-            DOB = dto.DOB,
-            EnrolmentDate = dto.EnrolmentDate,
-            IsActive = true,
-            CreatedAt = DateTime.UtcNow
-        };
-
-        _context.Students.Add(student);
-        await _context.SaveChangesAsync(); // Save to get StudentID
-
-        // 4. Enrol in subjects (if any were provided)
-        if (dto.SubjectIDs != null && dto.SubjectIDs.Count != 0)
-        {
-            var validSubjectIds = await _context.Subjects
-                .Where(s => dto.SubjectIDs.Contains(s.SubjectID))
-                .Select(s => s.SubjectID)
-                .ToListAsync();
-
-            foreach (var subjectId in validSubjectIds)
+            // 2. Create the User account
+            var user = new AppUser
             {
-                _context.StudentSubjects.Add(new StudentSubject
+                Username = dto.Username.Trim(),
+                PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password, workFactor: 12),
+                Firstname = dto.Firstname.Trim(),
+                Lastname = dto.Lastname.Trim(),
+                Email = dto.Email.Trim(),
+                UserRole = UserRoles.Student,
+                IsActive = true,
+                DateCreated = DateTime.UtcNow
+            };
+            _context.AppUsers.Add(user);
+            await _context.SaveChangesAsync();   // get UserID
+
+            // 3. Create the Student profile (all columns, incl. demographics)
+            var student = new Student
+            {
+                UserID = user.UserID,
+                GradeID = dto.GradeID,
+                DOB = dto.DOB,
+                EnrolmentDate = dto.EnrolmentDate,
+                IsActive = true,
+                CreatedAt = DateTime.UtcNow,
+                IDNumber = dto.IDNumber?.Trim(),
+                Gender = dto.Gender?.Trim(),
+                Ethnicity = dto.Ethnicity?.Trim(),
+                HomeLanguage = dto.HomeLanguage?.Trim()
+            };
+            _context.Students.Add(student);
+            await _context.SaveChangesAsync();   // get StudentID
+
+            // 4. Enrol in subjects (if any were provided)
+            if (dto.SubjectIDs is { Count: > 0 })
+            {
+                var validSubjectIds = await _context.Subjects
+                    .Where(s => dto.SubjectIDs.Contains(s.SubjectID))
+                    .Select(s => s.SubjectID)
+                    .ToListAsync();
+
+                foreach (var subjectId in validSubjectIds.Distinct())
                 {
-                    StudentID = student.StudentID,
-                    SubjectID = subjectId,
-                    EnrolledOn = DateTime.UtcNow
-                });
+                    _context.StudentSubjects.Add(new StudentSubject
+                    {
+                        StudentID = student.StudentID,
+                        SubjectID = subjectId,
+                        EnrolledOn = DateTime.UtcNow
+                    });
+                }
+                await _context.SaveChangesAsync();
             }
-            await _context.SaveChangesAsync();
+
+            await tx.CommitAsync();
+        }
+        catch
+        {
+            await tx.RollbackAsync();
+            throw;
         }
     }
+
     //==========ALLOCATE TEACHER============
     public async Task AllocateTeacherAsync(TeacherAllocationDto dto)
     {
         if (!await _context.Staff.AnyAsync(s => s.StaffID == dto.StaffID))
-            throw new Exception($"Staff with ID {dto.StaffID} does not exist.");
-        if (!await _context.Subjects.AnyAsync(s => s.SubjectID == dto.SubjectID))
-            throw new Exception($"Subject with ID {dto.SubjectID} does not exist.");
-        if (!await _context.Grades.AnyAsync(g => g.GradeID == dto.GradeID))
-            throw new Exception($"Grade with ID {dto.GradeID} does not exist.");
+            throw new InvalidOperationException($"Staff with ID {dto.StaffID} does not exist.");
 
-        // Check if allocation already exists
+        if (!await _context.Subjects.AnyAsync(s => s.SubjectID == dto.SubjectID))
+            throw new InvalidOperationException($"Subject with ID {dto.SubjectID} does not exist.");
+
+        if (!await _context.Grades.AnyAsync(g => g.GradeID == dto.GradeID))
+            throw new InvalidOperationException($"Grade with ID {dto.GradeID} does not exist.");
+
         var exists = await _context.StaffSubjects.AnyAsync(ss =>
             ss.StaffID == dto.StaffID &&
             ss.SubjectID == dto.SubjectID &&
             ss.GradeID == dto.GradeID);
+
         if (exists)
-            throw new Exception("This teacher is already allocated to this subject in this grade.");
+            throw new InvalidOperationException("This teacher is already allocated to this subject in this grade.");
+
+        // If IsHOD = true, ensure no other HOD already exists for this subject
+        if (dto.IsHOD)
+        {
+            var existingHod = await _context.StaffSubjects
+                .AnyAsync(ss => ss.SubjectID == dto.SubjectID && ss.IsHOD);
+            if (existingHod)
+                throw new InvalidOperationException("This subject already has an HOD. Remove them first.");
+        }
+
         _context.StaffSubjects.Add(new StaffSubject
         {
             StaffID = dto.StaffID,
@@ -107,45 +142,65 @@ public class AdminService(DBContext context) : IAdminService
         });
         await _context.SaveChangesAsync();
     }
+
     //==========ASSIGN STUDENT'S SUBJECTS========//
     public async Task AssignSubjectsToStudentAsync(StudentSubjectSelectionDto dto)
     {
         if (!await _context.Students.AnyAsync(s => s.StudentID == dto.StudentID))
-            throw new Exception($"Student with ID {dto.StudentID} does not exist.");
-        // Remove existing subjects (replace with new list)
-        var existing = await _context.StudentSubjects
-            .Where(ss => ss.StudentID == dto.StudentID)
-            .ToListAsync();
-        _context.StudentSubjects.RemoveRange(existing);
-        // Add the new subject selections
+            throw new InvalidOperationException($"Student with ID {dto.StudentID} does not exist.");
+
+        if (dto.SubjectIDs is null || dto.SubjectIDs.Count == 0)
+            throw new InvalidOperationException("Please select at least one subject.");
+
+        // Resolve valid subject IDs before mutating
         var validSubjectIds = await _context.Subjects
             .Where(s => dto.SubjectIDs.Contains(s.SubjectID))
             .Select(s => s.SubjectID)
             .ToListAsync();
-        foreach (var subjectId in validSubjectIds.Distinct())
-        {
-            _context.StudentSubjects.Add(new StudentSubject
-            {
-                StudentID = dto.StudentID,
-                SubjectID = subjectId,
-                EnrolledOn = DateTime.UtcNow
-            });
-        }
 
-        await _context.SaveChangesAsync();
+        if (validSubjectIds.Count == 0)
+            throw new InvalidOperationException("None of the selected subjects exist.");
+
+        await using var tx = await _context.Database.BeginTransactionAsync();
+        try
+        {
+            // Replace existing subjects with the new list
+            var existing = await _context.StudentSubjects
+                .Where(ss => ss.StudentID == dto.StudentID)
+                .ToListAsync();
+            _context.StudentSubjects.RemoveRange(existing);
+
+            foreach (var subjectId in validSubjectIds.Distinct())
+            {
+                _context.StudentSubjects.Add(new StudentSubject
+                {
+                    StudentID = dto.StudentID,
+                    SubjectID = subjectId,
+                    EnrolledOn = DateTime.UtcNow
+                });
+            }
+
+            await _context.SaveChangesAsync();
+            await tx.CommitAsync();
+        }
+        catch
+        {
+            await tx.RollbackAsync();
+            throw;
+        }
     }
+
     //============= ASSIGN CLASS TEACHER ==============//
     public async Task AssignClassTeacherAsync(ClassTeacherAssignmentDto dto)
     {
         if (!await _context.Staff.AnyAsync(s => s.StaffID == dto.StaffID))
-            throw new Exception($"Staff {dto.StaffID} not found.");
+            throw new InvalidOperationException($"Staff {dto.StaffID} not found.");
 
         var grade = await _context.Grades.FindAsync(dto.GradeID)
-            ?? throw new Exception($"Grade {dto.GradeID} not found.");
+            ?? throw new InvalidOperationException($"Grade {dto.GradeID} not found.");
 
-        // If another class teacher is already assigned, block it
         if (grade.ClassTeacherStaffID.HasValue && grade.ClassTeacherStaffID != dto.StaffID)
-            throw new Exception("This grade already has a different class teacher assigned. Remove them first.");
+            throw new InvalidOperationException("This grade already has a different class teacher assigned. Remove them first.");
 
         grade.ClassTeacherStaffID = dto.StaffID;
         await _context.SaveChangesAsync();

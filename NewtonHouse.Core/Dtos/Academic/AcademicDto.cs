@@ -316,6 +316,7 @@ public class TeacherSummaryDto
     public string Office { get; set; }
     public string ConsultationHours { get; set; }
 }
+
 public class SubjectSummaryDto
 {
     public int SubjectID { get; set; }

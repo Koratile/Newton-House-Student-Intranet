@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using NewtonHouse.Core.Clients;
 using NewtonHouse.Core.Dtos.Academic;
 using NewtonHouse.Core.Dtos.People;
+using NewtonHouse.Core.Models;
 
 namespace NewtonHouse.Controllers;
 
@@ -16,7 +17,6 @@ public class AdminController(ApiClient _api) : Controller
     [HttpGet]
     public async Task<IActionResult> Index()
     {
-        // Load the dropdown data
         var staff = await _api.GetAsync<List<StaffDto>>("api/people/staff");
         var subjects = await _api.GetAsync<List<SubjectDto>>("api/academic/subjects");
         var grades = await _api.GetAsync<List<GradeDto>>("api/academic/grades");
@@ -26,6 +26,16 @@ public class AdminController(ApiClient _api) : Controller
         ViewBag.Grades = grades ?? [];
 
         return View();
+    }
+
+    // ------------------------------------------------------------
+    // GET /Admin/Students — list
+    // ------------------------------------------------------------
+    [HttpGet]
+    public async Task<IActionResult> Students()
+    {
+        var students = await _api.GetAsync<List<StudentDto>>("api/people/students");
+        return View(students ?? []);
     }
 
     // ------------------------------------------------------------
@@ -40,9 +50,9 @@ public class AdminController(ApiClient _api) : Controller
             await _api.PostAsync<object, object>("api/admin/allocations/class-teacher", payload);
             TempData["Success"] = "Class teacher assigned.";
         }
-        catch (Exception ex)
+        catch (HttpRequestException)
         {
-            TempData["Error"] = "Error: " + ex.Message;
+            TempData["Error"] = "Could not assign class teacher. Please try again.";
         }
         return RedirectToAction(nameof(Index));
     }
@@ -65,9 +75,9 @@ public class AdminController(ApiClient _api) : Controller
             await _api.PostAsync<object, object>("api/admin/allocations/teacher", payload);
             TempData["Success"] = "Teacher allocated.";
         }
-        catch (Exception ex)
+        catch (HttpRequestException)
         {
-            TempData["Error"] = "Error: " + ex.Message;
+            TempData["Error"] = "Could not allocate teacher. Please try again.";
         }
         return RedirectToAction(nameof(Index));
     }
@@ -78,19 +88,25 @@ public class AdminController(ApiClient _api) : Controller
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> AssignSubjectsToStudent(int studentId, List<int> subjectIds)
     {
+        if (subjectIds is null || subjectIds.Count == 0)
+        {
+            TempData["Error"] = "Please select at least one subject.";
+            return RedirectToAction(nameof(Index));
+        }
+
         try
         {
             var payload = new
             {
                 studentID = studentId,
-                subjectIDs = subjectIds ?? []
+                subjectIDs = subjectIds
             };
             await _api.PostAsync<object, object>("api/admin/allocations/subjects", payload);
             TempData["Success"] = "Subjects assigned.";
         }
-        catch (Exception ex)
+        catch (HttpRequestException)
         {
-            TempData["Error"] = "Error: " + ex.Message;
+            TempData["Error"] = "Could not assign subjects. Please try again.";
         }
         return RedirectToAction(nameof(Index));
     }
@@ -101,13 +117,11 @@ public class AdminController(ApiClient _api) : Controller
     [HttpGet]
     public async Task<IActionResult> CreateStudent()
     {
-        var subjects = await _api.GetAsync<List<SubjectDto>>("api/academic/subjects");
-        var grades = await _api.GetAsync<List<GradeDto>>("api/academic/grades");
-
-        ViewBag.Subjects = subjects ?? [];
-        ViewBag.Grades = grades ?? [];
-
-        return View(new CreateStudentDto());
+        await PopulateDropdownsAsync();
+        return View(new CreateStudentDto
+        {
+            EnrolmentDate = DateOnly.FromDateTime(DateTime.Today)
+        });
     }
 
     // ------------------------------------------------------------
@@ -118,10 +132,7 @@ public class AdminController(ApiClient _api) : Controller
     {
         if (!ModelState.IsValid)
         {
-            var subjects = await _api.GetAsync<List<SubjectDto>>("api/academic/subjects");
-            var grades = await _api.GetAsync<List<GradeDto>>("api/academic/grades");
-            ViewBag.Subjects = subjects ?? [];
-            ViewBag.Grades = grades ?? [];
+            await PopulateDropdownsAsync();
             return View(dto);
         }
 
@@ -129,18 +140,22 @@ public class AdminController(ApiClient _api) : Controller
         {
             await _api.PostAsync<CreateStudentDto, object>("api/admin/students", dto);
             TempData["Success"] = "Student created successfully.";
-            return RedirectToAction("Students", "People ");
+            return RedirectToAction(nameof(Students));
         }
-        catch (Exception ex)
+        catch (HttpRequestException)
         {
-            ModelState.AddModelError("", ex.Message);
-
-            var subjects = await _api.GetAsync<List<SubjectDto>>("api/academic/subjects");
-            var grades = await _api.GetAsync<List<GradeDto>>("api/academic/grades");
-            ViewBag.Subjects = subjects ?? [];
-            ViewBag.Grades = grades ?? [];
-
+            ModelState.AddModelError("", "Could not create student. Please check the details and try again.");
+            await PopulateDropdownsAsync();
             return View(dto);
         }
+    }
+
+    private async Task PopulateDropdownsAsync()
+    {
+        var subjects = await _api.GetAsync<List<SubjectDto>>("api/academic/subjects");
+        var grades = await _api.GetAsync<List<GradeDto>>("api/academic/grades");
+
+        ViewBag.Subjects = subjects ?? [];
+        ViewBag.Grades = grades ?? [];
     }
 }

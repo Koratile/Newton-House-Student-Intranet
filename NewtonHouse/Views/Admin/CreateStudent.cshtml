@@ -1,8 +1,11 @@
 ﻿@using NewtonHouse.Core.Dtos.People
+@using NewtonHouse.Core.Dtos.Academic
 @model CreateStudentDto
 
 @{
     ViewData["Title"] = "Enrol New Student";
+    var grades = ViewBag.Grades as List<GradeDto> ?? [];
+    var subjects = ViewBag.Subjects as List<SubjectDto> ?? [];
 }
 
 <div class="container mt-4">
@@ -52,6 +55,51 @@
                     </div>
                 </div>
 
+                <h5 class="mb-3 mt-4 text-primary">Demographics</h5>
+                <div class="row mb-3">
+                    <div class="col-md-4">
+                        <label asp-for="IDNumber" class="form-label">SA ID Number</label>
+                        <input asp-for="IDNumber" class="form-control" maxlength="13"
+                               inputmode="numeric" pattern="[0-9]{13}" />
+                        <span asp-validation-for="IDNumber" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-2">
+                        <label asp-for="Gender" class="form-label">Gender</label>
+                        <select asp-for="Gender" class="form-select">
+                            <option value="">-- Select --</option>
+                            <option>Male</option>
+                            <option>Female</option>
+                            <option>Other</option>
+                            <option>PreferNotToSay</option>
+                        </select>
+                        <span asp-validation-for="Gender" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="Ethnicity" class="form-label">Ethnicity</label>
+                        <input asp-for="Ethnicity" class="form-control" />
+                        <span asp-validation-for="Ethnicity" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="HomeLanguage" class="form-label">Home Language</label>
+                        <select asp-for="HomeLanguage" class="form-select">
+                            <option value="">-- Select --</option>
+                            <option>English</option>
+                            <option>Afrikaans</option>
+                            <option>isiZulu</option>
+                            <option>isiXhosa</option>
+                            <option>Sesotho</option>
+                            <option>Setswana</option>
+                            <option>Sepedi</option>
+                            <option>Xitsonga</option>
+                            <option>siSwati</option>
+                            <option>Tshivenda</option>
+                            <option>isiNdebele</option>
+                            <option>Other</option>
+                        </select>
+                        <span asp-validation-for="HomeLanguage" class="text-danger"></span>
+                    </div>
+                </div>
+
                 <h5 class="mb-3 mt-4 text-primary">Account Details</h5>
                 <div class="row mb-3">
                     <div class="col-md-4">
@@ -72,7 +120,7 @@
                         <label asp-for="GradeID" class="form-label">Grade</label>
                         <select asp-for="GradeID" class="form-select">
                             <option value="">-- Select Grade --</option>
-                            @foreach (var grade in ViewBag.Grades as List<NewtonHouse.Core.Dtos.Academic.GradeDto> ?? new())
+                            @foreach (var grade in grades)
                             {
                                 <option value="@grade.GradeID">@grade.GradeLevel @grade.ClassSymbol</option>
                             }
@@ -82,11 +130,12 @@
                     <div class="col-md-6">
                         <label asp-for="SubjectIDs" class="form-label">Subjects</label>
                         <select asp-for="SubjectIDs" class="form-select" multiple size="5">
-                            @foreach (var sub in ViewBag.Subjects as List<NewtonHouse.Core.Dtos.Academic.SubjectDto> ?? new())
+                            @foreach (var sub in subjects)
                             {
                                 <option value="@sub.SubjectID">@sub.Description</option>
                             }
                         </select>
+                        <span asp-validation-for="SubjectIDs" class="text-danger"></span>
                     </div>
                 </div>
 
