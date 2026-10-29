@@ -1,8 +1,8 @@
 ﻿#nullable disable
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using NewtonHouse.Core.Dtos.Admin;
 using NewtonHouse.Core.Dtos.Common;
+using NewtonHouse.Core.Dtos.People;
 using NewtonHouse.Core.Services;
 
 namespace NewtonHouse.Api.Controllers;
@@ -10,35 +10,73 @@ namespace NewtonHouse.Api.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize(Roles = "Admin")]
-public class AdminController(IAdminService adminService) : ControllerBase
+public class AdminController(IAdminService adminService, ILogger<AdminController> logger) : ControllerBase
 {
-    private readonly IAdminService _adminService = adminService;
-
     //==========CREATE STUDENT============
-
     [HttpPost("students")]
     public async Task<ActionResult<ApiResponse<bool>>> CreateStudent([FromBody] CreateStudentDto dto)
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);
-        try { await _adminService.CreateStudentAsync(dto); return Ok(ApiResponse<bool>.Ok(true, "Student created.")); }
-        catch (Exception ex) { return BadRequest(ApiResponse<bool>.Fail(ex.Message)); }
-    }
-    //==========ALLOCATE TEACHER============//
 
+        try
+        {
+            await adminService.CreateStudentAsync(dto);
+            return Ok(ApiResponse<bool>.Ok(true, "Student created."));
+        }
+        catch (InvalidOperationException ex)
+        {
+            // Expected user-facing error (e.g. duplicate username, invalid grade)
+            return BadRequest(ApiResponse<bool>.Fail(ex.Message));
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Unexpected error creating student");
+            return StatusCode(500, ApiResponse<bool>.Fail("An error occurred. Please try again."));
+        }
+    }
+
+    //==========ALLOCATE TEACHER============
     [HttpPost("allocations/teacher")]
     public async Task<ActionResult<ApiResponse<bool>>> AllocateTeacher([FromBody] TeacherAllocationDto dto)
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);
-        try { await _adminService.AllocateTeacherAsync(dto); return Ok(ApiResponse<bool>.Ok(true, "Teacher allocated.")); }
-        catch (Exception ex) { return BadRequest(ApiResponse<bool>.Fail(ex.Message)); }
+
+        try
+        {
+            await adminService.AllocateTeacherAsync(dto);
+            return Ok(ApiResponse<bool>.Ok(true, "Teacher allocated."));
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(ApiResponse<bool>.Fail(ex.Message));
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Unexpected error allocating teacher");
+            return StatusCode(500, ApiResponse<bool>.Fail("An error occurred. Please try again."));
+        }
     }
-    //==========ALLOCATE SUBJECTS============//
+
+    //==========ALLOCATE SUBJECTS============
     [HttpPost("allocations/subjects")]
     public async Task<ActionResult<ApiResponse<bool>>> AssignSubjects([FromBody] StudentSubjectSelectionDto dto)
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);
-        try { await _adminService.AssignSubjectsToStudentAsync(dto); return Ok(ApiResponse<bool>.Ok(true, "Subjects assigned.")); }
-        catch (Exception ex) { return BadRequest(ApiResponse<bool>.Fail(ex.Message)); }
+
+        try
+        {
+            await adminService.AssignSubjectsToStudentAsync(dto);
+            return Ok(ApiResponse<bool>.Ok(true, "Subjects assigned."));
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(ApiResponse<bool>.Fail(ex.Message));
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Unexpected error assigning subjects");
+            return StatusCode(500, ApiResponse<bool>.Fail("An error occurred. Please try again."));
+        }
     }
 
     //==========ALLOCATE CLASS TEACHER============
@@ -46,7 +84,20 @@ public class AdminController(IAdminService adminService) : ControllerBase
     public async Task<ActionResult<ApiResponse<bool>>> AssignClassTeacher([FromBody] ClassTeacherAssignmentDto dto)
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);
-        try { await _adminService.AssignClassTeacherAsync(dto); return Ok(ApiResponse<bool>.Ok(true, "Class teacher assigned.")); }
-        catch (Exception ex) { return BadRequest(ApiResponse<bool>.Fail(ex.Message)); }
+
+        try
+        {
+            await adminService.AssignClassTeacherAsync(dto);
+            return Ok(ApiResponse<bool>.Ok(true, "Class teacher assigned."));
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(ApiResponse<bool>.Fail(ex.Message));
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Unexpected error assigning class teacher");
+            return StatusCode(500, ApiResponse<bool>.Fail("An error occurred. Please try again."));
+        }
     }
 }

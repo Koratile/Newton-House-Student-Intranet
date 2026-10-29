@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
-using NewtonHouse.Api.Services;
 using NewtonHouse.Api.Middleware;
 using NewtonHouse.Core.Data;
 using NewtonHouse.Core.Models;
@@ -45,6 +44,7 @@ builder.Services.AddScoped<IPasswordHasher<AppUser>, BCryptPasswordHasher>();
 builder.Services.AddScoped<IAdminService, AdminService>();
 builder.Services.AddScoped<IPaymentService, PaymentService>();
 builder.Services.AddScoped<IConsentService, ConsentService>();
+builder.Services.AddScoped<IAcademicsService, AcademicsService>();
 builder.Services.AddMemoryCache();
 builder.Services
     .AddAuthentication(IdentityConstants.ApplicationScheme)
@@ -99,8 +99,8 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("MvcClient", policy =>
     {
-        policy.WithOrigins("https://localhost:7076",
-        "https://newtonhouse-api-fae2h7d7ezb5arfn.southafricanorth-01.azurewebsites.net")
+        policy.WithOrigins(
+        "https://newtonhouse-web-ewb8bwd8awcudvc6.southafricanorth-01.azurewebsites.net") //"https://localhost:7076"
               .AllowAnyHeader()
               .AllowAnyMethod()
               .AllowCredentials();
@@ -119,29 +119,31 @@ builder.Services.AddHttpClient("GeminiClient");
 
 var app = builder.Build();
 
-// ---------- Seed initial data ----------
-using (var scope = app.Services.CreateScope())
-{
-    var db = scope.ServiceProvider.GetRequiredService<DBContext>();
-    var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher<AppUser>>();
-    var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
+//// ---------- Seed initial data ----------
+//using (var scope = app.Services.CreateScope())
+//{
+//    var db = scope.ServiceProvider.GetRequiredService<DBContext>();
+//    var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher<AppUser>>();
+//    var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
 
-    // db.Database.EnsureCreated();   // ← uncomment if the DB doesn't exist yet
+//    // db.Database.EnsureCreated();   // ← uncomment if the DB doesn't exist yet
 
-    await DBSeeder.SeedAsync(db, hasher, logger);
-}
+//    await DBSeeder.SeedAsync(db, hasher, logger);
+//}
 
 if (app.Environment.IsDevelopment())
 {
     app.UseDeveloperExceptionPage();
-    app.UseSwagger();
-    app.UseSwaggerUI();
 }
 else
 {
     app.UseExceptionHandler("/error");
     app.UseHsts();
 }
+
+app.UseSwagger();
+app.UseSwaggerUI();
+
 app.UseMiddleware<ExceptionMiddleware>();
 app.UseHttpsRedirection();
 // Allows the API to serve the uploaded PDFs/Images

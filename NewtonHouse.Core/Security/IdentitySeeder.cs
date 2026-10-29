@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Identity;
+﻿using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -25,7 +25,7 @@ public static class IdentitySeeder
         using var scope = services.CreateScope();
         var configuration = scope.ServiceProvider.GetRequiredService<IConfiguration>();
         var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger(nameof(IdentitySeeder));
-        var seedUsers = configuration.GetSection(SectionName).Get<List<SeedUserOptions>>() ?? new List<SeedUserOptions>();
+        var seedUsers = configuration.GetSection(SectionName).Get<List<SeedUserOptions>>() ?? [];
 
         if (seedUsers.Count == 0) return;
 

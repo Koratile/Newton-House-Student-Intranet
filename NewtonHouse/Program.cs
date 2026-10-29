@@ -3,11 +3,10 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using NewtonHouse.Core.Clients;
 using NewtonHouse.Core.Data;
-using NewtonHouse.Core.Models;
 using NewtonHouse.Core.Profiles;
 using NewtonHouse.Core.Security;
 using NewtonHouse.Core.Services;
-using Azure.Storage.Blobs; 
+using Azure.Storage.Blobs;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -56,17 +55,17 @@ builder.Services.AddAutoMapper(cfg => { }, typeof(MappingProfile).Assembly);
 
 var app = builder.Build();
 
-// ---------- Seed initial data ----------
-using (var scope = app.Services.CreateScope())
-{
-    var db = scope.ServiceProvider.GetRequiredService<DBContext>();
-    var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher<AppUser>>();
-    var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
+//// ---------- Seed initial data ----------
+//using (var scope = app.Services.CreateScope())
+//{
+//    var db = scope.ServiceProvider.GetRequiredService<DBContext>();
+//    var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher<AppUser>>();
+//    var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
 
-    // db.Database.EnsureCreated();   // ← uncomment if the DB doesn't exist yet
+//    // db.Database.EnsureCreated();   // ← uncomment if the DB doesn't exist yet
 
-    await DBSeeder.SeedAsync(db, hasher, logger);
-}
+//    await DBSeeder.SeedAsync(db, hasher, logger);
+//}
 // ---------- Pipeline ----------
 if (!app.Environment.IsDevelopment())
 {
@@ -82,10 +81,11 @@ else
 app.UseStatusCodePagesWithReExecute("/Login/StatusCode", "?code={0}");
 app.UseHttpsRedirection();
 
+app.UseMiddleware<NewtonHouse.Middleware.SecurityHeadersMiddleware>();
+
 // ---------- Proof of payments files ----------
 app.UseStaticFiles();
 
-app.UseMiddleware<SecurityHeadersMiddleware>();
 app.UseRouting();
 
 app.UseRateLimiter();

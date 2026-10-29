@@ -69,6 +69,28 @@
     color: var(--nh-teal-800);
 }
 
+/* Digital Forms: title with a muted description underneath */
+.form-list a.form-entry {
+    align-items: flex-start;
+}
+
+.form-entry .form-entry-icon {
+    flex: 0 0 auto;
+    font-size: 1rem;
+    line-height: 1.4;
+}
+
+.form-entry .form-entry-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.form-entry .form-desc {
+    color: var(--nh-muted);
+    font-weight: 400;
+}
+
 .gallery-showcase {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));

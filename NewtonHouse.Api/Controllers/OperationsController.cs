@@ -5,7 +5,6 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using NewtonHouse.Core.Data;
 using NewtonHouse.Core.Dtos.Common;
-using NewtonHouse.Core.Dtos.Location;
 using NewtonHouse.Core.Dtos.Media;
 using NewtonHouse.Core.Dtos.Operations;
 using NewtonHouse.Core.Models;
