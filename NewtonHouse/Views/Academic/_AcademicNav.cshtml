@@ -1,6 +1,7 @@
 @{
     var action = ViewContext.RouteData.Values["action"]?.ToString();
     string Active(string a) => action == a ? "active" : "";
+    var isStaff = User.IsInRole("Admin") || User.IsInRole("HeadOfDepartment");
 }
 
 <div class="academic-tabs">
