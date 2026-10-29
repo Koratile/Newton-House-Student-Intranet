@@ -1,0 +1,165 @@
+﻿/* ============================================================
+   CALENDAR VIEW
+   Newton House — School Calendar
+   ============================================================ */
+
+.calendar-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+    gap: 1rem;
+}
+
+.calendar-month {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--nh-teal-800);
+    text-align: center;
+    flex: 1;
+}
+
+.calendar-legend {
+    display: flex;
+    gap: 1.5rem;
+    margin-bottom: 1rem;
+    font-size: 0.875rem;
+    color: var(--nh-muted);
+    align-items: center;
+}
+
+.cal-dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    margin-right: 0.4rem;
+    vertical-align: middle;
+}
+
+/* ----- Month Grid ----- */
+.calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 2px;
+    background: var(--nh-border-soft);
+    border: 1px solid var(--nh-border-soft);
+    border-radius: var(--nh-radius);
+    overflow: hidden;
+}
+
+.calendar-header {
+    background: var(--nh-teal-150);
+    color: var(--nh-teal-800);
+    font-weight: 700;
+    text-align: center;
+    padding: 0.75rem 0.5rem;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.calendar-cell {
+    background: var(--nh-surface);
+    min-height: 110px;
+    padding: 0.5rem;
+    font-size: 0.75rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    transition: background-color 0.15s ease;
+}
+
+    .calendar-cell:hover {
+        background: var(--nh-teal-50);
+    }
+
+    .calendar-cell.empty {
+        background: var(--nh-teal-50);
+    }
+
+    .calendar-cell.weekend {
+        background: #fafafa;
+    }
+
+    .calendar-cell.today {
+        background: #fff8e1;
+        outline: 2px solid #fd7e14;
+        outline-offset: -2px;
+    }
+
+.calendar-day {
+    font-weight: 700;
+    font-size: 0.875rem;
+    color: var(--nh-teal-800);
+    margin-bottom: 0.25rem;
+}
+
+/* ----- Events inside a cell ----- */
+.calendar-event {
+    background: var(--nh-teal-50);
+    border-left: 3px solid #0d6efd;
+    padding: 0.2rem 0.35rem;
+    border-radius: 3px;
+    font-size: 0.7rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: default;
+}
+
+.calendar-more {
+    font-size: 0.65rem;
+    color: var(--nh-muted);
+    font-style: italic;
+    padding-left: 0.2rem;
+}
+
+/* ----- Responsive ----- */
+@media (max-width: 900px) {
+    .calendar-cell {
+        min-height: 90px;
+        font-size: 0.7rem;
+        padding: 0.35rem;
+    }
+
+    .calendar-event {
+        font-size: 0.65rem;
+        padding: 0.15rem 0.25rem;
+    }
+}
+
+@media (max-width: 640px) {
+    .calendar-cell {
+        min-height: 70px;
+        font-size: 0.65rem;
+        padding: 0.25rem;
+    }
+
+    .calendar-day {
+        font-size: 0.75rem;
+    }
+
+    .calendar-event {
+        font-size: 0.6rem;
+        padding: 0.1rem 0.2rem;
+        border-left-width: 2px;
+    }
+
+    .calendar-header {
+        padding: 0.5rem 0.25rem;
+        font-size: 0.65rem;
+    }
+
+    .calendar-toolbar {
+        flex-wrap: wrap;
+    }
+
+    .calendar-month {
+        font-size: 1.25rem;
+        flex-basis: 100%;
+        order: -1;
+        margin-bottom: 0.5rem;
+    }
+}
