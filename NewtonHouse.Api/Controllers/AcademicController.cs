@@ -69,7 +69,41 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
         };
         return Ok(ApiResponse<AcademicOverviewDto>.Ok(dto));
     }
+    [HttpGet("teacher/{teacherUserId}/students")]
+    [Authorize(Roles = "Teacher,HeadOfDepartment,Admin")]
+    public async Task<ActionResult<ApiResponse<IEnumerable<TeacherStudentDto>>>> GetTeacherStudents(int teacherUserId)
+    {
+        var staff = await _context.Staff.FirstOrDefaultAsync(s => s.UserID == teacherUserId);
+        if (staff == null) return NotFound(ApiResponse<IEnumerable<TeacherStudentDto>>.NotFound("Staff not found."));
 
+        // Get subjects this teacher is allocated to
+        var allocatedSubjectIds = await _context.StaffSubjects
+            .Where(ss => ss.StaffID == staff.StaffID)
+            .Select(ss => ss.SubjectID)
+            .Distinct()
+            .ToListAsync();
+
+        // Get all students enrolled in those subjects, along with their marks
+        var students = await _context.StudentSubjects
+            .AsNoTracking()
+            .Where(ss => allocatedSubjectIds.Contains(ss.SubjectID))
+            .Select(ss => new TeacherStudentDto
+            {
+                SubjectID = ss.SubjectID,
+                SubjectName = ss.Subject.Description,
+                StudentID = ss.StudentID,
+                StudentName = ss.Student.User.FullName,
+                GradeName = ss.Student.Grade.GradeLevel + " " + ss.Student.Grade.ClassSymbol,
+                CurrentMark = _context.AssessmentResults
+                    .Where(r => r.StudentID == ss.StudentID && r.Assessment.SubjectID == ss.SubjectID && r.Mark != null)
+                    .Average(r => (double?)r.Mark) ?? 0
+            })
+            .OrderBy(x => x.SubjectName).ThenBy(x => x.StudentName)
+            .ToListAsync();
+
+        return Ok(ApiResponse<IEnumerable<TeacherStudentDto>>.Ok(students));
+    }
+    
     [HttpGet("subjects")]
     public async Task<ActionResult<ApiResponse<IEnumerable<SubjectDto>>>> GetSubjects()
     {
@@ -112,7 +146,7 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
     }
 
     [HttpPost("assessments")]
-    [Authorize(Roles = "Admin,Teacher,HeadOfDepartment")]
+    [Authorize(Roles = "Admin,HeadOfDepartment")]
     public async Task<ActionResult<ApiResponse<AssessmentDto>>> CreateAssessment([FromBody] CreateAssessmentDto dto)
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);

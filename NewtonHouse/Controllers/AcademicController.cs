@@ -1,11 +1,10 @@
 ﻿#nullable disable
-using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NewtonHouse.Core.Clients;
 using NewtonHouse.Core.Dtos.Academic;
 using NewtonHouse.Core.Dtos.People;
-using NewtonHouse.ViewModels;
+using System.Security.Claims;
 
 namespace NewtonHouse.Controllers;
 
@@ -55,14 +54,29 @@ public class AcademicController(ApiClient _api, ILogger<AcademicController> logg
 
     public async Task<IActionResult> Index(int? studentId)
     {
+        // 1. ADMIN: Show global assessments list
         if (User.IsInRole("Admin") && !studentId.HasValue)
         {
-            var all = await _api.GetAsync<List<AssessmentDto>>("api/academic/assessments");
-            return View("AllAssessments", all ?? new List<AssessmentDto>());
+            var allAssessments = await _api.GetAsync<List<AssessmentDto>>("api/academic/assessments");
+            return View("AllAssessments", allAssessments ?? new List<AssessmentDto>());
         }
 
+        // 2. TEACHER: Show dashboard of their subjects and students
+        if (User.IsInRole("Teacher") && !studentId.HasValue)
+        {
+            var userIdStr = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (int.TryParse(userIdStr, out var teacherUserId))
+            {
+                var teacherData = await _api.GetAsync<List<object>>($"api/academic/teacher/{teacherUserId}/students");
+                return View("TeacherDashboard", teacherData ?? new List<object>());
+            }
+        }
+
+        // 3. STUDENT/PARENT (or Teacher viewing a specific student): Show the standard overview
         var id = await ResolveIdAsync(studentId);
-        var redirect = RedirectIfNoStudent(id); if (redirect != null) return redirect;
+        var redirect = RedirectIfNoStudent(id);
+        if (redirect != null) return redirect;
+
         await LoadHeaderAsync(id.Value);
         var dto = await _api.GetAsync<AcademicOverviewDto>($"api/academic/overview?studentId={id}");
         return View(dto ?? new AcademicOverviewDto());

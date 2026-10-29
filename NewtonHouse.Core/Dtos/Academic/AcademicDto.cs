@@ -196,7 +196,6 @@ public class CreateAssessmentDto
 
     [Required]
     public int SubjectID { get; set; }
-
     public int? CreatedByStaffID { get; set; }
 }
 
@@ -410,6 +409,16 @@ public class SubjectPerformanceDto
     public decimal AveragePercentage { get; set; }
     public decimal BestPercentage { get; set; }
     public decimal WeakestPercentage { get; set; }
+}
+public class TeacherStudentDto
+{
+    public int StaffID { get; set; }
+    public int SubjectID { get; set; }
+    public string SubjectName { get; set; }
+    public int StudentID { get; set; }
+    public string StudentName { get; set; }
+    public string GradeName { get; set; }
+    public double CurrentMark { get; set; }
 }
 
 // =========== SECTION 11 — REPORT CARDS ===================

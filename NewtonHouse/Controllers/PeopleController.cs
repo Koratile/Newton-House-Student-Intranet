@@ -25,7 +25,7 @@ public class PeopleController(ApiClient _api) : Controller
         }).ToList();
         return View(vms);
     }
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = "Admin,Teacher,HeadOfDepartment,")]
     public async Task<IActionResult> Students()
     {
         var students = await _api.GetAsync<List<StudentDto>>("api/people/students");

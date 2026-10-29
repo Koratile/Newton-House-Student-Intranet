@@ -1,17 +1,24 @@
 @{
     var action = ViewContext.RouteData.Values["action"]?.ToString();
+    var studentId = Context.Request.Query["studentId"].ToString();
     string Active(string a) => action == a ? "active" : "";
-    var isStaff = User.IsInRole("Admin") || User.IsInRole("HeadOfDepartment");
+
+    // Only show the tabs if a specific student is selected
+    var showTabs = !string.IsNullOrEmpty(studentId) || User.IsInRole("Student") || User.IsInRole("Parent");
+    var routeValues = string.IsNullOrEmpty(studentId) ? null : new Dictionary<string, string> { { "studentId", studentId } };
 }
 
-<div class="academic-tabs">
-    <a asp-controller="Academic" asp-action="Index" class="@Active("Index")">Overview</a>
-    <a asp-controller="Academic" asp-action="Subjects" class="@Active("Subjects")">Subjects</a>
-    <a asp-controller="Academic" asp-action="Marks" class="@Active("Marks")">Marks</a>
-    <a asp-controller="Academic" asp-action="Teachers" class="@Active("Teachers")">Teachers</a>
-    <a asp-controller="Academic" asp-action="Assessments" class="@Active("Assessments")">Assessments</a>
-    <a asp-controller="Academic" asp-action="Trends" class="@Active("Trends")">Academic Trends</a>
-    <a asp-controller="Academic" asp-action="ReportCards" class="@Active("ReportCards")">Report Cards</a>
-    <a asp-controller="Academic" asp-action="Comments" class="@Active("Comments")">Teacher Comments</a>
-    <a asp-controller="Academic" asp-action="LearningSupport" class="@Active("LearningSupport")">Learning Support</a>
-</div>
+@if (showTabs)
+{
+    <div class="academic-tabs">
+        <a asp-controller="Academic" asp-action="Index" asp-all-route-data="routeValues" class="@Active("Index")">Overview</a>
+        <a asp-controller="Academic" asp-action="Subjects" asp-all-route-data="routeValues" class="@Active("Subjects")">Subjects</a>
+        <a asp-controller="Academic" asp-action="Marks" asp-all-route-data="routeValues" class="@Active("Marks")">Marks</a>
+        <a asp-controller="Academic" asp-action="Teachers" asp-all-route-data="routeValues" class="@Active("Teachers")">Teachers</a>
+        <a asp-controller="Academic" asp-action="Assessments" asp-all-route-data="routeValues" class="@Active("Assessments")">Assessments</a>
+        <a asp-controller="Academic" asp-action="Trends" asp-all-route-data="routeValues" class="@Active("Trends")">Academic Trends</a>
+        <a asp-controller="Academic" asp-action="ReportCards" asp-all-route-data="routeValues" class="@Active("ReportCards")">Report Cards</a>
+        <a asp-controller="Academic" asp-action="Comments" asp-all-route-data="routeValues" class="@Active("Comments")">Teacher Comments</a>
+        <a asp-controller="Academic" asp-action="LearningSupport" asp-all-route-data="routeValues" class="@Active("LearningSupport")">Learning Support</a>
+    </div>
+}
