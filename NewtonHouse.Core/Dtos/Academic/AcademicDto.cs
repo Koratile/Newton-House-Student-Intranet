@@ -349,9 +349,12 @@ public class MarkRecordDto
     public string AssessmentType { get; set; }
     public decimal MarkObtained { get; set; }
     public decimal TotalMarks { get; set; }
-    public DateTime DateRecorded { get; set; }            // datetime2 NOT NULL
-}
+    public DateTime DateRecorded { get; set; }
 
+    public double Percentage => TotalMarks > 0
+        ? Math.Round((double)(MarkObtained / TotalMarks * 100), 1)
+        : 0;
+}
 public class TeacherSummaryDto
 {
     public int StaffID { get; set; }

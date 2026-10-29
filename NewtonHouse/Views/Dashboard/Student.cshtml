@@ -80,7 +80,7 @@
                         var days = DaysUntil(DateOnly.FromDateTime(a.DueDate)); 
                         <li>
                             <span><span class="gold-bar"></span><span class="item-label">@a.Name</span></span>
-                            <span class="date-pill" title="Due @a.DueDate.ToString("dd MMM yyyy")">@(days == 0 ? "Today" : days == 1 ? "1 day" : days + " days")</span>
+                            <span class="date-pill" title="Due @a.DueDate">@(days == 0 ? "Today" : days == 1 ? "1 day" : days + " days")</span>
                         </li>
                     }
                 </ul>
