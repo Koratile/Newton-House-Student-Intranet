@@ -61,6 +61,59 @@ public class OperationsController(DBContext context, IMapper mapper) : Controlle
         return Ok(ApiResponse<object>.Ok(null, "Notice created."));
     }
 
+    [HttpGet("notices/{id:int}")]
+    public async Task<ActionResult<ApiResponse<NoticeDto>>> GetNotice(int id)
+    {
+        var n = await _context.Notices
+            .Include(x => x.Staff).ThenInclude(s => s.User)
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x => x.NoticeID == id);
+
+        if (n is null) return NotFound(ApiResponse<NoticeDto>.NotFound("Notice not found."));
+
+        var dto = new NoticeDto
+        {
+            NoticeID = n.NoticeID,
+            NoticeName = n.NoticeName,
+            NoticeType = n.NoticeType,
+            Description = n.Description,
+            DatePosted = n.DatePosted,
+            IsPinned = n.IsPinned,
+            StaffName = n.Staff != null ? n.Staff.User.FullName : "Admin"
+        };
+        return Ok(ApiResponse<NoticeDto>.Ok(dto));
+    }
+
+    [HttpPut("notices/{id:int}")]
+    [Authorize(Roles = "Admin,Teacher")]
+    public async Task<ActionResult<ApiResponse<object>>> UpdateNotice(int id, [FromBody] UpdateNoticeDto dto)
+    {
+        if (id != dto.NoticeID) return BadRequest(ApiResponse<object>.Fail("ID mismatch."));
+
+        var notice = await _context.Notices.FindAsync(id);
+        if (notice is null) return NotFound(ApiResponse<object>.NotFound("Notice not found."));
+
+        notice.NoticeName = dto.NoticeName;
+        notice.NoticeType = dto.NoticeType;
+        notice.Description = dto.Description;
+        notice.IsPinned = dto.IsPinned;
+
+        await _context.SaveChangesAsync();
+        return Ok(ApiResponse<object>.Ok(null, "Notice updated."));
+    }
+
+    [HttpDelete("notices/{id:int}")]
+    [Authorize(Roles = "Admin,Teacher")]
+    public async Task<ActionResult<ApiResponse<object>>> DeleteNotice(int id)
+    {
+        var notice = await _context.Notices.FindAsync(id);
+        if (notice is null) return NotFound(ApiResponse<object>.NotFound("Notice not found."));
+
+        _context.Notices.Remove(notice);
+        await _context.SaveChangesAsync();
+        return Ok(ApiResponse<object>.Ok(null, "Notice deleted."));
+    }
+
     [HttpGet]
     public async Task<ActionResult<ApiResponse<IEnumerable<MediaDto>>>> GetAll()
     {

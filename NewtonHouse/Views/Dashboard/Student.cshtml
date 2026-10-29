@@ -3,11 +3,6 @@
 @{
     ViewData["Title"] = "Student Dashboard";
 
-    // ------------------------------------------------------------------
-    // Attendance and upcoming assessments come from the API. Grade, house,
-    // timetable, notices, activities and trends are the sample content
-    // from the user manual (Figure 5.6) until DashboardStatsDto carries them.
-    // ------------------------------------------------------------------
     const string currentGrade = "Grade 10";
     const string house = "Red";
 
@@ -28,14 +23,20 @@
     };
 
     var today = DateOnly.FromDateTime(DateTime.Today);
+
     int DaysUntil(DateOnly d) => Math.Max(0, d.DayNumber - today.DayNumber);
-    var next = Model.UpcomingAssessments.OrderBy(a => a.DueDate).FirstOrDefault();
+    int? DaysUntilNullable(DateOnly? d) => d.HasValue ? DaysUntil(d.Value) : null;
+
+    var next = Model.UpcomingAssessments
+        .Where(a => a.DueDate.HasValue)
+        .OrderBy(a => a.DueDate)
+        .FirstOrDefault();
 
     var trendLabels = new[] { "T4 '25", "T1", "T2", "T3" };
     var trendSeries = new List<ChartSeries>
     {
         new ChartSeries { Name = "English", Color = "#00a8b9", Values = new double[] { 74, 76, 79, 81 } },
-        new ChartSeries { Name = "Maths", Color = "#d9773a", Values = new double[] { 68, 71, 73, 77 } },
+        new ChartSeries { Name = "Maths",   Color = "#d9773a", Values = new double[] { 68, 71, 73, 77 } },
         new ChartSeries { Name = "Science", Color = "#6a5acd", Values = new double[] { 70, 69, 72, 75 } }
     };
 }
@@ -47,7 +48,11 @@
 
 <div class="stat-row">
     <div class="stat-tile"><div class="n">@Model.AttendanceRate.ToString("0.#")%</div><div class="l">Attendance</div></div>
-    <div class="stat-tile"><div class="n">@(next is null ? "—" : DaysUntil(DateOnly.FromDateTime(next.DueDate)).ToString())</div><div class="l">Days to next test</div></div>    <div class="stat-tile"><div class="n">@currentGrade</div><div class="l">Current grade</div></div>
+    <div class="stat-tile">
+        <div class="n">@(next?.DueDate is { } due ? DaysUntil(due).ToString() : "—")</div>
+        <div class="l">Days to next test</div>
+    </div>
+    <div class="stat-tile"><div class="n">@currentGrade</div><div class="l">Current grade</div></div>
     <div class="stat-tile"><div class="n">@house</div><div class="l">House</div></div>
 </div>
 
@@ -75,12 +80,16 @@
             @if (Model.UpcomingAssessments.Any())
             {
                 <ul class="list-plain">
-                    @foreach (var a in Model.UpcomingAssessments.OrderBy(a => a.DueDate))
+                    @foreach (var a in Model.UpcomingAssessments
+                                              .Where(a => a.DueDate.HasValue)
+                                              .OrderBy(a => a.DueDate))
                     {
-                        var days = DaysUntil(DateOnly.FromDateTime(a.DueDate)); 
+                        var days = DaysUntilNullable(a.DueDate) ?? 0;
                         <li>
                             <span><span class="gold-bar"></span><span class="item-label">@a.Name</span></span>
-                            <span class="date-pill" title="Due @a.DueDate">@(days == 0 ? "Today" : days == 1 ? "1 day" : days + " days")</span>
+                            <span class="date-pill" title="Due @a.DueDate?.ToString("dd MMM yyyy")">
+                                @(days == 0 ? "Today" : days == 1 ? "1 day" : days + " days")
+                            </span>
                         </li>
                     }
                 </ul>
