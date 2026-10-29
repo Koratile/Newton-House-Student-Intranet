@@ -290,7 +290,14 @@ public class AdminService(DBContext context) : IAdminService
             }
 
             // 4. Link parent to student via ParentStudent
-            _context.ParentStudents.Add(new ParentStudent { ParentID = parentId, StudentID = student.StudentID });
+            var parentEntity = await _context.Parents
+                .Include(p => p.Students)
+                .FirstOrDefaultAsync(p => p.ParentID == parentId);
+
+            if (parentEntity != null)
+            {
+                parentEntity.Students.Add(student);
+            }
 
             // 5. Enrol in subjects
             if (dto.SubjectIDs is { Count: > 0 })
