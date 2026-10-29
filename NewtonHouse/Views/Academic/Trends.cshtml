@@ -12,7 +12,7 @@
     Func<double, string> F = d => d.ToString("0.##", CultureInfo.InvariantCulture);
     Func<int, double> X = i => pts.Count <= 1 ? padL + plotW / 2 : padL + plotW * i / (pts.Count - 1);
     Func<double, double> Y = v => padT + plotH * (1 - (v - minY) / (maxY - minY));
-    var poly = string.Join(" ", pts.Select((p, i) => $"{F(X(i))},{F(Y(p.OverallAverage))}"));
+    var poly = string.Join(" ", pts.Select((p, i) => $"{F(X(i))},{F(Y((double)(p.OverallAverage)))}"));
 }
 
 <div class="academic-page">
@@ -45,9 +45,9 @@
                     @for (int i = 0; i < pts.Count; i++)
                     {
                         var val = pts[i].OverallAverage.ToString("0.#");
-                        <circle cx="@F(X(i))" cy="@F(Y(pts[i].OverallAverage))" r="5" fill="#00a8b9"
+                        <circle cx="@F(X(i))" cy="@F(Y((double)(pts[i].OverallAverage)))" r="5" fill="#00a8b9"
                                 stroke="#047681" stroke-width="1.5" />
-                        @Html.Raw($"<text x='{F(X(i))}' y='{F(Y(pts[i].OverallAverage) - 12)}' text-anchor='middle' font-size='12' font-weight='600' fill='#066974'>{val}</text>")
+                        @Html.Raw($"<text x='{F(X(i))}' y='{F(Y((double)(pts[i].OverallAverage)) - 12)}' text-anchor='middle' font-size='12' font-weight='600' fill='#066974'>{val}</text>")
                         @Html.Raw($"<text x='{F(X(i))}' y='{F(h - 12)}' text-anchor='middle' font-size='12' fill='#5b646c'>{pts[i].Term}</text>")
                     }
                 </svg>

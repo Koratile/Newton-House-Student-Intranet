@@ -10,7 +10,7 @@
     Func<double, string> F = d => d.ToString("0.##", CultureInfo.InvariantCulture);
     Func<int, double> X = i => pts.Count <= 1 ? padL + plotW / 2 : padL + plotW * i / (pts.Count - 1);
     Func<double, double> Y = v => padT + plotH * (1 - (v - minY) / (maxY - minY));
-    var poly = string.Join(" ", pts.Select((p, i) => $"{F(X(i))},{F(Y(p.OverallAverage))}"));
+    var poly = string.Join(" ", pts.Select((p, i) => $"{F(X(i))},{F(Y((double)(p.OverallAverage)))}"));
 }
 
 <div class="academic-page">
