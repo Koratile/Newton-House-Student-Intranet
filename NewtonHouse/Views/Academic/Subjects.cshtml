@@ -1,4 +1,5 @@
-@model IEnumerable<NewtonHouse.ViewModels.SubjectSummary>
+@using NewtonHouse.Core.Dtos.Academic
+@model List<SubjectSummaryDto>
 @{
     ViewData["Title"] = "Subjects";
     string MarkClass(double m) => m >= 80 ? "badge-green" : m >= 60 ? "badge-blue" : m >= 50 ? "badge-gold" : "badge-red";

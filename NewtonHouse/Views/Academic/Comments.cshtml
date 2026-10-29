@@ -1,4 +1,5 @@
-@model IEnumerable<NewtonHouse.ViewModels.TeacherCommentItem>
+@using NewtonHouse.Core.Dtos.Academic
+@model List<TeacherCommentSummaryDto>
 @{
     ViewData["Title"] = "Teacher Comments";
 }
@@ -21,13 +22,13 @@
     {
     <div class="ac-card">
         <div class="ac-card-body">
-            @foreach (var c in Model.OrderByDescending(x => x.DatePosted))
+                @foreach (var c in Model.OrderByDescending(x => x.CommentDate.ToString("dd MMM yyyy")))
             {
                 <div class="comment-item">
-                    <span class="who">@c.TeacherName</span>
+                        <span class="who">@c.StaffName</span>
                     <span class="badge-ac badge-blue">@c.Subject</span>
-                    <div class="when">@c.DatePosted.ToString("dd MMM yyyy")</div>
-                    <p class="text">@c.Comment</p>
+                        <div class="when">@c.CommentDate.ToString("dd MMM yyyy")</div>
+                        <p class="text">@c.CommentText</p>
                 </div>
             }
         </div>

@@ -1,5 +1,5 @@
-@using System.Globalization
-@model IEnumerable<NewtonHouse.ViewModels.AcademicTrendPoint>
+@using NewtonHouse.Core.Dtos.Academic
+@model List<AcademicTrendPointDto>
 @{
     ViewData["Title"] = "Academic Trends";
     var pts = Model.ToList();
