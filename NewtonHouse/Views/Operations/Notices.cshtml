@@ -2,7 +2,7 @@
 @{
     ViewData["Title"] = "Notices";
     var isAdmin = User.IsInRole("Admin");
-    var isStaff = User.IsInRole("Admin") || User.IsInRole("Teacher") || User.IsInRole("HeadOfDepartment");
+    var isStaff = User.IsInRole("Admin") || User.IsInRole("Teacher");
 }
 
 <div class="dash-head d-flex justify-content-between align-items-center">
@@ -10,9 +10,9 @@
         <h1>Notices</h1>
         <p>School-wide announcements.</p>
     </div>
-    @if (isAdmin)
+    @if (isAdmin || isStaff)
     {
-        <a asp-controller="Admin" asp-action="CreateNotice" class="btn btn-primary">+ Create Notice</a>
+        <a asp-controller="Operations" asp-action="CreateNotice" class="btn btn-primary">+ Create Notice</a>
     }
 </div>
 

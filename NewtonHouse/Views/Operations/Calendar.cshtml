@@ -55,7 +55,7 @@
                 var date = new DateTime(year, month, day);
                 var dayEvents = events.Where(e => e.Date.Date == date.Date).ToList();
                 var isToday = date == today;
-                var isWeekend = date.DayOfWeek == DayOfWeek.Saturday || date.DayOfWeek == DayOfWeek.Sunday;
+                var isWeekend = date.DayOfWeek == System.DayOfWeek.Saturday || date.DayOfWeek == System.DayOfWeek.Sunday;
 
                 <div class="calendar-cell @(isToday ? "today" : "") @(isWeekend ? "weekend" : "")">
                     <div class="calendar-day">@day</div>

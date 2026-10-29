@@ -8,7 +8,6 @@ using NewtonHouse.Core.Dtos.Consent;
 using NewtonHouse.Core.Dtos.Media;
 using NewtonHouse.Core.Dtos.Operations;
 using NewtonHouse.Core.Models;
-using NewtonHouse.ViewModels;   // CalendarEvent
 
 namespace NewtonHouse.Controllers;
 
@@ -27,7 +26,7 @@ public class OperationsController(ApiClient _api) : Controller
     [Authorize(Roles = "Admin,Teacher,HeadOfDepartment")]
     public IActionResult CreateNotice() => View(new CreateNoticeDto());
 
-    [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = "Admin,Teacher,HeadOfDepartment")]
+    [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = "Admin,Teacher")]
     public async Task<IActionResult> CreateNotice(CreateNoticeDto model)
     {
         if (!ModelState.IsValid) return View(model);
