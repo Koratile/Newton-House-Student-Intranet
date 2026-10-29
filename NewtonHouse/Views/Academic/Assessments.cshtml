@@ -3,7 +3,7 @@
     ViewData["Title"] = "Assessments";
     var upcoming = Model.Where(a => !a.IsCompleted).OrderBy(a => a.DueDate).ToList();
     var completed = Model.Where(a => a.IsCompleted).OrderByDescending(a => a.DueDate).ToList();
-    var today = new DateTime(2026, 8, 17);
+    var today = DateOnly.FromDateTime(DateTime.Now);
     var isTeacherOrAdmin = User.IsInRole("Teacher") || User.IsInRole("Admin") || User.IsInRole("HeadOfDepartment");
 }
 
@@ -40,13 +40,13 @@
                     <tbody>
                         @foreach (var a in upcoming)
                         {
-                            var days = (a.DueDate.Date - today.Date).Days;
+                            var days = (a.DueDate - today).Days;
                             <tr>
                                 <td>@a.AssessmentName</td>
                                 <td>@a.Subject</td>
                                 <td>@a.Type</td>
                                 <td>@a.TotalMarks</td>
-                                <td>@a.DueDate.ToString("dd MMM yyyy")</td>
+                                <td>@a.DueDate</td>
                                 <td>
                                     <span class="badge-ac @(days <= 7 ? "badge-red" : "badge-blue")">
                                         @(days == 0 ? "Today" : days > 0 ? $"in {days} days" : "Overdue")
@@ -99,7 +99,7 @@
                                 <td>@a.Subject</td>
                                 <td>@a.Type</td>
                                 <td>@a.TotalMarks</td>
-                                <td>@a.DueDate.ToString("dd MMM yyyy")</td>
+                                <td>@a.DueDate</td>
                                 @if (isTeacherOrAdmin)
                                 {
                                     <td>

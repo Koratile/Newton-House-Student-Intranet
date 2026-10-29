@@ -58,7 +58,7 @@ public class MarkRecord
     // Not in the new schema; retained as 0 for compatibility with the view.
     public double Weighting { get; set; }
 
-    public DateTime DateRecorded { get; set; }
+    public DateTime DateRecorded { get; set; }            // datetime2 NOT NULL
     public double Percentage => TotalMarks > 0 ? Math.Round(MarkObtained / TotalMarks * 100, 1) : 0;
 }
 
@@ -77,9 +77,9 @@ public class AssessmentItem
     public string AssessmentName { get; set; } = string.Empty;
     public string Subject { get; set; } = string.Empty;
     public string Type { get; set; } = string.Empty;
-    public int TotalMarks { get; set; }
+    public decimal TotalMarks { get; set; }               // was int — matches AssessmentItemDto.TotalMarks
     public double Weighting { get; set; }
-    public DateTime DueDate { get; set; }
+    public DateOnly? DueDate { get; set; }                // was DateTime — DB is date NULL
     public bool IsCompleted { get; set; }
 }
 
@@ -87,14 +87,14 @@ public class TeacherCommentItem
 {
     public string TeacherName { get; set; } = string.Empty;
     public string Subject { get; set; } = string.Empty;
-    public DateTime DatePosted { get; set; }
+    public DateOnly DatePosted { get; set; }              // was DateTime — DB is date NOT NULL
     public string Comment { get; set; } = string.Empty;
 }
 
 public class ReportCardSummary
 {
-    public int ReportCardID { get; set; }              // ← new
-    public int StudentID { get; set; }                 // ← new
+    public int ReportCardID { get; set; }
+    public int StudentID { get; set; }
 
     // was int, DB returns "Term 1" etc. as string
     public string Term { get; set; } = string.Empty;
@@ -103,10 +103,10 @@ public class ReportCardSummary
     public string Grade { get; set; } = string.Empty;
     public double AverageMark { get; set; }
     public string ClassTeacher { get; set; } = string.Empty;
-    public DateTime DateIssued { get; set; }
+    public DateTime DateIssued { get; set; }              // datetime2 NULL
 
     // "Draft", "PendingReview", "Approved", "Published", "Archived", "Withdrawn"
-    public string Status { get; set; } = string.Empty;   // ← new
+    public string Status { get; set; } = string.Empty;
 }
 
 public class LearningSupportUpdate
@@ -130,5 +130,5 @@ public class LearningSupportUpdate
     public string SupportStaff { get; set; }
 
     [Display(Name = "Date Posted")]
-    public DateTime DatePosted { get; set; }
+    public DateTime DatePosted { get; set; }              // datetime2 NOT NULL
 }

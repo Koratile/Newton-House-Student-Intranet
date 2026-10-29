@@ -52,7 +52,7 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
     }
 
     // ============================================================
-    // ACADEMIC OVERVIEW (dashboard / index tab)
+    // ACADEMIC OVERVIEW
     // ============================================================
     [HttpGet("overview")]
     public async Task<ActionResult<ApiResponse<AcademicOverviewDto>>> GetOverview([FromQuery] int? studentId)
@@ -74,12 +74,13 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
         if (student is null)
             return NotFound(ApiResponse<AcademicOverviewDto>.NotFound($"Student {id} not found."));
 
-        var today =DateTime.UtcNow;
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
 
         var upcoming = await _context.Assessments
             .AsNoTracking()
             .Where(a => a.GradeID == student.GradeID
-                     && a.DueDate >= today
+                     && a.DueDate.HasValue
+                     && a.DueDate.Value >= today
                      && a.AssessmentStatusID == AssessmentStatusCodes.Published)
             .OrderBy(a => a.DueDate)
             .Take(5)
@@ -88,8 +89,8 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
                 AssessmentID = a.AssessmentID,
                 AssessmentName = a.AssessmentName,
                 Subject = a.Subject.Description,
-                DueDate = (DateTime)a.DueDate,
-                TotalMarks = (int)a.TotalMarks,
+                DueDate = a.DueDate,          // DateOnly? → DateOnly?
+                TotalMarks = a.TotalMarks,       // decimal → decimal (was cast to int)
                 Type = a.AssessmentType.Code
             })
             .ToListAsync();
@@ -141,6 +142,41 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
         return Ok(ApiResponse<IEnumerable<GradeDto>>.Ok(grades));
     }
 
+    // ============================================================
+    // ASSESSMENT LOOKUPS / LIST
+    // ============================================================
+    [HttpGet("assessment-types")]
+    public async Task<ActionResult<ApiResponse<IEnumerable<AssessmentTypeDto>>>> GetAssessmentTypes()
+    {
+        var types = await _context.AssessmentTypes.AsNoTracking()
+            .OrderBy(t => t.SortOrder)
+            .Select(t => new AssessmentTypeDto
+            {
+                AssessmentTypeID = t.AssessmentTypeID,
+                Code = t.Code,
+                DisplayName = t.DisplayName,
+                SortOrder = t.SortOrder
+            })
+            .ToListAsync();
+        return Ok(ApiResponse<IEnumerable<AssessmentTypeDto>>.Ok(types));
+    }
+
+    [HttpGet("assessment-statuses")]
+    public async Task<ActionResult<ApiResponse<IEnumerable<AssessmentStatusDto>>>> GetAssessmentStatuses()
+    {
+        var statuses = await _context.AssessmentStatuses.AsNoTracking()
+            .OrderBy(s => s.SortOrder)
+            .Select(s => new AssessmentStatusDto
+            {
+                AssessmentStatusID = s.AssessmentStatusID,
+                Code = s.Code,
+                DisplayName = s.DisplayName,
+                SortOrder = s.SortOrder
+            })
+            .ToListAsync();
+        return Ok(ApiResponse<IEnumerable<AssessmentStatusDto>>.Ok(statuses));
+    }
+
     [HttpGet("assessments")]
     public async Task<ActionResult<ApiResponse<IEnumerable<AssessmentDto>>>> GetAssessments()
     {
@@ -150,15 +186,95 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
             {
                 AssessmentID = a.AssessmentID,
                 AssessmentName = a.AssessmentName,
+                AssessmentTypeID = a.AssessmentTypeID,
                 AssessmentTypeCode = a.AssessmentType.Code,
+                AssessmentTypeName = a.AssessmentType.DisplayName,
+                AssessmentStatusID = a.AssessmentStatusID,
                 AssessmentStatusCode = a.AssessmentStatus.Code,
-                SubjectName = a.Subject.Description,
+                AssessmentStatusName = a.AssessmentStatus.DisplayName,
+                AssessmentDate = a.AssessmentDate,           // DateOnly → DateOnly
+                DueDate = a.DueDate,                  // DateOnly? → DateOnly?
+                TotalMarks = a.TotalMarks,
+                GradeID = a.GradeID,
                 GradeName = a.Grade.GradeLevel + " " + a.Grade.ClassSymbol,
-                DueDate = a.DueDate,
-                TotalMarks = a.TotalMarks
+                SubjectID = a.SubjectID,
+                SubjectName = a.Subject.Description,
+                CreatedByStaffID = a.CreatedByStaffID,
+                CreatedByName = a.CreatedByStaff != null ? a.CreatedByStaff.User.FullName : null,
+                CreatedAt = a.CreatedAt
             })
             .ToListAsync();
         return Ok(ApiResponse<IEnumerable<AssessmentDto>>.Ok(assessments));
+    }
+
+    [HttpGet("assessments/{assessmentId:int}")]
+    public async Task<ActionResult<ApiResponse<AssessmentDto>>> GetAssessment(int assessmentId)
+    {
+        var a = await _context.Assessments.AsNoTracking()
+            .Include(x => x.Grade)
+            .Include(x => x.Subject)
+            .Include(x => x.AssessmentType)
+            .Include(x => x.AssessmentStatus)
+            .Include(x => x.CreatedByStaff).ThenInclude(s => s.User)
+            .FirstOrDefaultAsync(x => x.AssessmentID == assessmentId);
+
+        if (a is null)
+            return NotFound(ApiResponse<AssessmentDto>.NotFound("Assessment not found."));
+
+        var dto = new AssessmentDto
+        {
+            AssessmentID = a.AssessmentID,
+            AssessmentName = a.AssessmentName,
+            AssessmentTypeID = a.AssessmentTypeID,
+            AssessmentTypeCode = a.AssessmentType?.Code,
+            AssessmentTypeName = a.AssessmentType?.DisplayName,
+            AssessmentStatusID = a.AssessmentStatusID,
+            AssessmentStatusCode = a.AssessmentStatus?.Code,
+            AssessmentStatusName = a.AssessmentStatus?.DisplayName,
+            AssessmentDate = a.AssessmentDate,
+            DueDate = a.DueDate,
+            TotalMarks = a.TotalMarks,
+            GradeID = a.GradeID,
+            GradeName = $"{a.Grade?.GradeLevel} {a.Grade?.ClassSymbol}".Trim(),
+            SubjectID = a.SubjectID,
+            SubjectName = a.Subject?.Description,
+            CreatedByStaffID = a.CreatedByStaffID,
+            CreatedByName = a.CreatedByStaff?.User?.FullName,
+            CreatedAt = a.CreatedAt
+        };
+
+        return Ok(ApiResponse<AssessmentDto>.Ok(dto));
+    }
+
+    // ============================================================
+    // CREATE ASSESSMENT (HOD of subject / Teacher allocated / Admin)
+    // ============================================================
+    [HttpPost("assessments")]
+    [Authorize(Roles = "Admin,Teacher,HeadOfDepartment")]
+    public async Task<ActionResult<ApiResponse<AssessmentDto>>> CreateAssessment([FromBody] CreateAssessmentDto dto)
+    {
+        if (!ModelState.IsValid)
+            return BadRequest(ModelState);
+
+        try
+        {
+            var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            var result = await _academicsService.CreateAssignmentAsync(dto, userId);
+            return Ok(ApiResponse<AssessmentDto>.Ok(result, "Assessment created."));
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return StatusCode(403, ApiResponse<AssessmentDto>.Fail(ex.Message));
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(ApiResponse<AssessmentDto>.Fail(ex.Message));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Unexpected error creating assessment");
+            return StatusCode(500, ApiResponse<AssessmentDto>.Fail("An error occurred. Please try again."));
+        }
     }
 
     [HttpGet("student/{studentId:int}/assessments")]
@@ -185,8 +301,8 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
                 AssessmentID = a.AssessmentID,
                 AssessmentName = a.AssessmentName,
                 Subject = a.Subject.Description,
-                DueDate = (DateTime)a.DueDate,
-                TotalMarks = (int)a.TotalMarks,
+                DueDate = a.DueDate,      // DateOnly? → DateOnly?
+                TotalMarks = a.TotalMarks,   // decimal, no truncation
                 Type = a.AssessmentType.Code
             })
             .ToListAsync();
@@ -195,7 +311,7 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
     }
 
     // ============================================================
-    // MARK ENTRY ENDPOINTS (FIXED: {assessmentId})
+    // MARK ENTRY
     // ============================================================
     [HttpGet("assessments/{assessmentId:int}/mark-entry")]
     [Authorize(Roles = "Teacher,Admin,HeadOfDepartment")]
@@ -248,18 +364,83 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
             await _academicsService.UploadMarksAsync(assessmentId, request, userId);
             return Ok(ApiResponse<object>.Ok(null, "Marks saved."));
         }
-        catch (InvalidOperationException ex)
-        {
-            return BadRequest(ApiResponse<object>.Fail(ex.Message));
-        }
         catch (UnauthorizedAccessException ex)
         {
             return StatusCode(403, ApiResponse<object>.Fail(ex.Message));
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(ApiResponse<object>.Fail(ex.Message));
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Unexpected error saving marks for assessment {AssessmentId}", assessmentId);
             return StatusCode(500, ApiResponse<object>.Fail("An error occurred. Please try again."));
+        }
+    }
+
+    // ============================================================
+    // APPROVE MARKS (HOD / Principal / Admin)
+    // ============================================================
+    [HttpPost("assessments/{assessmentId:int}/approve")]
+    [Authorize(Roles = "Admin,HeadOfDepartment")]
+    public async Task<ActionResult<ApiResponse<object>>> ApproveMarks(int assessmentId)
+    {
+        try
+        {
+            var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            await _academicsService.ApproveMarksAsync(assessmentId, userId);
+            return Ok(ApiResponse<object>.Ok(null, "Marks approved and published."));
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return StatusCode(403, ApiResponse<object>.Fail(ex.Message));
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(ApiResponse<object>.Fail(ex.Message));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Unexpected error approving marks for assessment {AssessmentId}", assessmentId);
+            return StatusCode(500, ApiResponse<object>.Fail("An error occurred. Please try again."));
+        }
+    }
+
+    // ============================================================
+    // PENDING / TEACHER ASSESSMENTS
+    // ============================================================
+    [HttpGet("assessments/pending")]
+    [Authorize(Roles = "Admin,HeadOfDepartment")]
+    public async Task<ActionResult<ApiResponse<IEnumerable<AssessmentDto>>>> GetPending()
+    {
+        try
+        {
+            var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            var list = await _academicsService.GetPendingAssessmentsAsync(userId);
+            return Ok(ApiResponse<IEnumerable<AssessmentDto>>.Ok(list));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Unexpected error loading pending assessments");
+            return StatusCode(500, ApiResponse<IEnumerable<AssessmentDto>>.Fail("An error occurred."));
+        }
+    }
+
+    [HttpGet("assessments/my")]
+    [Authorize(Roles = "Teacher,HeadOfDepartment,Admin")]
+    public async Task<ActionResult<ApiResponse<IEnumerable<AssessmentDto>>>> GetMyAssessments()
+    {
+        try
+        {
+            var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            var list = await _academicsService.GetTeacherAssessmentsAsync(userId);
+            return Ok(ApiResponse<IEnumerable<AssessmentDto>>.Ok(list));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Unexpected error loading teacher assessments");
+            return StatusCode(500, ApiResponse<IEnumerable<AssessmentDto>>.Fail("An error occurred."));
         }
     }
 
@@ -353,15 +534,15 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
             .Where(r => r.StudentID == studentId && r.Mark != null)
             .Select(r => new
             {
-                r.Assessment.AssessmentDate,
+                r.Assessment.AssessmentDate,       // DateOnly — no conversion
                 Mark = r.Mark.Value,
                 Total = r.Assessment.TotalMarks
             })
             .ToListAsync();
 
         var trend = results
-        .GroupBy(x => GetTermFromDate(DateOnly.FromDateTime(x.AssessmentDate)))
-        .Select(g => new AcademicTrendPointDto
+            .GroupBy(x => GetTermFromDate(x.AssessmentDate))
+            .Select(g => new AcademicTrendPointDto
             {
                 Term = g.Key,
                 OverallAverage = g.Sum(x => x.Mark) / g.Sum(x => x.Total) * 100
@@ -428,9 +609,6 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
         return Ok(ApiResponse<IEnumerable<TeacherSummaryDto>>.Ok(teachers));
     }
 
-    // ============================================================
-    // COMMENTS (FIXED: Now returns TeacherCommentSummaryDto)
-    // ============================================================
     [HttpGet("student/{studentId:int}/comments")]
     public async Task<ActionResult<ApiResponse<IEnumerable<TeacherCommentSummaryDto>>>> GetStudentComments(int studentId)
     {
@@ -452,6 +630,7 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
         return Ok(ApiResponse<IEnumerable<TeacherCommentSummaryDto>>.Ok(comments));
     }
 
+    // ============================================================
     private static string GetTermFromDate(DateOnly date) => date.Month switch
     {
         >= 1 and <= 3 => TermPeriods.Term1,

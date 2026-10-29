@@ -5,23 +5,33 @@ using Microsoft.EntityFrameworkCore;
 using NewtonHouse.Core.Data;
 using NewtonHouse.Core.Dtos.Common;
 using NewtonHouse.Core.Dtos.Dashboard;
+using DayOfWeek = System.DayOfWeek;
 
 namespace NewtonHouse.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
-public class DashboardController(DBContext context) : ControllerBase
+public class DashboardController(DBContext context, ILogger<DashboardController> logger) : ControllerBase
 {
     private readonly DBContext _context = context;
+    private readonly ILogger<DashboardController> _logger = logger;
 
     [HttpGet("stats")]
     public async Task<ActionResult<ApiResponse<DashboardStatsDto>>> GetStats()
     {
-        var userId = int.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "0");
+        var userIdClaim = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        if (!int.TryParse(userIdClaim, out var userId) || userId == 0)
+            return Unauthorized(ApiResponse<DashboardStatsDto>.Fail("Invalid session."));
+
         var role = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value;
 
-        var dto = new DashboardStatsDto { UserRole = role };
+        var dto = new DashboardStatsDto
+        {
+            UserRole = role,
+            Staff = new StaffStatsDto()     // ← critical: avoid NRE on dto.Staff.X
+        };
+
         var user = await _context.AppUsers.AsNoTracking().FirstOrDefaultAsync(u => u.UserID == userId);
         dto.FullName = user?.FullName ?? "User";
 
@@ -30,41 +40,83 @@ public class DashboardController(DBContext context) : ControllerBase
             dto.TotalUsers = await _context.AppUsers.CountAsync();
             dto.Students = await _context.AppUsers.CountAsync(u => u.UserRole == UserRoles.Student);
             dto.Parents = await _context.AppUsers.CountAsync(u => u.UserRole == UserRoles.Parent);
-            dto.PendingApprovals = await _context.AppUsers.CountAsync(u => !u.IsActive);
+
+            // Pending = unpaid invoices (not inactive users)
+            dto.PendingApprovals = await _context.Invoices
+                .CountAsync(i => i.AmountPaid < i.Amount && i.StatusID != 5);
+
             dto.Staff.Teachers = await _context.Staff.CountAsync(s => s.JobRole == StaffMembers.Teacher);
-            dto.Staff.Support = await _context.Staff.CountAsync(s => s.JobRole == StaffMembers.Administrator);
-            dto.Staff.Leadership = await _context.Staff.CountAsync(s => s.JobRole == StaffMembers.HeadOfDepartment);
+            dto.Staff.Support = await _context.Staff.CountAsync(s => s.JobRole == StaffMembers.Support);
+            dto.Staff.Leadership = await _context.Staff.CountAsync(s =>
+                s.JobRole == StaffMembers.HeadOfDepartment ||
+                s.JobRole == StaffMembers.Principal ||
+                s.JobRole == StaffMembers.VicePrincipal);
         }
         else if (role == UserRoles.Teacher)
         {
             var staff = await _context.Staff.AsNoTracking().FirstOrDefaultAsync(s => s.UserID == userId);
             if (staff != null)
             {
-                dto.PendingMarking = await _context.Assessments.CountAsync(a => a.CreatedByStaffID == staff.StaffID && !a.AssessmentResults.Any());
-                dto.ClassesToday = await _context.StaffSubjects.CountAsync(ss => ss.StaffID == staff.StaffID);
+                // Assessments in 'Marking' status = awaiting HOD approval
+                dto.PendingMarking = await _context.Assessments
+                    .CountAsync(a => a.CreatedByStaffID == staff.StaffID
+                                 && a.AssessmentStatusID == AssessmentStatusCodes.Marking);
+
+                // Classes scheduled for today
+                var todayDow = DateTime.Today.DayOfWeek;              // System.DayOfWeek
+                byte nhDow = todayDow == DayOfWeek.Sunday
+                    ? (byte)7
+                    : (byte)((int)todayDow);                          // Mon=1…Sat=6, Sun=7
+
+                dto.ClassesToday = await _context.Timetables
+                    .CountAsync(t => t.StaffID == staff.StaffID && t.DayOfWeek == nhDow);
             }
         }
         else if (role == UserRoles.Student || role == UserRoles.Parent)
         {
             var studentId = role == UserRoles.Student
-                ? await _context.Students.Where(s => s.UserID == userId).Select(s => s.StudentID).FirstOrDefaultAsync()
-                : await _context.Students.Where(s => s.Parents.Any(p => p.User.UserID == userId)).Select(s => s.StudentID).FirstOrDefaultAsync();
+                ? await _context.Students
+                    .Where(s => s.UserID == userId)
+                    .Select(s => s.StudentID)
+                    .FirstOrDefaultAsync()
+                : await _context.Students
+                    .Where(s => s.Parents.Any(p => p.User.UserID == userId))
+                    .Select(s => s.StudentID)
+                    .FirstOrDefaultAsync();
 
             if (studentId != 0)
             {
-                var student = await _context.Students.AsNoTracking().Where(s => s.StudentID == studentId).Select(s => new { s.StudentID, s.GradeID }).FirstOrDefaultAsync();
+                var student = await _context.Students
+                    .AsNoTracking()
+                    .Where(s => s.StudentID == studentId)
+                    .Select(s => new { s.StudentID, s.GradeID })
+                    .FirstOrDefaultAsync();
+
                 if (student != null)
                 {
                     dto.AttendanceRate = await _context.vw_StudentAttendanceRates
-                        .Where(v => v.StudentID == student.StudentID).Select(v => (double)v.AttendanceRate).FirstOrDefaultAsync();
+                        .Where(v => v.StudentID == student.StudentID)
+                        .Select(v => (double?)v.AttendanceRate)
+                        .FirstOrDefaultAsync() ?? 0;
+
+                    var today = DateOnly.FromDateTime(DateTime.Today);
                     dto.UpcomingAssessments = await _context.Assessments
-                        .Where(a => a.GradeID == student.GradeID && a.DueDate >= DateTime.Today)
-                        .OrderBy(a => a.DueDate).Take(3)
-                        .Select(a => new UpcomingAssessmentDto { Name = a.AssessmentName, Subject = a.Subject.Description, DueDate = a.DueDate })
+                        .Where(a => a.GradeID == student.GradeID
+                                 && a.DueDate.HasValue
+                                 && a.DueDate.Value >= today)
+                        .OrderBy(a => a.DueDate)
+                        .Take(3)
+                        .Select(a => new UpcomingAssessmentDto
+                        {
+                            Name = a.AssessmentName,
+                            Subject = a.Subject.Description,
+                            DueDate = a.DueDate      // DateOnly? — see UpcomingAssessmentDto
+                        })
                         .ToListAsync();
                 }
             }
         }
+
         return Ok(ApiResponse<DashboardStatsDto>.Ok(dto));
     }
 }
