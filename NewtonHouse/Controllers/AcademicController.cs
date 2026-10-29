@@ -56,9 +56,9 @@ public class AcademicController(ApiClient _api) : Controller
             UpcomingAssessments = [.. (dto?.UpcomingAssessments ?? []).Select(a => new AssessmentItem
             {
                 AssessmentName = a.AssessmentName,
-                Subject = a.SubjectName,
-                Type = a.TypeCode,
-                DueDate = a.DueDate?.ToDateTime(TimeOnly.MinValue) ?? DateTime.Today
+                Subject = a.Subject,
+                Type = a.Type,
+                DueDate = a.DueDate 
             })]
         };
         return View(vm);
@@ -106,17 +106,11 @@ public class AcademicController(ApiClient _api) : Controller
         if (id is null) return Forbid();
         await LoadHeaderAsync(id.Value);
 
+        // Fetch the DTOs directly from the API
         var data = await _api.GetAsync<List<AssessmentItemDto>>($"api/academic/student/{id}/assessments");
-        var vms = (data ?? []).Select(d => new AssessmentItem
-        {
-            AssessmentName = d.AssessmentName,
-            Subject = d.SubjectName,
-            Type = d.TypeCode,
-            TotalMarks = (int)d.TotalMarks,
-            DueDate = d.DueDate?.ToDateTime(TimeOnly.MinValue) ?? DateTime.Today,
-            IsCompleted = d.DueDate.HasValue && d.DueDate.Value < DateOnly.FromDateTime(DateTime.Today)
-        }).ToList();
-        return View(vms);
+
+        // Pass them straight to the view (no mapping needed)
+        return View(data ?? new List<AssessmentItemDto>());
     }
 
     public async Task<IActionResult> Trends(int? studentId)

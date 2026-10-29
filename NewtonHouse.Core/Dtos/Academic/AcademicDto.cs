@@ -141,8 +141,8 @@ public class AssessmentDto
     public byte AssessmentStatusID { get; set; }
     public string AssessmentStatusCode { get; set; }
     public string AssessmentStatusName { get; set; }
-    public DateOnly AssessmentDate { get; set; }
-    public DateOnly? DueDate { get; set; }
+    public DateOnly? AssessmentDate { get; set; }
+    public DateTime? DueDate { get; set; }
     public decimal TotalMarks { get; set; }
     public int GradeID { get; set; }
     public string GradeName { get; set; }
@@ -153,7 +153,16 @@ public class AssessmentDto
     public DateTime CreatedAt { get; set; }
     public List<AssessmentResultDto> Results { get; set; } = [];
 }
-
+public class AssessmentItemDto
+{
+    public int AssessmentID { get; set; }
+    public string AssessmentName { get; set; }
+    public string Subject { get; set; }
+    public string Type { get; set; }
+    public decimal TotalMarks { get; set; }
+    public DateTime DueDate { get; set; }
+    public bool IsCompleted { get; set; }
+}
 public class CreateAssessmentDto
 {
     [Required, StringLength(100)]
@@ -162,8 +171,8 @@ public class CreateAssessmentDto
     public byte AssessmentTypeID { get; set; }
     public byte AssessmentStatusID { get; set; } = 1;   // Draft
     [Required]
-    public DateOnly AssessmentDate { get; set; }
-    public DateOnly? DueDate { get; set; }
+    public DateTime AssessmentDate { get; set; }
+    public DateTime? DueDate { get; set; }
     [Range(0, 1000)]
     public decimal TotalMarks { get; set; } = 100;
     [Required]
@@ -342,17 +351,6 @@ public class AcademicTrendPointDto
     public string Term { get; set; }
     public decimal OverallAverage { get; set; }
 }
-
-public class AssessmentItemDto
-{
-    public int AssessmentID { get; set; }
-    public string AssessmentName { get; set; }
-    public string SubjectName { get; set; }
-    public DateOnly? DueDate { get; set; }
-    public decimal TotalMarks { get; set; }
-    public string TypeCode { get; set; }
-}
-
 public class StudentPerformanceDto
 {
     public int StudentID { get; set; }

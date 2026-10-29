@@ -74,7 +74,7 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
         if (student is null)
             return NotFound(ApiResponse<AcademicOverviewDto>.NotFound($"Student {id} not found."));
 
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today =DateTime.UtcNow;
 
         var upcoming = await _context.Assessments
             .AsNoTracking()
@@ -87,10 +87,10 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
             {
                 AssessmentID = a.AssessmentID,
                 AssessmentName = a.AssessmentName,
-                SubjectName = a.Subject.Description,
-                DueDate = a.DueDate,
-                TotalMarks = a.TotalMarks,
-                TypeCode = a.AssessmentType.Code
+                Subject = a.Subject.Description,
+                DueDate = (DateTime)a.DueDate,
+                TotalMarks = (int)a.TotalMarks,
+                Type = a.AssessmentType.Code
             })
             .ToListAsync();
 
@@ -184,10 +184,10 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
             {
                 AssessmentID = a.AssessmentID,
                 AssessmentName = a.AssessmentName,
-                SubjectName = a.Subject.Description,
-                DueDate = a.DueDate,
-                TotalMarks = a.TotalMarks,
-                TypeCode = a.AssessmentType.Code
+                Subject = a.Subject.Description,
+                DueDate = (DateTime)a.DueDate,
+                TotalMarks = (int)a.TotalMarks,
+                Type = a.AssessmentType.Code
             })
             .ToListAsync();
 
@@ -360,8 +360,8 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
             .ToListAsync();
 
         var trend = results
-            .GroupBy(x => GetTermFromDate(x.AssessmentDate))
-            .Select(g => new AcademicTrendPointDto
+        .GroupBy(x => GetTermFromDate(DateOnly.FromDateTime(x.AssessmentDate)))
+        .Select(g => new AcademicTrendPointDto
             {
                 Term = g.Key,
                 OverallAverage = g.Sum(x => x.Mark) / g.Sum(x => x.Total) * 100

@@ -15,9 +15,9 @@ public partial class Assessment
 
     public byte AssessmentStatusID { get; set; }
 
-    public DateOnly AssessmentDate { get; set; }
+    public DateTime AssessmentDate { get; set; }
 
-    public DateOnly? DueDate { get; set; }
+    public DateTime DueDate { get; set; }
 
     public decimal TotalMarks { get; set; }
 

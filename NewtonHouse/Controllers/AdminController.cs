@@ -117,36 +117,69 @@ public class AdminController(ApiClient _api) : Controller
     [HttpGet]
     public async Task<IActionResult> CreateStudent()
     {
-        await PopulateDropdownsAsync();
-        return View(new CreateStudentDto
-        {
-            EnrolmentDate = DateOnly.FromDateTime(DateTime.Today)
-        });
+        var grades = await _api.GetAsync<List<GradeDto>>("api/academic/grades");
+        ViewBag.Grades = grades ?? new List<GradeDto>();
+
+        // Return the new DTO
+        return View(new CreateStudentWithParentDto());
     }
 
     // ------------------------------------------------------------
     // POST /Admin/CreateStudent
     // ------------------------------------------------------------
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> CreateStudent(CreateStudentDto dto)
+    public async Task<IActionResult> CreateStudent(CreateStudentWithParentDto dto)
     {
+        // 1. Check if the form is valid
         if (!ModelState.IsValid)
         {
-            await PopulateDropdownsAsync();
+            var grades = await _api.GetAsync<List<GradeDto>>("api/academic/grades");
+            ViewBag.Grades = grades ?? new List<GradeDto>();
+
+            // THIS IS THE MISSING RETURN
             return View(dto);
         }
 
         try
         {
-            await _api.PostAsync<CreateStudentDto, object>("api/admin/students", dto);
-            TempData["Success"] = "Student created successfully.";
+            // 2. Post to the new API endpoint we created
+            await _api.PostAsync<CreateStudentWithParentDto, object>("api/admin/students/with-parent", dto);
+
+            TempData["Success"] = "Student successfully enrolled!";
             return RedirectToAction("Students", "People");
         }
-        catch (HttpRequestException)
+        catch (Exception ex)
         {
-            ModelState.AddModelError("", "Could not create student. Please check the details and try again.");
-            await PopulateDropdownsAsync();
+            // 3. Handle API errors (e.g., "Username already taken")
+            ModelState.AddModelError("", ex.Message);
+
+            var grades = await _api.GetAsync<List<GradeDto>>("api/academic/grades");
+            ViewBag.Grades = grades ?? new List<GradeDto>();
+
+            // THIS IS THE OTHER MISSING RETURN
             return View(dto);
+        }
+    }
+
+    // ------------------------------------------------------------
+    // GET /Admin/GetParentByStudentId — form
+    // ------------------------------------------------------------
+    [HttpGet]
+    public async Task<IActionResult> GetParentByStudentNumber(string studentNumber)
+    {
+        try
+        {
+            var data = await _api.GetAsync<dynamic>($"api/people/students/by-number/{studentNumber}/parent");
+
+            if (data == null)
+                return Json(new { success = false, message = "Student or parent not found." });
+
+            // Return the JSON directly to the view
+            return Content(data.ToString(), "application/json");
+        }
+        catch
+        {
+            return Json(new { success = false, message = "Error fetching parent data." });
         }
     }
 

@@ -121,6 +121,31 @@ public class PeopleController(DBContext context, IMapper mapper) : ControllerBas
         return Ok(ApiResponse<IEnumerable<StaffDto>>.Ok(staff));
     }
 
+    [HttpGet("students/by-number/{studentNumber}/parent")]
+    public async Task<ActionResult<ApiResponse<object>>> GetParentByStudentNumber(string studentNumber)
+    {
+        var student = await _context.Students
+            .Include(s => s.Parents).ThenInclude(p => p.User)
+            .FirstOrDefaultAsync(s => s.StudentNum == studentNumber || s.User.Username == studentNumber);
+
+        if (student == null)
+            return NotFound(ApiResponse<object>.NotFound($"Student with number '{studentNumber}' not found."));
+
+        var parent = student.Parents.FirstOrDefault();
+        if (parent == null)
+            return NotFound(ApiResponse<object>.NotFound("No parent linked to this student."));
+
+        var parentData = new
+        {
+            parentName = parent.User.Firstname,
+            parentLast = parent.User.Lastname,
+            email = parent.User.Email,
+            phone = parent.ContactNumber
+        };
+
+        return Ok(ApiResponse<object>.Ok(parentData));
+    }
+
     [HttpGet("parents")]
     public async Task<ActionResult<ApiResponse<IEnumerable<ParentDto>>>> GetParents()
     {

@@ -1,4 +1,4 @@
-@model IEnumerable<NewtonHouse.ViewModels.AssessmentItem>
+@model List<NewtonHouse.Core.Dtos.Academic.AssessmentItemDto>
 @{
     ViewData["Title"] = "Assessments";
     var upcoming = Model.Where(a => !a.IsCompleted).OrderBy(a => a.DueDate).ToList();
