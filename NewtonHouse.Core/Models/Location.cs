@@ -15,5 +15,5 @@ public partial class Location
 
     public string MapURL { get; set; }
 
-    public virtual ICollection<Timetable> Timetables { get; set; } = [];
+    public virtual ICollection<Timetable> Timetables { get; set; } = new List<Timetable>();
 }

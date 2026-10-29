@@ -17,5 +17,5 @@ public partial class AttendanceStatus
 
     public short SortOrder { get; set; }
 
-    public virtual ICollection<AttendanceRecord> AttendanceRecords { get; set; } = [];
+    public virtual ICollection<AttendanceRecord> AttendanceRecords { get; set; } = new List<AttendanceRecord>();
 }

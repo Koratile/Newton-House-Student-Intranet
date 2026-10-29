@@ -1,4 +1,5 @@
-﻿#nullable disable
+﻿
+#nullable disable
 using System;
 using System.Collections.Generic;
 
@@ -30,9 +31,11 @@ public partial class Parent
 
     public string HomeLanguage { get; set; }
 
+    public virtual ParentAddress ParentAddress { get; set; }
+
+    public virtual ICollection<StudentConsent> StudentConsents { get; set; } = new List<StudentConsent>();
+
     public virtual AppUser User { get; set; }
 
-    public virtual ParentAddress ParentAddress { get; set; }
-    public virtual ICollection<Student> Students { get; set; } = [];
-    public virtual ICollection<StudentConsent> StudentConsents { get; set; } = [];
+    public virtual ICollection<Student> Students { get; set; } = new List<Student>();
 }

@@ -15,5 +15,5 @@ public partial class ReportCardStatus
 
     public short SortOrder { get; set; }
 
-    public virtual ICollection<ReportCard> ReportCards { get; set; } = [];
+    public virtual ICollection<ReportCard> ReportCards { get; set; } = new List<ReportCard>();
 }

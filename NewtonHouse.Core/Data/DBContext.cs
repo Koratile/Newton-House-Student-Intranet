@@ -377,7 +377,7 @@ public partial class DBContext(DbContextOptions<DBContext> options) : DbContext(
                     {
                         j.HasKey("GradeID", "SubjectID");
                         j.ToTable("GradeSubject");
-                        j.HasIndex(["SubjectID"], "IX_GradeSubject_Subject");
+                        j.HasIndex(new[] { "SubjectID" }, "IX_GradeSubject_Subject");
                     });
         });
 
@@ -594,37 +594,47 @@ public partial class DBContext(DbContextOptions<DBContext> options) : DbContext(
                     {
                         j.HasKey("ParentID", "StudentID");
                         j.ToTable("ParentStudent");
-                        j.HasIndex(["StudentID"], "IX_ParentStudent_Student");
+                        j.HasIndex(new[] { "StudentID" }, "IX_ParentStudent_Student");
                     });
         });
 
         modelBuilder.Entity<ParentAddress>(entity =>
         {
             entity.HasKey(e => e.AddressID);
+
             entity.ToTable("ParentAddress");
 
-            // Unique index: one address row per parent
-            entity.HasIndex(e => e.ParentID, "UQ_ParentAddress_ParentID")
-                  .IsUnique();
+            entity.HasIndex(e => e.ParentID, "IX_ParentAddress_ParentID");
 
-            entity.Property(e => e.AddressType).IsRequired().HasMaxLength(20);
-            entity.Property(e => e.Line1).IsRequired().HasMaxLength(200);
-            entity.Property(e => e.Line2).HasMaxLength(200);
-            entity.Property(e => e.Suburb).HasMaxLength(100);
-            entity.Property(e => e.City).IsRequired().HasMaxLength(100);
-            entity.Property(e => e.Province).IsRequired().HasMaxLength(50);
-            entity.Property(e => e.PostalCode).IsRequired().HasMaxLength(10);
+            entity.HasIndex(e => e.ParentID, "UQ_ParentAddress_OnePrimary")
+                .IsUnique()
+                .HasFilter("([IsPrimary]=(1))");
+
+            entity.Property(e => e.AddressType)
+                .IsRequired()
+                .HasMaxLength(20);
+            entity.Property(e => e.City)
+                .IsRequired()
+                .HasMaxLength(100);
             entity.Property(e => e.Country)
-                  .IsRequired().HasMaxLength(50)
-                  .HasDefaultValue("South Africa", "DF_ParentAddress_Country");
-            entity.Property(e => e.IsPrimary)
-                  .HasDefaultValue(false, "DF_ParentAddress_IsPrimary");
+                .IsRequired()
+                .HasMaxLength(50)
+                .HasDefaultValue("South Africa", "DF_ParentAddress_Country");
+            entity.Property(e => e.Line1)
+                .IsRequired()
+                .HasMaxLength(200);
+            entity.Property(e => e.Line2).HasMaxLength(200);
+            entity.Property(e => e.PostalCode)
+                .IsRequired()
+                .HasMaxLength(10);
+            entity.Property(e => e.Province)
+                .IsRequired()
+                .HasMaxLength(50);
+            entity.Property(e => e.Suburb).HasMaxLength(100);
 
-            entity.HasOne(d => d.Parent)
-                  .WithOne(p => p.ParentAddress)          // one-to-one
-                  .HasForeignKey<ParentAddress>(d => d.ParentID)
-                  .OnDelete(DeleteBehavior.Cascade)
-                  .HasConstraintName("FK_ParentAddress_Parent");
+            entity.HasOne(d => d.Parent).WithOne(p => p.ParentAddress)
+                .HasForeignKey<ParentAddress>(d => d.ParentID)
+                .HasConstraintName("FK_ParentAddress_Parent");
         });
 
         modelBuilder.Entity<Payment>(entity =>
@@ -803,16 +813,11 @@ public partial class DBContext(DbContextOptions<DBContext> options) : DbContext(
         {
             entity.HasIndex(e => e.IsActive, "IX_Staff_IsActive").HasFilter("([IsActive]=(1))");
 
-            entity.HasIndex(e => e.JobRole, "IX_Staff_JobRole");
-
             entity.HasIndex(e => e.UserID, "UQ_Staff_UserID").IsUnique();
 
             entity.Property(e => e.ContactNumber).HasMaxLength(20);
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysutcdatetime())", "DF_Staff_CreatedAt");
             entity.Property(e => e.IsActive).HasDefaultValue(true, "DF_Staff_IsActive");
-            entity.Property(e => e.JobRole)
-                .IsRequired()
-                .HasMaxLength(30);
 
             entity.HasOne(d => d.User).WithOne(p => p.Staff)
                 .HasForeignKey<Staff>(d => d.UserID)
@@ -895,9 +900,11 @@ public partial class DBContext(DbContextOptions<DBContext> options) : DbContext(
         modelBuilder.Entity<StudentAddress>(entity =>
         {
             entity.HasKey(e => new { e.StudentID, e.AddressID });
+
             entity.ToTable("StudentAddress");
 
             entity.HasIndex(e => e.AddressID, "IX_StudentAddress_AddressID");
+
             entity.HasIndex(e => e.StudentID, "UQ_StudentAddress_OnePrimary")
                   .IsUnique()
                   .HasFilter("([IsPrimary]=(1))");

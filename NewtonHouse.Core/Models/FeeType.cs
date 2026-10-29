@@ -17,5 +17,5 @@ public partial class FeeType
 
     public short SortOrder { get; set; }
 
-    public virtual ICollection<Invoice> Invoices { get; set; } = [];
+    public virtual ICollection<Invoice> Invoices { get; set; } = new List<Invoice>();
 }
