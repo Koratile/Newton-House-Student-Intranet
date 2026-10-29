@@ -432,3 +432,12 @@ public class TeacherCommentSummaryDto
     public DateOnly CommentDate { get; set; }             // date NOT NULL
     public string StaffName { get; set; }
 }
+// =========== SECTION 12 — SUBJECT TRENDS (PER TERM) ===================
+public class SubjectTrendDto
+{
+    public string Subject { get; set; }
+    public decimal Term1 { get; set; }
+    public decimal Term2 { get; set; }
+    public decimal Term3 { get; set; }
+    public decimal Change => Math.Round(Term3 - Term1, 1);
+}
