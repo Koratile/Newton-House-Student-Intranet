@@ -34,8 +34,78 @@ public class AdminController(ApiClient _api) : Controller
     [HttpGet]
     public async Task<IActionResult> Students()
     {
-        var students = await _api.GetAsync<List<StudentDto>>("api/people/students");
-        return View(students ?? []);
+        var students = await _api.GetAsync<List<StudentDto>>("api/people/students")
+                   ?? new List<StudentDto>();
+
+        var subjects = await _api.GetAsync<List<SubjectDto>>("api/academic/subjects")
+                       ?? new List<SubjectDto>();
+
+        ViewBag.Subjects = subjects;   // typed List<SubjectDto> — cast in view will work
+        return View(students);
+    }
+
+    // ------------------------------------------------------------
+    // GET /Admin/AssignSubjects?studentId=5
+    // Dedicated page: pre-checks the student's current subjects.
+    // ------------------------------------------------------------
+    [HttpGet]
+    public async Task<IActionResult> AssignSubjects(int studentId)
+    {
+        try
+        {
+            var student = await _api.GetAsync<StudentDto>($"api/people/students/{studentId}");
+            if (student == null) return NotFound();
+
+            var allSubjects = await _api.GetAsync<List<SubjectDto>>("api/academic/subjects")
+                              ?? new List<SubjectDto>();
+
+            var enrolled = await _api.GetAsync<List<SubjectSummaryDto>>(
+                               $"api/academic/student/{studentId}/subjects")
+                           ?? new List<SubjectSummaryDto>();
+
+            ViewBag.Student = student;
+            ViewBag.AllSubjects = allSubjects;
+            ViewBag.EnrolledIds = enrolled.Select(s => s.SubjectID).ToHashSet();   // HashSet for O(1) Contains in the view
+
+            return View();
+        }
+        catch (HttpRequestException ex)
+        {
+            TempData["Error"] = $"Could not load student: {ex.Message}";
+            return RedirectToAction(nameof(Students));
+        }
+    }
+
+    // ------------------------------------------------------------
+    // POST /Admin/AssignSubjects?studentId=5
+    // ------------------------------------------------------------
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> AssignSubjects(int studentId, List<int> subjectIds)
+    {
+        if (subjectIds == null || subjectIds.Count == 0)
+        {
+            TempData["Error"] = "Please select at least one subject.";
+            return RedirectToAction(nameof(AssignSubjects), new { studentId });
+        }
+
+        try
+        {
+            var payload = new
+            {
+                StudentID = studentId,
+                SubjectIDs = subjectIds
+            };
+
+            await _api.PostAsync<object, object>("api/admin/allocations/subjects", payload);
+
+            TempData["Success"] = "Subjects assigned successfully.";
+            return RedirectToAction(nameof(Students));
+        }
+        catch (HttpRequestException ex)
+        {
+            TempData["Error"] = ex.Message;
+            return RedirectToAction(nameof(AssignSubjects), new { studentId });
+        }
     }
 
     // ------------------------------------------------------------
@@ -84,6 +154,8 @@ public class AdminController(ApiClient _api) : Controller
 
     // ------------------------------------------------------------
     // POST /Admin/AssignSubjectsToStudent
+    // (Legacy modal flow — kept for backward compatibility.
+    //  Prefer the dedicated /Admin/AssignSubjects page above.)
     // ------------------------------------------------------------
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> AssignSubjectsToStudent(int studentId, List<int> subjectIds)
