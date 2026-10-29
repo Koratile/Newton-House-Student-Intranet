@@ -17,7 +17,7 @@ public class PeopleController(ApiClient _api) : Controller
         {
             StaffID = d.StaffID,
             Fullname = d.Fullname,
-            JobRole = d.JobRole,
+            UserRole = d.UserRole,
             Email = d.Email,
             ContactNumber = d.ContactNumber,
             ClassTeacherOf = d.ClassTeacherOf ?? [],

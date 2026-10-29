@@ -8,7 +8,7 @@ namespace NewtonHouse.Core.Dtos.People;
         public string Lastname { get; set; }
         public string Fullname { get; set; }
         public string Email { get; set; }
-        public string JobRole { get; set; }
+        public string UserRole { get; set; }
         public string ContactNumber { get; set; }
         public DateTime CreatedAt { get; set; }
         public bool IsActive { get; set; }
@@ -22,7 +22,7 @@ namespace NewtonHouse.Core.Dtos.People;
         public string Email { get; set; }
         public string Username { get; set; }
         public string Password { get; set; }
-        public string JobRole { get; set; }
+        public string UserRole { get; set; }
         public string ContactNumber { get; set; }
     }
     public class UpdateStaffDto
@@ -31,14 +31,14 @@ namespace NewtonHouse.Core.Dtos.People;
         public string Firstname { get; set; }
         public string Lastname { get; set; }
         public string Email { get; set; }
-        public string JobRole { get; set; }
+        public string UserRole { get; set; }
         public string ContactNumber { get; set; }
     }
     public class TeacherContactDto
     {
         public int StaffID { get; set; }
         public string Fullname { get; set; }
-        public string JobRole { get; set; }
+        public string UserRole { get; set; }
         public string Email { get; set; }
         public string ContactNumber { get; set; }
         public List<string> ClassTeacherOf { get; set; } = new();
