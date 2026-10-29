@@ -54,13 +54,16 @@ public static class FeeTypeCodes
 }
 public static class UserRoles
 {
-    public const string Admin = "Admin";
-    public const string Teacher = "Teacher";
-    public const string HeadOfDepartment = "HeadOfDepartment";
-    public const string Student = "Student";
-    public const string Parent = "Parent";
-
-    public static readonly string[] All = { Admin, Teacher, HeadOfDepartment, Student, Parent };
+        public const string Admin = "Admin";
+        public const string Teacher = "Teacher";
+        public const string HeadOfDepartment = "HeadOfDepartment";
+        public const string Student = "Student";
+        public const string Parent = "Parent";
+        // Add these if you kept them in the database constraint:
+        public const string Principal = "Principal";
+        public const string VicePrincipal = "VicePrincipal";
+        public const string Support = "Support";
+    public static readonly string[] All = { Admin, Teacher, HeadOfDepartment, Student, Parent, Principal, VicePrincipal, Support };
 }
 
 public static class StaffMembers

@@ -29,7 +29,7 @@ public class DashboardController(DBContext context, ILogger<DashboardController>
         var dto = new DashboardStatsDto
         {
             UserRole = role,
-            Staff = new StaffStatsDto()     // ← critical: avoid NRE on dto.Staff.X
+            Staff = new StaffStatsDto()     // critical: avoid NRE on dto.Staff.X
         };
 
         var user = await _context.AppUsers.AsNoTracking().FirstOrDefaultAsync(u => u.UserID == userId);
@@ -45,14 +45,14 @@ public class DashboardController(DBContext context, ILogger<DashboardController>
             dto.PendingApprovals = await _context.Invoices
                 .CountAsync(i => i.AmountPaid < i.Amount && i.StatusID != 5);
 
-            dto.Staff.Teachers = await _context.Staff.CountAsync(s => s.JobRole == StaffMembers.Teacher);
-            dto.Staff.Support = await _context.Staff.CountAsync(s => s.JobRole == StaffMembers.Support);
+            dto.Staff.Teachers = await _context.Staff.CountAsync(s => s.User.UserRole == UserRoles.Teacher);
+            dto.Staff.Support = await _context.Staff.CountAsync(s => s.User.UserRole == UserRoles.Support);
             dto.Staff.Leadership = await _context.Staff.CountAsync(s =>
-                s.JobRole == StaffMembers.HeadOfDepartment ||
-                s.JobRole == StaffMembers.Principal ||
-                s.JobRole == StaffMembers.VicePrincipal);
+                s.User.UserRole == UserRoles.HeadOfDepartment ||
+                s.User.UserRole == UserRoles.Principal ||
+                s.User.UserRole == UserRoles.VicePrincipal);
         }
-        else if (role == UserRoles.Teacher)
+        else if (role == UserRoles.Teacher || role == UserRoles.HeadOfDepartment)
         {
             var staff = await _context.Staff.AsNoTracking().FirstOrDefaultAsync(s => s.UserID == userId);
             if (staff != null)
@@ -110,7 +110,7 @@ public class DashboardController(DBContext context, ILogger<DashboardController>
                         {
                             Name = a.AssessmentName,
                             Subject = a.Subject.Description,
-                            DueDate = a.DueDate      // DateOnly? — see UpcomingAssessmentDto
+                            DueDate = a.DueDate
                         })
                         .ToListAsync();
                 }
