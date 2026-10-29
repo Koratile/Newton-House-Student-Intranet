@@ -226,17 +226,17 @@
     font-weight: 600;
     font-size: var(--nh-text-sm);
 }
-
+/* Notices changed*/
 .nh-notice-list {
     display: flex;
     flex-direction: column;
-    gap: var(--nh-space-3);
+    gap: 1.5rem;
 }
 
 .nh-notice {
-    padding: var(--nh-space-4) var(--nh-space-5);
+    padding: 1.5rem 2rem;
     border: 1px solid var(--nh-border-soft);
-    border-left: 4px solid var(--nh-teal-500);
+    border-left: 5px solid var(--nh-teal-500);
     border-radius: var(--nh-radius);
     background: var(--nh-surface);
     box-shadow: var(--nh-shadow-sm);
@@ -250,18 +250,20 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--nh-space-3);
-    margin-bottom: var(--nh-space-2);
+    gap: 1rem;
+    margin-bottom: 0.75rem;
     color: var(--nh-muted);
     font-size: var(--nh-text-xs);
 }
 
 .nh-notice-type {
-    padding: 0.15rem 0.6rem;
+    padding: 0.25rem 0.75rem;
     border-radius: var(--nh-radius-pill);
     background: var(--nh-teal-150);
     color: var(--nh-teal-800);
     font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
 }
 
 .nh-notice.is-urgent .nh-notice-type {
@@ -270,14 +272,16 @@
 }
 
 .nh-notice-title {
-    margin: 0 0 var(--nh-space-1);
+    margin: 0 0 0.5rem;
     font-size: var(--nh-text-lg);
+    font-weight: 700;
 }
 
 .nh-notice-text {
-    margin: 0 0 var(--nh-space-2);
+    margin: 0 0 1rem;
     color: var(--nh-text);
     white-space: pre-line;
+    line-height: 1.6;
 }
 
 .nh-notice-by {
