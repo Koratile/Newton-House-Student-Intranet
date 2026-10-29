@@ -99,4 +99,28 @@ public class ConsentController(IConsentService consentService, ILogger<ConsentCo
             return StatusCode(500, ApiResponse<ConsentReceiptDto>.Fail("An error occurred. Please try again."));
         }
     }
+
+    // ------------------------------------------------------------
+    // GET /api/consent/type-by-code/{code}
+    // Used by the MVC OperationsController to resolve ConsentTypeID
+    // ------------------------------------------------------------
+    [HttpGet("type-by-code/{code}")]
+    [AllowAnonymous]
+    public async Task<ActionResult<ApiResponse<int>>> GetConsentTypeIdByCode(string code)
+    {
+        try
+        {
+            var consentTypeId = await _consentService.GetConsentTypeIdByCodeAsync(code);
+
+            if (consentTypeId == 0)
+                return NotFound(ApiResponse<int>.NotFound($"No consent type with code '{code}'."));
+
+            return Ok(ApiResponse<int>.Ok(consentTypeId));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Unexpected error fetching consent type by code {Code}", code);
+            return StatusCode(500, ApiResponse<int>.Fail("An error occurred. Please try again."));
+        }
+    }
 }

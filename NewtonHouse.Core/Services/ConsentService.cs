@@ -11,6 +11,9 @@ public interface IConsentService
     Task<List<ConsentCurrentDto>> GetStudentConsentsAsync(int studentId, int callerUserId);
     Task<ConsentReceiptDto> SignConsentAsync(SignConsentRequest request, int parentUserId, string ipAddress);
     Task<ConsentDto> GetConsentByIdAsync(int consentId, int callerUserId);
+
+    // NEW: Used by the dynamic form to resolve the DB ID from the hardcoded code (e.g. "Media")
+    Task<int> GetConsentTypeIdByCodeAsync(string code);
 }
 
 public class ConsentService(DBContext db) : IConsentService
@@ -132,6 +135,18 @@ public class ConsentService(DBContext db) : IConsentService
             IpAddress = consent.IpAddress,
             Notes = consent.Notes
         };
+    }
+
+    // ------------------------------------------------------------
+    // NEW: Resolve the ConsentTypeID from the hardcoded code
+    // ------------------------------------------------------------
+    public async Task<int> GetConsentTypeIdByCodeAsync(string code)
+    {
+        var consentType = await _db.ConsentTypes
+            .AsNoTracking()
+            .FirstOrDefaultAsync(c => c.Code == code);
+
+        return consentType?.ConsentTypeID ?? 0;
     }
 
     // ------------------------------------------------------------
