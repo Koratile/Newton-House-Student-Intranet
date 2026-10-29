@@ -1,11 +1,8 @@
 @model List<NewtonHouse.Core.Dtos.Operations.NoticeDto>
 @{
     ViewData["Title"] = "Notices";
-    // Role checks for the sidebar
     var isAdmin = User.IsInRole("Admin");
-    var isTeacher = User.IsInRole("Teacher") || User.IsInRole("HeadOfDepartment");
-    var isParent = User.IsInRole("Parent");
-    var isStudent = User.IsInRole("Student");
+    var isStaff = User.IsInRole("Admin") || User.IsInRole("Teacher") || User.IsInRole("HeadOfDepartment");
 }
 
 <div class="dash-head">
@@ -18,45 +15,55 @@
     <div class="nh-alert nh-alert-success">@ok</div>
 }
 
-@if (isAdmin || isTeacher)
+@if (isStaff)
 {
-    <div class="dash-card">
+    <div class="dash-card" style="margin-bottom:1rem;">
         <div class="dash-card-body">
-            <div class="card-actions" style="margin-bottom:1rem;">
+            <div class="card-actions" style="margin:0;">
                 <a class="dash-btn" asp-action="CreateNotice">+ Create Notice</a>
             </div>
         </div>
     </div>
 }
-        @if (!Model.Any())
+
+@if (!Model.Any())
+{
+    <div class="dash-card">
+        <div class="dash-card-body">
+            <p class="ac-muted">No notices yet.</p>
+        </div>
+    </div>
+}
+else
+{
+    <div class="nh-notice-list">
+        @foreach (var n in Model)
         {
-            <p>No notices yet.</p>
-        }
-        else
-        {
-            <table class="nh-table">
-                <thead>
-                    <tr>
-                        <th>Title</th>
-                        <th>Type</th>
-                        <th>Published</th>
-                        <th style="width:180px;">Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var n in Model)
+            var urgent = n.NoticeType?.ToLower() == "urgent";
+            <div class="nh-notice @(urgent ? "is-urgent" : "")">
+                <div class="nh-notice-meta">
+                    <span class="nh-notice-type">@n.NoticeType</span>
+                    <span>@n.DatePosted.ToString("dd MMM yyyy HH:mm")</span>
+                    @if (!string.IsNullOrWhiteSpace(n.StaffName))
                     {
-                        <tr>
-                            <td>@n.NoticeName</td>
-                            <td>@n.NoticeType</td>
-                            <td>@n.DatePosted.ToString("dd MMM yyyy")</td>
-                            <td>
-                                <a class="dash-btn" asp-action="Details" asp-route-id="@n.NoticeID">View</a>
-                                <a class="dash-btn" asp-action="Edit" asp-route-id="@n.NoticeID">Edit</a>
-                                <a class="dash-btn dash-btn-danger" asp-action="Delete" asp-route-id="@n.NoticeID">Delete</a>
-                            </td>
-                        </tr>
+                        <span>· Posted by @n.StaffName</span>
                     }
-                </tbody>
-            </table>
+                </div>
+                <h2 class="nh-notice-title">@n.NoticeName</h2>
+                <p class="nh-notice-text">@n.Description</p>
+
+                @if (isAdmin)
+                {
+                    <div class="card-actions" style="margin-top:1rem;">
+                        <a class="dash-btn" asp-action="Edit" asp-route-id="@n.NoticeID">Edit</a>
+                        <form asp-action="Delete" asp-route-id="@n.NoticeID" method="post"
+                              style="display:inline;" onsubmit="return confirm('Delete this notice?');">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="dash-btn dash-btn-danger">Delete</button>
+                        </form>
+                    </div>
+                }
+            </div>
         }
+    </div>
+}
