@@ -8,22 +8,11 @@ using NewtonHouse.Core.Security;
 using NewtonHouse.Core.Services;
 using Azure.Storage.Blobs;
 
-
 var builder = WebApplication.CreateBuilder(args);
 
 // ---------- DbContext (Identity / login only — do NOT inject into MVC controllers) ----------
 builder.Services.AddDbContext<DBContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DBConnection")));
-
-// ---------- Data Protection (shared key ring with the API) ----------
-//var keysDir = Path.Combine(
-//    Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-//    ".newtonhouse-keys");
-//Directory.CreateDirectory(keysDir);
-
-//builder.Services.AddDataProtection()
-//    .SetApplicationName("NewtonHouse")
-//    .PersistKeysToFileSystem(new DirectoryInfo(keysDir));
 
 // ---------- AZURE Data Protection ---------- 
 var blobConnectionString = builder.Configuration["DataProtectionBlob"];
@@ -33,6 +22,7 @@ var blobName = "keys.xml";
 builder.Services.AddDataProtection()
     .SetApplicationName("NewtonHouse")
     .PersistKeysToAzureBlobStorage(blobConnectionString, blobContainerName, blobName);
+
 // ---------- API client ----------
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddTransient<CookieForwardHandler>();
@@ -55,22 +45,11 @@ builder.Services.AddAutoMapper(cfg => { }, typeof(MappingProfile).Assembly);
 
 var app = builder.Build();
 
-//// ---------- Seed initial data ----------
-//using (var scope = app.Services.CreateScope())
-//{
-//    var db = scope.ServiceProvider.GetRequiredService<DBContext>();
-//    var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher<AppUser>>();
-//    var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
-
-//    // db.Database.EnsureCreated();   // ← uncomment if the DB doesn't exist yet
-
-//    await DBSeeder.SeedAsync(db, hasher, logger);
-//}
 // ---------- Pipeline ----------
 if (!app.Environment.IsDevelopment())
 {
-
-    app.UseExceptionHandler("/Home/Error");
+    // FIXED: Point to your LoginController's error view, not the deleted HomeController
+    app.UseExceptionHandler("/Login/StatusCode?code=500");
     app.UseHsts();
 }
 else
@@ -78,6 +57,7 @@ else
     app.UseDeveloperExceptionPage();
 }
 
+// This handles 404s and routes them to your custom StatusCode view
 app.UseStatusCodePagesWithReExecute("/Login/StatusCode", "?code={0}");
 app.UseHttpsRedirection();
 
@@ -93,6 +73,7 @@ app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 
+// Default route is correctly set to Login/Index
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Login}/{action=Index}/{id?}");
