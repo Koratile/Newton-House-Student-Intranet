@@ -1,37 +1,55 @@
 @using NewtonHouse.Core.Dtos.Consent
+@model IReadOnlyList<ConsentFormDto>
 @{
     ViewData["Title"] = "Consent Forms";
+    var isParent = User.IsInRole("Parent");
 }
 
-<div class="dash-head">
-    <h1>Consent Forms</h1>
-    <p>Complete and sign forms digitally. Copies are automatically emailed to related parties.</p>
-</div>
+<div class="academic-page">
+    <div class="academic-header">
+        <h1>Consent Forms</h1>
+        <p>Review and sign the required forms for your child.</p>
+    </div>
 
-<div class="forms-card-grid">
+    @if (TempData["Success"] is string ok)
+    {
+        <div class="nh-alert nh-alert-success" role="status">@ok</div>
+    }
+    @if (TempData["Error"] is string err)
+    {
+        <div class="nh-alert nh-alert-danger" role="alert">@err</div>
+    }
+
     @foreach (var category in ConsentForms.Categories)
     {
-        var consentForms = ConsentForms.All.Where(f => f.Category == category.Name).ToList();
-        if (consentForms.Count == 0) { continue; }
+        <h3 class="mt-4">@category.Icon @category.Name</h3>
+        <div class="row">
+            @foreach (var form in Model.Where(f => f.Category == category.Name))
+            {
+                <div class="col-md-4 mb-3">
+                    <div class="dash-card h-100">
+                        <div class="dash-card-body">
+                            <h5>@form.Icon @form.Title</h5>
+                            <p class="text-muted small">@form.Description</p>
 
-        <section class="form-card" aria-labelledby="cat-@category.Tint">
-            <div class="form-card-icon @category.Tint" aria-hidden="true">@category.Icon</div>
-            <h2 id="cat-@category.Tint">@category.Name</h2>
-
-            <ul class="form-list">
-                @foreach (var consentForm in consentForms)
-                {
-                    <li>
-                        <a class="form-entry" asp-controller="Consent" asp-action="Index" asp-route-consent="@consentForm.Slug">
-                            <span class="form-entry-icon" aria-hidden="true">@consentForm.Icon</span>
-                            <span class="form-entry-text">
-                                <span>@consentForm.Title</span>
-                                <span class="form-desc">@consentForm.Description</span>
-                            </span>
-                        </a>
-                    </li>
-                }
-            </ul>
-        </section>
+                            @if (string.IsNullOrEmpty(form.ConsentCode))
+                            {
+                                <span class="badge bg-secondary">Not available online</span>
+                            }
+                            else if (isParent)
+                            {
+                                <a asp-action="SignForm" asp-route-slug="@form.Slug" class="btn btn-primary w-100">
+                                    Sign Now
+                                </a>
+                            }
+                            else
+                            {
+                                <span class="badge bg-info">View Only</span>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
     }
 </div>

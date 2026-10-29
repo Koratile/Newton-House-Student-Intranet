@@ -3,9 +3,12 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NewtonHouse.Core.Clients;
+using NewtonHouse.Core.Dtos.Academic;
 using NewtonHouse.Core.Dtos.Consent;
 using NewtonHouse.Core.Dtos.Media;
 using NewtonHouse.Core.Dtos.Operations;
+using NewtonHouse.Core.Models;
+using NewtonHouse.ViewModels;   // CalendarEvent
 
 namespace NewtonHouse.Controllers;
 
@@ -28,7 +31,6 @@ public class OperationsController(ApiClient _api) : Controller
     public async Task<IActionResult> CreateNotice(CreateNoticeDto model)
     {
         if (!ModelState.IsValid) return View(model);
-
         try
         {
             await _api.PostAsync<CreateNoticeDto, object>("api/operations/notices", model);
@@ -46,28 +48,16 @@ public class OperationsController(ApiClient _api) : Controller
     // CONSENTS (FORMS)
     // ==========================================
     [HttpGet]
-    public async Task<IActionResult> Consents()
+    public IActionResult Consents()
     {
-        var isParent = User.IsInRole("Parent");
-        var studentId = 0;
-        List<ConsentCurrentDto> currentConsents = [];
-
-        if (isParent)
-        {
-            var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-            studentId = await _api.GetAsync<int?>($"api/people/students/by-parent-user/{userId}") ?? 0;
-
-            if (studentId > 0)
-            {
-                currentConsents = await _api.GetAsync<List<ConsentCurrentDto>>($"api/consent/student/{studentId}") ?? [];
-            }
-        }
-
-        ViewBag.StudentId = studentId;
-        ViewBag.CurrentConsents = currentConsents;
-        return View(ConsentForms.All);
+        // Just show the static list of available forms
+        var forms = ConsentForms.All;
+        return View(forms);
     }
 
+    // ==========================================
+    // SIGN FORM (GET) - Loads the dynamic form
+    // ==========================================
     [HttpGet]
     [Authorize(Roles = "Parent")]
     public async Task<IActionResult> SignForm(string slug)
@@ -88,6 +78,9 @@ public class OperationsController(ApiClient _api) : Controller
         return View(form);
     }
 
+    // ==========================================
+    // SUBMIT CONSENT (POST) - Saves the signature
+    // ==========================================
     [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = "Parent")]
     public async Task<IActionResult> SubmitConsent(string slug, int studentId, Dictionary<string, string> fields, string parentSignature)
     {
@@ -100,7 +93,10 @@ public class OperationsController(ApiClient _api) : Controller
             return RedirectToAction(nameof(Consents));
         }
 
+        // Serialize the dynamic fields into a JSON string to store in Notes
         var jsonFields = System.Text.Json.JsonSerializer.Serialize(fields);
+
+        // Get the ConsentTypeID from the DB using the ConsentCode
         var consentTypeId = await _api.GetAsync<int>($"api/consent/type-by-code/{form.ConsentCode}");
 
         if (consentTypeId == 0)
@@ -203,5 +199,79 @@ public class OperationsController(ApiClient _api) : Controller
         {
             return NotFound();
         }
+    }
+
+    // ==========================================
+    // CALENDAR
+    // ==========================================
+    [Authorize]
+    public async Task<IActionResult> Calendar(int? year, int? month)
+    {
+        var currentYear = year ?? DateTime.Today.Year;
+        var currentMonth = month ?? DateTime.Today.Month;
+
+        if (currentMonth < 1) { currentMonth = 12; currentYear--; }
+        if (currentMonth > 12) { currentMonth = 1; currentYear++; }
+
+        ViewBag.Year = currentYear;
+        ViewBag.Month = currentMonth;
+
+        // Fetch Notices
+        var notices = new List<NoticeDto>();
+        try
+        {
+            notices = await _api.GetAsync<List<NoticeDto>>("api/operations/notices") ?? new();
+        }
+        catch (HttpRequestException) { /* silent */ }
+
+        // Fetch Assessments (Parents/Students only — depends on studentId)
+        var assessments = new List<AssessmentItemDto>();
+        var role = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value;
+        var userIdStr = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+        if ((role == "Parent" || role == "Student") && int.TryParse(userIdStr, out var userId))
+        {
+            try
+            {
+                int? studentId = role == "Student"
+                    ? await _api.GetAsync<int?>($"api/people/students/by-user/{userId}")
+                    : await _api.GetAsync<int?>($"api/people/students/by-parent-user/{userId}");
+
+                if (studentId.HasValue)
+                {
+                    var overview = await _api.GetAsync<AcademicOverviewDto>($"api/academic/overview?studentId={studentId.Value}");
+                    assessments = overview?.UpcomingAssessments ?? new();
+                }
+            }
+            catch (HttpRequestException) { /* silent */ }
+        }
+
+        // Build events list
+        var events = new List<CalendarEvent>();
+        foreach (var n in notices)
+        {
+            events.Add(new CalendarEvent
+            {
+                Date = n.DatePosted.Date,
+                Title = n.NoticeName,
+                Type = "Notice",
+                Subtitle = n.NoticeType,
+                Color = n.NoticeType?.ToLower() == "urgent" ? "#dc3545" : "#0d6efd"
+            });
+        }
+        foreach (var a in assessments)
+        {
+            events.Add(new CalendarEvent
+            {
+                Date = a.DueDate.Date,
+                Title = a.AssessmentName,
+                Type = "Assessment",
+                Subtitle = a.Subject,
+                Color = "#fd7e14"
+            });
+        }
+
+        ViewBag.Events = events;
+        return View();
     }
 }
