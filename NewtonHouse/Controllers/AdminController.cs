@@ -1,10 +1,11 @@
 ﻿#nullable disable
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NewtonHouse.Core.Clients;
 using NewtonHouse.Core.Dtos.Academic;
+using NewtonHouse.Core.Dtos.Consent;
 using NewtonHouse.Core.Dtos.People;
-using NewtonHouse.Core.Models;
 
 namespace NewtonHouse.Controllers;
 
@@ -12,7 +13,7 @@ namespace NewtonHouse.Controllers;
 public class AdminController(ApiClient _api) : Controller
 {
     // ------------------------------------------------------------
-    // GET /Admin — dashboard for all 4 admin actions
+    // GET /Admin — Admin Tools Dashboard
     // ------------------------------------------------------------
     [HttpGet]
     public async Task<IActionResult> Index()
@@ -29,82 +30,53 @@ public class AdminController(ApiClient _api) : Controller
     }
 
     // ------------------------------------------------------------
-    // GET /Admin/Students — list
+    // GET /Admin/Forms — Manage Consent Form Templates
     // ------------------------------------------------------------
     [HttpGet]
-    public async Task<IActionResult> Students()
+    public IActionResult Forms()
     {
-        var students = await _api.GetAsync<List<StudentDto>>("api/people/students")
-                   ?? new List<StudentDto>();
-
-        var subjects = await _api.GetAsync<List<SubjectDto>>("api/academic/subjects")
-                       ?? new List<SubjectDto>();
-
-        ViewBag.Subjects = subjects;   // typed List<SubjectDto> — cast in view will work
-        return View(students);
+        // We don't need to hit the API here; the ConsentForms are static definitions.
+        var forms = ConsentForms.All;
+        return View(forms);
     }
 
     // ------------------------------------------------------------
-    // GET /Admin/AssignSubjects?studentId=5
-    // Dedicated page: pre-checks the student's current subjects.
+    // GET /Admin/CreateStudent — Enrol Wizard
     // ------------------------------------------------------------
     [HttpGet]
-    public async Task<IActionResult> AssignSubjects(int studentId)
+    public async Task<IActionResult> CreateStudent()
     {
-        try
-        {
-            var student = await _api.GetAsync<StudentDto>($"api/people/students/{studentId}");
-            if (student == null) return NotFound();
+        var grades = await _api.GetAsync<List<GradeDto>>("api/academic/grades");
+        ViewBag.Grades = grades ?? new List<GradeDto>();
 
-            var allSubjects = await _api.GetAsync<List<SubjectDto>>("api/academic/subjects")
-                              ?? new List<SubjectDto>();
-
-            var enrolled = await _api.GetAsync<List<SubjectSummaryDto>>(
-                               $"api/academic/student/{studentId}/subjects")
-                           ?? new List<SubjectSummaryDto>();
-
-            ViewBag.Student = student;
-            ViewBag.AllSubjects = allSubjects;
-            ViewBag.EnrolledIds = enrolled.Select(s => s.SubjectID).ToHashSet();   // HashSet for O(1) Contains in the view
-
-            return View();
-        }
-        catch (HttpRequestException ex)
-        {
-            TempData["Error"] = $"Could not load student: {ex.Message}";
-            return RedirectToAction(nameof(Students));
-        }
+        return View(new CreateStudentWithParentDto());
     }
 
     // ------------------------------------------------------------
-    // POST /Admin/AssignSubjects?studentId=5
+    // POST /Admin/CreateStudent
     // ------------------------------------------------------------
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> AssignSubjects(int studentId, List<int> subjectIds)
+    public async Task<IActionResult> CreateStudent(CreateStudentWithParentDto dto)
     {
-        if (subjectIds == null || subjectIds.Count == 0)
+        if (!ModelState.IsValid)
         {
-            TempData["Error"] = "Please select at least one subject.";
-            return RedirectToAction(nameof(AssignSubjects), new { studentId });
+            var grades = await _api.GetAsync<List<GradeDto>>("api/academic/grades");
+            ViewBag.Grades = grades ?? new List<GradeDto>();
+            return View(dto);
         }
 
         try
         {
-            var payload = new
-            {
-                StudentID = studentId,
-                SubjectIDs = subjectIds
-            };
-
-            await _api.PostAsync<object, object>("api/admin/allocations/subjects", payload);
-
-            TempData["Success"] = "Subjects assigned successfully.";
-            return RedirectToAction(nameof(Students));
+            await _api.PostAsync<CreateStudentWithParentDto, object>("api/admin/students/with-parent", dto);
+            TempData["Success"] = "Student successfully enrolled!";
+            return RedirectToAction("Students", "People");
         }
-        catch (HttpRequestException ex)
+        catch (Exception ex)
         {
-            TempData["Error"] = ex.Message;
-            return RedirectToAction(nameof(AssignSubjects), new { studentId });
+            ModelState.AddModelError("", ex.Message);
+            var grades = await _api.GetAsync<List<GradeDto>>("api/academic/grades");
+            ViewBag.Grades = grades ?? new List<GradeDto>();
+            return View(dto);
         }
     }
 
@@ -150,117 +122,5 @@ public class AdminController(ApiClient _api) : Controller
             TempData["Error"] = "Could not allocate teacher. Please try again.";
         }
         return RedirectToAction(nameof(Index));
-    }
-
-    // ------------------------------------------------------------
-    // POST /Admin/AssignSubjectsToStudent
-    // (Legacy modal flow — kept for backward compatibility.
-    //  Prefer the dedicated /Admin/AssignSubjects page above.)
-    // ------------------------------------------------------------
-    [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> AssignSubjectsToStudent(int studentId, List<int> subjectIds)
-    {
-        if (subjectIds is null || subjectIds.Count == 0)
-        {
-            TempData["Error"] = "Please select at least one subject.";
-            return RedirectToAction(nameof(Index));
-        }
-
-        try
-        {
-            var payload = new
-            {
-                studentID = studentId,
-                subjectIDs = subjectIds
-            };
-            await _api.PostAsync<object, object>("api/admin/allocations/subjects", payload);
-            TempData["Success"] = "Subjects assigned.";
-        }
-        catch (HttpRequestException)
-        {
-            TempData["Error"] = "Could not assign subjects. Please try again.";
-        }
-        return RedirectToAction(nameof(Index));
-    }
-
-    // ------------------------------------------------------------
-    // GET /Admin/CreateStudent — form
-    // ------------------------------------------------------------
-    [HttpGet]
-    public async Task<IActionResult> CreateStudent()
-    {
-        var grades = await _api.GetAsync<List<GradeDto>>("api/academic/grades");
-        ViewBag.Grades = grades ?? new List<GradeDto>();
-
-        // Return the new DTO
-        return View(new CreateStudentWithParentDto());
-    }
-
-    // ------------------------------------------------------------
-    // POST /Admin/CreateStudent
-    // ------------------------------------------------------------
-    [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> CreateStudent(CreateStudentWithParentDto dto)
-    {
-        // 1. Check if the form is valid
-        if (!ModelState.IsValid)
-        {
-            var grades = await _api.GetAsync<List<GradeDto>>("api/academic/grades");
-            ViewBag.Grades = grades ?? new List<GradeDto>();
-
-            // THIS IS THE MISSING RETURN
-            return View(dto);
-        }
-
-        try
-        {
-            // 2. Post to the new API endpoint we created
-            await _api.PostAsync<CreateStudentWithParentDto, object>("api/admin/students/with-parent", dto);
-
-            TempData["Success"] = "Student successfully enrolled!";
-            return RedirectToAction("Students", "People");
-        }
-        catch (Exception ex)
-        {
-            // 3. Handle API errors (e.g., "Username already taken")
-            ModelState.AddModelError("", ex.Message);
-
-            var grades = await _api.GetAsync<List<GradeDto>>("api/academic/grades");
-            ViewBag.Grades = grades ?? new List<GradeDto>();
-
-            // THIS IS THE OTHER MISSING RETURN
-            return View(dto);
-        }
-    }
-
-    // ------------------------------------------------------------
-    // GET /Admin/GetParentByStudentId — form
-    // ------------------------------------------------------------
-    [HttpGet]
-    public async Task<IActionResult> GetParentByStudentNumber(string studentNumber)
-    {
-        try
-        {
-            var data = await _api.GetAsync<dynamic>($"api/people/students/by-number/{studentNumber}/parent");
-
-            if (data == null)
-                return Json(new { success = false, message = "Student or parent not found." });
-
-            // Return the JSON directly to the view
-            return Content(data.ToString(), "application/json");
-        }
-        catch
-        {
-            return Json(new { success = false, message = "Error fetching parent data." });
-        }
-    }
-
-    private async Task PopulateDropdownsAsync()
-    {
-        var subjects = await _api.GetAsync<List<SubjectDto>>("api/academic/subjects");
-        var grades = await _api.GetAsync<List<GradeDto>>("api/academic/grades");
-
-        ViewBag.Subjects = subjects ?? [];
-        ViewBag.Grades = grades ?? [];
     }
 }

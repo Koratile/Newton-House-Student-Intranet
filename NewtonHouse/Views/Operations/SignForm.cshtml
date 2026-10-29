@@ -1,0 +1,71 @@
+@using NewtonHouse.Core.Dtos.Consent
+@model ConsentFormDto
+@{
+    ViewData["Title"] = "Sign: " + Model.Title;
+    var studentId = ViewBag.StudentId as int? ?? 0;
+}
+
+<div class="academic-page">
+    <div class="academic-header">
+        <h1>@Model.Icon @Model.Title</h1>
+        <p>@Model.Description</p>
+    </div>
+
+    <div class="ac-card">
+        <div class="ac-card-body">
+            <form asp-action="SubmitConsent" method="post">
+                <input type="hidden" name="slug" value="@Model.Slug" />
+                <input type="hidden" name="studentId" value="@studentId" />
+
+                @foreach (var field in Model.Fields)
+                {
+                    <div class="nh-field mb-3">
+                        <label class="nh-label">
+                            @field.Label @(field.IsRequired ? "*" : "")
+                        </label>
+
+                        @if (field.Type == "text")
+                        {
+                            <input type="text" name="fields[@field.FieldName]" class="nh-input"
+                                   placeholder="@field.Placeholder" required="@field.IsRequired" />
+                        }
+                        else if (field.Type == "date")
+                        {
+                            <input type="date" name="fields[@field.FieldName]" class="nh-input" required="@field.IsRequired" />
+                        }
+                        else if (field.Type == "textarea")
+                        {
+                            <textarea name="fields[@field.FieldName]" class="nh-input" rows="3"
+                                      placeholder="@field.Placeholder" required="@field.IsRequired"></textarea>
+                        }
+                        else if (field.Type == "checkbox")
+                        {
+                            <div class="form-check">
+                                <input type="checkbox" name="fields[@field.FieldName]" value="true"
+                                       class="form-check-input" required="@field.IsRequired" />
+                                <label class="form-check-label">I agree</label>
+                            </div>
+                        }
+
+                        @if (!string.IsNullOrEmpty(field.HelpText))
+                        {
+                            <small class="text-muted">@field.HelpText</small>
+                        }
+                    </div>
+                }
+
+                <div class="nh-field mb-3 mt-4 p-3 bg-light border rounded">
+                    <label class="nh-label">Digital Signature</label>
+                    <input type="text" name="parentSignature" class="nh-input"
+                           placeholder="Type your full name to sign" required />
+                    <small class="text-muted">By typing your name, you agree to the terms above.</small>
+                </div>
+
+                <div class="nh-form-actions mt-4">
+                    <a asp-action="Consents" class="btn btn-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-primary">Submit & Sign</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
