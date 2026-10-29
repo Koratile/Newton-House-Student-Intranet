@@ -3,24 +3,65 @@
     ViewData["Title"] = "Create Notice";
 }
 
-<div class="dash-head">
-    <h1>Create Notice</h1>
+<div class="dash-head d-flex justify-content-between align-items-center">
+    <div>
+        <h1>Create Notice</h1>
+        <p>Post a new school-wide announcement.</p>
+    </div>
+    <a asp-action="Notices" class="btn btn-outline-secondary">&lsaquo; Back to Notices</a>
 </div>
+
+@if (TempData["Error"] is string err)
+{
+    <div class="nh-alert nh-alert-danger">@err</div>
+}
 
 <div class="dash-card">
     <div class="dash-card-body">
         <form asp-action="CreateNotice" method="post">
             @Html.AntiForgeryToken()
-            <partial name="_NoticeForm" model="Model" />
+
+            <div class="nh-field mb-3">
+                <label asp-for="NoticeName" class="nh-label">Title *</label>
+                <input asp-for="NoticeName" class="nh-input" placeholder="e.g. Weather Alert" required />
+                <span asp-validation-for="NoticeName" class="text-danger"></span>
+            </div>
+
+            <div class="nh-field mb-3">
+                <label asp-for="NoticeType" class="nh-label">Type *</label>
+                <select asp-for="NoticeType" class="nh-input" required>
+                    <option value="">-- Select Type --</option>
+                    <option value="General">General</option>
+                    <option value="Urgent">Urgent</option>
+                    <option value="Event">Event</option>
+                    <option value="Academic">Academic</option>
+                </select>
+                <span asp-validation-for="NoticeType" class="text-danger"></span>
+            </div>
+
+            <div class="nh-field mb-3">
+                <label asp-for="Description" class="nh-label">Message *</label>
+                <textarea asp-for="Description" class="nh-input" rows="6" placeholder="Write your notice here..." required></textarea>
+                <span asp-validation-for="Description" class="text-danger"></span>
+            </div>
+
+            <div class="nh-field mb-3">
+                <label class="form-check-label d-flex align-items-center gap-2">
+                    <input asp-for="IsPinned" type="checkbox" class="form-check-input" />
+                    <span>Pin this notice to the top</span>
+                </label>
+            </div>
 
             <div class="card-actions" style="margin-top:1rem;">
-                <button type="submit" class="dash-btn">Save</button>
-                <a class="dash-btn" asp-action="Notices">Cancel</a> <!-- FIXED: was Index -->
+                <button type="submit" class="btn btn-primary">Save Notice</button>
+                <a class="btn btn-outline-secondary" asp-action="Notices">Cancel</a>
             </div>
         </form>
     </div>
 </div>
 
 @section Scripts {
-    <partial name="_ValidationScriptsPartial" />
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
 }
