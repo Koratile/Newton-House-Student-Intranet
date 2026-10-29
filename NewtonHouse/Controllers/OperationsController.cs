@@ -3,9 +3,12 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NewtonHouse.Core.Clients;
+using NewtonHouse.Core.Dtos.Academic;
 using NewtonHouse.Core.Dtos.Consent;
 using NewtonHouse.Core.Dtos.Media;
 using NewtonHouse.Core.Dtos.Operations;
+using NewtonHouse.Core.Models;
+using NewtonHouse.ViewModels;   // CalendarEvent
 
 namespace NewtonHouse.Controllers;
 
@@ -196,5 +199,79 @@ public class OperationsController(ApiClient _api) : Controller
         {
             return NotFound();
         }
+    }
+
+    // ==========================================
+    // CALENDAR
+    // ==========================================
+    [Authorize]
+    public async Task<IActionResult> Calendar(int? year, int? month)
+    {
+        var currentYear = year ?? DateTime.Today.Year;
+        var currentMonth = month ?? DateTime.Today.Month;
+
+        if (currentMonth < 1) { currentMonth = 12; currentYear--; }
+        if (currentMonth > 12) { currentMonth = 1; currentYear++; }
+
+        ViewBag.Year = currentYear;
+        ViewBag.Month = currentMonth;
+
+        // Fetch Notices
+        var notices = new List<NoticeDto>();
+        try
+        {
+            notices = await _api.GetAsync<List<NoticeDto>>("api/operations/notices") ?? new();
+        }
+        catch (HttpRequestException) { /* silent */ }
+
+        // Fetch Assessments (Parents/Students only — depends on studentId)
+        var assessments = new List<AssessmentItemDto>();
+        var role = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value;
+        var userIdStr = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+        if ((role == "Parent" || role == "Student") && int.TryParse(userIdStr, out var userId))
+        {
+            try
+            {
+                int? studentId = role == "Student"
+                    ? await _api.GetAsync<int?>($"api/people/students/by-user/{userId}")
+                    : await _api.GetAsync<int?>($"api/people/students/by-parent-user/{userId}");
+
+                if (studentId.HasValue)
+                {
+                    var overview = await _api.GetAsync<AcademicOverviewDto>($"api/academic/overview?studentId={studentId.Value}");
+                    assessments = overview?.UpcomingAssessments ?? new();
+                }
+            }
+            catch (HttpRequestException) { /* silent */ }
+        }
+
+        // Build events list
+        var events = new List<CalendarEvent>();
+        foreach (var n in notices)
+        {
+            events.Add(new CalendarEvent
+            {
+                Date = n.DatePosted.Date,
+                Title = n.NoticeName,
+                Type = "Notice",
+                Subtitle = n.NoticeType,
+                Color = n.NoticeType?.ToLower() == "urgent" ? "#dc3545" : "#0d6efd"
+            });
+        }
+        foreach (var a in assessments)
+        {
+            events.Add(new CalendarEvent
+            {
+                Date = a.DueDate.Date,
+                Title = a.AssessmentName,
+                Type = "Assessment",
+                Subtitle = a.Subject,
+                Color = "#fd7e14"
+            });
+        }
+
+        ViewBag.Events = events;
+        return View();
     }
 }
