@@ -1,4 +1,6 @@
-﻿using System.Net.Http.Json;
+﻿#nullable disable
+using System.Net.Http.Json;
+using System.Security.Claims;
 using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -11,37 +13,44 @@ namespace NewtonHouse.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[AllowAnonymous]
+[Authorize]
 public class ChatbotController : ControllerBase
 {
     private readonly DBContext _db;
     private readonly IConfiguration _config;
     private readonly IHttpClientFactory _clientFactory;
+    private readonly ILogger<ChatbotController> _logger;
 
-    public ChatbotController(DBContext db, IConfiguration config, IHttpClientFactory clientFactory)
+    public ChatbotController(
+        DBContext db,
+        IConfiguration config,
+        IHttpClientFactory clientFactory,
+        ILogger<ChatbotController> logger)
     {
         _db = db;
         _config = config;
         _clientFactory = clientFactory;
+        _logger = logger;
     }
 
     [HttpPost]
-    public async Task<ActionResult<ApiResponse<ChatbotResponseDto>>> Ask([FromBody] ChatbotRequestDto? request)
+    public async Task<ActionResult<ApiResponse<ChatbotResponseDto>>> Ask([FromBody] ChatbotRequestDto request)
     {
         if (request is null || string.IsNullOrWhiteSpace(request.Message))
-        {
             return BadRequest(ApiResponse<ChatbotResponseDto>.Fail("Query cannot be empty."));
-        }
 
         var userMessage = request.Message.Trim();
         var apiKey = _config["Gemini:ApiKey"];
 
-        string studentContext = await BuildStudentContextAsync(User.Identity?.Name);
+        // Only send student data if the caller is a Student.
+        string studentContext = User.IsInRole("Student")
+            ? await BuildStudentContextAsync(User.FindFirstValue(ClaimTypes.Name))
+            : "User is not a student.";
 
+        // Fallback if the Gemini key is missing or placeholder
         if (string.IsNullOrWhiteSpace(apiKey) || apiKey.StartsWith("YOUR_"))
         {
-            var fallback = GetFallbackRoute(userMessage);
-            return Ok(ApiResponse<ChatbotResponseDto>.Ok(fallback));
+            return Ok(ApiResponse<ChatbotResponseDto>.Ok(GetFallbackRoute(userMessage)));
         }
 
         var client = _clientFactory.CreateClient("GeminiClient");
@@ -80,44 +89,43 @@ Instructions:
         try
         {
             var response = await client.PostAsJsonAsync(geminiUrl, payload);
+
             if (!response.IsSuccessStatusCode)
             {
-                return Ok(ApiResponse<ChatbotResponseDto>.Ok(new ChatbotResponseDto
-                {
-                    Reply = "Navigation assistant is currently offline.",
-                    SuggestedRoute = "/Dashboard",
-                    ActionLabel = "Dashboard"
-                }));
+                _logger.LogWarning("Gemini returned {StatusCode}", response.StatusCode);
+                return Ok(ApiResponse<ChatbotResponseDto>.Ok(GetFallbackRoute(userMessage)));
             }
 
             using var resDoc = await response.Content.ReadFromJsonAsync<JsonDocument>();
-            var content = resDoc?.RootElement
-                .GetProperty("candidates")[0]
-                .GetProperty("content")
-                .GetProperty("parts")[0]
-                .GetProperty("text")
-                .GetString();
 
-            if (!string.IsNullOrWhiteSpace(content))
+            // Try to extract candidates[0].content.parts[0].text safely.
+            if (resDoc?.RootElement.TryGetProperty("candidates", out var candidates) == true
+                && candidates.GetArrayLength() > 0
+                && candidates[0].TryGetProperty("content", out var contentEl)
+                && contentEl.TryGetProperty("parts", out var parts)
+                && parts.GetArrayLength() > 0
+                && parts[0].TryGetProperty("text", out var textEl))
             {
-                var parsed = JsonSerializer.Deserialize<ChatbotResponseDto>(content, new JsonSerializerOptions
-                {
-                    PropertyNameCaseInsensitive = true
-                });
+                var content = textEl.GetString();
 
-                if (parsed is not null)
+                if (!string.IsNullOrWhiteSpace(content))
                 {
-                    return Ok(ApiResponse<ChatbotResponseDto>.Ok(parsed));
+                    var parsed = JsonSerializer.Deserialize<ChatbotResponseDto>(content, new JsonSerializerOptions
+                    {
+                        PropertyNameCaseInsensitive = true
+                    });
+
+                    if (parsed is not null)
+                        return Ok(ApiResponse<ChatbotResponseDto>.Ok(parsed));
                 }
             }
 
-            return Ok(ApiResponse<ChatbotResponseDto>.Ok(new ChatbotResponseDto
-            {
-                Reply = "Navigation is available on the main menu."
-            }));
+            _logger.LogInformation("Gemini response had no usable content — using fallback.");
+            return Ok(ApiResponse<ChatbotResponseDto>.Ok(GetFallbackRoute(userMessage)));
         }
-        catch
+        catch (Exception ex)
         {
+            _logger.LogWarning(ex, "Chatbot request failed — returning fallback.");
             return Ok(ApiResponse<ChatbotResponseDto>.Ok(new ChatbotResponseDto
             {
                 Reply = "Assistant is momentarily unavailable. Please check the side navigation menu."
@@ -125,12 +133,10 @@ Instructions:
         }
     }
 
-    private async Task<string> BuildStudentContextAsync(string? username)
+    private async Task<string> BuildStudentContextAsync(string username)
     {
         if (string.IsNullOrEmpty(username))
-        {
             return "User is not currently logged in as a student.";
-        }
 
         try
         {
@@ -143,9 +149,7 @@ Instructions:
                 .FirstOrDefaultAsync(s => s.User.Username == username);
 
             if (student is null)
-            {
                 return "User is not currently logged in as a student.";
-            }
 
             var resultsSummary = student.AssessmentResults
                 .Take(5)
@@ -156,8 +160,9 @@ Instructions:
                    $"Recent Assessment Marks:\n" +
                    (resultsSummary.Any() ? string.Join("\n", resultsSummary) : "No graded assessments recorded yet.");
         }
-        catch
+        catch (Exception ex)
         {
+            _logger.LogWarning(ex, "Failed to build student context for chatbot.");
             return "User is not currently logged in as a student.";
         }
     }

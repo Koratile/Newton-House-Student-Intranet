@@ -4,9 +4,9 @@
     "http": {
       "commandName": "Project",
       "dotnetRunMessages": true,
-      "launchBrowser": true,
+      "launchBrowser": false,
       "launchUrl": "swagger",
-      "applicationUrl": "https://newtonhouse-web-ewb8bwd8awcudvc6.southafricanorth-01.azurewebsites.net",
+      "applicationUrl": "https://newtonhouse-api-fae2h7d7ezb5arfn.southafricanorth-01.azurewebsites.net",
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development"
       }
@@ -14,9 +14,9 @@
     "https": {
       "commandName": "Project",
       "dotnetRunMessages": true,
-      "launchBrowser": true,
+      "launchBrowser": false,
       "launchUrl": "swagger",
-      "applicationUrl": "https://localhost:7322;https://newtonhouse-web-ewb8bwd8awcudvc6.southafricanorth-01.azurewebsites.net",
+      "applicationUrl": "https://localhost:7322;https://newtonhouse-api-fae2h7d7ezb5arfn.southafricanorth-01.azurewebsites.net",
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development"
       }

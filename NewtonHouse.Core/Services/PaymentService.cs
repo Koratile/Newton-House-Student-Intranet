@@ -2,7 +2,6 @@
 using Microsoft.EntityFrameworkCore;
 using NewtonHouse.Core.Data;
 using NewtonHouse.Core.Dtos.Payments;
-using NewtonHouse.Core.Models;
 using NewtonHouse.Core.Services;
 
 namespace NewtonHouse.Core.Services;
@@ -19,13 +18,13 @@ public class PaymentService : IPaymentService
     public async Task<List<InvoiceSummaryDto>> GetStatementsForParentAsync(int parentUserId)
     {
         // TODO: Implement database query
-        return new List<InvoiceSummaryDto>();
+        return [];
     }
 
     public async Task<List<PaymentHistoryDto>> GetPaymentHistoryAsync(int invoiceId, int parentUserId)
     {
         // TODO: Implement database query
-        return new List<PaymentHistoryDto>();
+        return [];
     }
 
     public async Task<InvoiceSummaryDto> InitiatePaymentAsync(InitiatePaymentDto dto, int parentUserId)
@@ -37,7 +36,7 @@ public class PaymentService : IPaymentService
     public async Task<List<InvoiceSummaryDto>> GetFeeRemindersAsync(int parentUserId)
     {
         // TODO: Implement database query
-        return new List<InvoiceSummaryDto>();
+        return [];
     }
 
     public async Task<ProofOfPaymentDto> UploadProofAsync(int paymentId, IFormFile file, int parentUserId)

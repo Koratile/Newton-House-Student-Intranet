@@ -38,7 +38,7 @@ public class ApiResponseTests
     [Fact]
     public void Fail_WithErrors_CarriesThemThrough()
     {
-        var response = ApiResponse<object>.Fail("invalid", new List<string> { "field A" });
+        var response = ApiResponse<object>.Fail("invalid", ["field A"]);
 
         response.Success.Should().BeFalse();
         response.Errors.Should().ContainSingle().Which.Should().Be("field A");

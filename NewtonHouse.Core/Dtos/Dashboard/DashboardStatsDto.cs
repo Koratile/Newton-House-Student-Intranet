@@ -34,5 +34,5 @@ public class UpcomingAssessmentDto
 {
     public string Name { get; set; }
     public string Subject { get; set; }
-    public DateOnly DueDate { get; set; }
+    public DateTime DueDate { get; set; }
 }

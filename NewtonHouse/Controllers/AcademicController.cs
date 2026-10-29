@@ -53,13 +53,13 @@ public class AcademicController(ApiClient _api) : Controller
             OverallAverage = (double)(dto?.OverallAverage ?? 0),
             SubjectCount = dto?.SubjectCount ?? 0,
             UpcomingAssessmentCount = dto?.UpcomingAssessmentCount ?? 0,
-            UpcomingAssessments = (dto?.UpcomingAssessments ?? []).Select(a => new AssessmentItem
+            UpcomingAssessments = [.. (dto?.UpcomingAssessments ?? []).Select(a => new AssessmentItem
             {
                 AssessmentName = a.AssessmentName,
-                Subject = a.SubjectName,
-                Type = a.TypeCode,
-                DueDate = a.DueDate?.ToDateTime(TimeOnly.MinValue) ?? DateTime.Today
-            }).ToList()
+                Subject = a.Subject,
+                Type = a.Type,
+                DueDate = a.DueDate 
+            })]
         };
         return View(vm);
     }
@@ -106,17 +106,11 @@ public class AcademicController(ApiClient _api) : Controller
         if (id is null) return Forbid();
         await LoadHeaderAsync(id.Value);
 
+        // Fetch the DTOs directly from the API
         var data = await _api.GetAsync<List<AssessmentItemDto>>($"api/academic/student/{id}/assessments");
-        var vms = (data ?? []).Select(d => new AssessmentItem
-        {
-            AssessmentName = d.AssessmentName,
-            Subject = d.SubjectName,
-            Type = d.TypeCode,
-            TotalMarks = (int)d.TotalMarks,
-            DueDate = d.DueDate?.ToDateTime(TimeOnly.MinValue) ?? DateTime.Today,
-            IsCompleted = d.DueDate.HasValue && d.DueDate.Value < DateOnly.FromDateTime(DateTime.Today)
-        }).ToList();
-        return View(vms);
+
+        // Pass them straight to the view (no mapping needed)
+        return View(data ?? new List<AssessmentItemDto>());
     }
 
     public async Task<IActionResult> Trends(int? studentId)
@@ -127,7 +121,7 @@ public class AcademicController(ApiClient _api) : Controller
 
         var data = await _api.GetAsync<List<AcademicTrendPointDto>>($"api/academic/student/{id}/trends");
         var vms = (data ?? []).Select(t => new AcademicTrendPoint { Term = t.Term, OverallAverage = (double)t.OverallAverage }).ToList();
-        ViewBag.SubjectTrends = new List<SubjectTrend>();
+        ViewBag.SubjectTrends = vms;
         return View(vms);
     }
 
@@ -193,10 +187,25 @@ public class AcademicController(ApiClient _api) : Controller
     [Authorize(Roles = "Teacher,Admin,HeadOfDepartment")]
     public async Task<IActionResult> EnterMarks(int assessmentId)
     {
-        var data = await _api.GetAsync<JsonElement>($"api/academic/assessments/{assessmentId}/mark-entry");
-        ViewBag.AssessmentID = assessmentId;
-        ViewBag.Data = data;
-        return View(); // Will look for Views/Academic/EnterMarks.cshtml
+        if (assessmentId <= 0)
+        {
+            // Redirect back to Assessments page with an error
+            TempData["Error"] = "Invalid assessment ID. Please select an assessment from the list.";
+            return RedirectToAction(nameof(Assessments));
+        }
+
+        try
+        {
+            var data = await _api.GetAsync<JsonElement>($"api/academic/assessments/{assessmentId}/mark-entry");
+            ViewBag.AssessmentID = assessmentId;
+            ViewBag.Data = data;
+            return View();
+        }
+        catch (HttpRequestException ex) when (ex.Message.Contains("404"))
+        {
+            TempData["Error"] = $"Assessment with ID {assessmentId} was not found in the database.";
+            return RedirectToAction(nameof(Assessments));
+        }
     }
 
     [HttpPost]
@@ -206,7 +215,7 @@ public class AcademicController(ApiClient _api) : Controller
         try
         {
             var marks = JsonSerializer.Deserialize<List<MarkEntryItem>>(marksJson);
-            var payload = new { marks = marks };
+            var payload = new { marks };
             await _api.PostAsync<object, object>($"api/academic/assessments/{assessmentId}/marks", payload);
             return Json(new { success = true });
         }

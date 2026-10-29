@@ -1,50 +1,102 @@
 ﻿#nullable disable
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using NewtonHouse.Api.Services;
 using NewtonHouse.Core.Dtos.Common;
 using NewtonHouse.Core.Dtos.Consent;
-using System.Security.Claims;
+using NewtonHouse.Core.Services;
 
 namespace NewtonHouse.Api.Controllers;
 
 [ApiController]
-[Route("api/[controller]")]   // ✅ fixed typo
+[Route("api/[controller]")]
 [Authorize]
-public class ConsentController : ControllerBase
+public class ConsentController(IConsentService consentService, ILogger<ConsentController> logger) : ControllerBase
 {
-    private readonly IConsentService _consentService;
+    private readonly IConsentService _consentService = consentService;
+    private readonly ILogger<ConsentController> _logger = logger;
 
-    public ConsentController(IConsentService consentService)
-    {
-        _consentService = consentService;
-    }
-
+    // ------------------------------------------------------------
+    // GET /api/consent/student/{studentId}
+    // ------------------------------------------------------------
     [HttpGet("student/{studentId:int}")]
     public async Task<ActionResult<ApiResponse<List<ConsentCurrentDto>>>> GetStudentConsents(int studentId)
-    {
-        var result = await _consentService.GetStudentConsentsAsync(studentId);
-        return Ok(ApiResponse<List<ConsentCurrentDto>>.Ok(result));
-    }
-
-    [HttpPost("sign")]
-    [Authorize(Roles = "Parent")]
-    public async Task<ActionResult<ApiResponse<ConsentReceiptDto>>> SignConsent([FromBody] SignConsentRequest request)
     {
         try
         {
             var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            var result = await _consentService.GetStudentConsentsAsync(studentId, userId);
+            return Ok(ApiResponse<List<ConsentCurrentDto>>.Ok(result));
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return StatusCode(403, ApiResponse<List<ConsentCurrentDto>>.Fail(ex.Message));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Unexpected error fetching consents for student {StudentId}", studentId);
+            return StatusCode(500, ApiResponse<List<ConsentCurrentDto>>.Fail("An error occurred. Please try again."));
+        }
+    }
 
-            // Capture IP address for POPIA compliance
+    // ------------------------------------------------------------
+    // GET /api/consent/{consentId}
+    // ------------------------------------------------------------
+    [HttpGet("{consentId:int}")]
+    public async Task<ActionResult<ApiResponse<ConsentDto>>> GetConsent(int consentId)
+    {
+        try
+        {
+            var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            var result = await _consentService.GetConsentByIdAsync(consentId, userId);
+            return Ok(ApiResponse<ConsentDto>.Ok(result));
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return StatusCode(403, ApiResponse<ConsentDto>.Fail(ex.Message));
+        }
+        catch (InvalidOperationException ex)
+        {
+            return NotFound(ApiResponse<ConsentDto>.Fail(ex.Message));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Unexpected error fetching consent {ConsentId}", consentId);
+            return StatusCode(500, ApiResponse<ConsentDto>.Fail("An error occurred. Please try again."));
+        }
+    }
+
+    // ------------------------------------------------------------
+    // POST /api/consent/sign
+    // ------------------------------------------------------------
+    [HttpPost("sign")]
+    [Authorize(Roles = "Parent")]
+    public async Task<ActionResult<ApiResponse<ConsentReceiptDto>>> SignConsent([FromBody] SignConsentRequest request)
+    {
+        if (!ModelState.IsValid)
+            return BadRequest(ModelState);
+
+        try
+        {
+            var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
             var ipAddress = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "127.0.0.1";
 
             var receipt = await _consentService.SignConsentAsync(request, userId, ipAddress);
 
             return Ok(ApiResponse<ConsentReceiptDto>.Ok(receipt, "Form signed successfully."));
         }
-        catch (Exception ex)
+        catch (UnauthorizedAccessException ex)
+        {
+            return StatusCode(403, ApiResponse<ConsentReceiptDto>.Fail(ex.Message));
+        }
+        catch (InvalidOperationException ex)
         {
             return BadRequest(ApiResponse<ConsentReceiptDto>.Fail(ex.Message));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Unexpected error signing consent");
+            return StatusCode(500, ApiResponse<ConsentReceiptDto>.Fail("An error occurred. Please try again."));
         }
     }
 }

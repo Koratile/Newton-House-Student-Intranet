@@ -71,7 +71,7 @@
 
             document.getElementById('saveStatus').textContent = 'Saving...';
 
-            const res = await fetch(`/MarkEntry/Save?assessmentId=@ViewBag.AssessmentID`, {
+            const res = await fetch(`/MarkEntry/SaveMarks?assessmentId=@ViewBag.AssessmentID`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
                 body: `marksJson=${encodeURIComponent(JSON.stringify(marks))}`

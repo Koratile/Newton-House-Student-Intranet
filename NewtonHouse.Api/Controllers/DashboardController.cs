@@ -5,7 +5,6 @@ using Microsoft.EntityFrameworkCore;
 using NewtonHouse.Core.Data;
 using NewtonHouse.Core.Dtos.Common;
 using NewtonHouse.Core.Dtos.Dashboard;
-using NewtonHouse.Core.Models;
 
 namespace NewtonHouse.Api.Controllers;
 
@@ -59,9 +58,9 @@ public class DashboardController(DBContext context) : ControllerBase
                     dto.AttendanceRate = await _context.vw_StudentAttendanceRates
                         .Where(v => v.StudentID == student.StudentID).Select(v => (double)v.AttendanceRate).FirstOrDefaultAsync();
                     dto.UpcomingAssessments = await _context.Assessments
-                        .Where(a => a.GradeID == student.GradeID && a.DueDate >= DateOnly.FromDateTime(DateTime.Today))
+                        .Where(a => a.GradeID == student.GradeID && a.DueDate >= DateTime.Today)
                         .OrderBy(a => a.DueDate).Take(3)
-                        .Select(a => new UpcomingAssessmentDto { Name = a.AssessmentName, Subject = a.Subject.Description, DueDate = a.DueDate.Value })
+                        .Select(a => new UpcomingAssessmentDto { Name = a.AssessmentName, Subject = a.Subject.Description, DueDate = a.DueDate })
                         .ToListAsync();
                 }
             }

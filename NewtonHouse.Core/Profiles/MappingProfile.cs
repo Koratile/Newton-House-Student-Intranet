@@ -2,7 +2,6 @@
 using AutoMapper;
 using NewtonHouse.Core.Data;
 using NewtonHouse.Core.Dtos.Academic;
-using NewtonHouse.Core.Dtos.Location;
 using NewtonHouse.Core.Dtos.Media;
 using NewtonHouse.Core.Dtos.Operations;
 using NewtonHouse.Core.Dtos.People;

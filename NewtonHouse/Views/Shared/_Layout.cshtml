@@ -3,6 +3,22 @@
     var cc = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
     string Active(string controller) => string.Equals(cc, controller, StringComparison.OrdinalIgnoreCase) ? "active" : "";
     string? Current(string controller) => string.Equals(cc, controller, StringComparison.OrdinalIgnoreCase) ? "page" : null;
+
+    // Action-aware variants, for menu items that share a controller (e.g. Notices / Forms / Gallery / Maps).
+    var ca = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+    bool At(string controller, params string[] actions) =>
+        string.Equals(cc, controller, StringComparison.OrdinalIgnoreCase)
+        && (actions.Length == 0 || actions.Any(a => string.Equals(ca, a, StringComparison.OrdinalIgnoreCase)));
+    string ActiveAt(bool on) => on ? "active" : "";
+    string? CurrentAt(bool on) => on ? "page" : null;
+    var onNotices = At("Operations", "Notices", "CreateNotice", "UpdateNotice", "DeleteNotice", "Details");
+    var onForms = At("Operations", "Consents") || At("Consent");
+    var onGallery = At("Operations", "Gallery", "MediaDetails");
+    var onMaps = At("Operations", "Maps");
+    var onMarkEntry = At("Academic", "EnterMarks");
+    var onAcademic = At("Academic") && !onMarkEntry;
+    var onContacts = At("People", "Contacts", "Details");
+    var onStudents = At("People", "Students") || At("Admin");
     var displayName = User.GetDisplayName();
     var role = User.GetRole();
     var sessionSeconds = (int)SecurityServiceExtensions.SessionTimeout.TotalSeconds;
@@ -104,13 +120,13 @@
                         <span>Dashboard</span>
                     </a>
 
-                    <a asp-controller="Operations" asp-action="Notices" class="@Active("Operations")" aria-current="@Current("Operations")">
+                    <a asp-controller="Operations" asp-action="Notices" class="@ActiveAt(onNotices)" aria-current="@CurrentAt(onNotices)">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 8 A6 6 0 0 0 6 8 C6 15 3 17 3 17 H21 C21 17 18 15 18 8 Z" /><path d="M10 21 H14" /></svg>
                         <span>Notices</span>
                     </a>
 
                     <!-- ACADEMIC (Everyone) -->
-                    <a asp-controller="Academic" asp-action="Index" class="@Active("Academic")" aria-current="@Current("Academic")">
+                    <a asp-controller="Academic" asp-action="Index" class="@ActiveAt(onAcademic)" aria-current="@CurrentAt(onAcademic)">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 10 L12 5 2 10 12 15 22 10 Z" /><path d="M6 12 V17 C6 18 9 20 12 20 C15 20 18 18 18 17 V12" /></svg>
                         <span>Academic</span>
                     </a>
@@ -118,26 +134,23 @@
                     <!-- MARKS ENTRY (Teachers/Admins only) -->
                     @if (isTeacher || isAdmin)
                     {
-                        <a asp-controller="Academic" asp-action="EnterMarks" class="@Active("Academic")" aria-current="@Current("Academic")">
+                        <a asp-controller="Academic" asp-action="EnterMarks" class="@ActiveAt(onMarkEntry)" aria-current="@CurrentAt(onMarkEntry)">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" /></svg>
                             <span>Mark Entry</span>
                         </a>
                     }
 
                     <!-- CONTACTS (Everyone) -->
-                    <a asp-controller="People" asp-action="Contacts" class="@Active("People")" aria-current="@Current("People")">
+                    <a asp-controller="People" asp-action="Contacts" class="@ActiveAt(onContacts)" aria-current="@CurrentAt(onContacts)">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2" /><circle cx="12" cy="10" r="2.5" /><path d="M8 17 C8 14.5 10 13.5 12 13.5 C14 13.5 16 14.5 16 17" /></svg>
                         <span>Contacts</span>
                     </a>
 
-                    <!-- CONSENTS (Parents/Admins only) -->
-                    @if (isParent || isAdmin)
-                    {
-                        <a asp-controller="Operations" asp-action="Consents" class="@Active("Operations")" aria-current="@Current("Operations")">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 2 H14 L19 7 V22 H6 Z" /><path d="M14 2 V7 H19" /><path d="M9 15 L11 17 L15 13" /></svg>
-                            <span>Consents</span>
-                        </a>
-                    }
+                    <!-- DIGITAL FORMS (Everyone — see user manual section 4) -->
+                    <a asp-controller="Operations" asp-action="Consents" class="@ActiveAt(onForms)" aria-current="@CurrentAt(onForms)">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 2 H14 L19 7 V22 H6 Z" /><path d="M14 2 V7 H19" /><path d="M9 15 L11 17 L15 13" /></svg>
+                        <span>Forms</span>
+                    </a>
 
                     <!-- FEES/PAYMENTS (Parents & Admins) -->
                     @if (isParent)
@@ -158,18 +171,18 @@
                     <!-- ADMIN ONLY: Student Management -->
                     @if (isAdmin)
                     {
-                        <a asp-controller="People" asp-action="Students" class="@Active("People")" aria-current="@Current("People")">
+                        <a asp-controller="People" asp-action="Students" class="@ActiveAt(onStudents)" aria-current="@CurrentAt(onStudents)">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20 C2.5 15.5 5.5 14 9 14 C12.5 14 15.5 15.5 15.5 20" /><circle cx="17" cy="9" r="2.5" /><path d="M16 14.2 C19 14.2 21.5 15.5 21.5 19" /></svg>
                             <span>Students</span>
                         </a>
                     }
 
                     <!-- GALLERY & MAPS (Everyone) -->
-                    <a asp-controller="Operations" asp-action="Gallery" class="@Active("Operations")" aria-current="@Current("Operations")">
+                    <a asp-controller="Operations" asp-action="Gallery" class="@ActiveAt(onGallery)" aria-current="@CurrentAt(onGallery)">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><path d="M21 16 L15 10 4 21" /></svg>
                         <span>Gallery</span>
                     </a>
-                    <a asp-controller="Operations" asp-action="Maps" class="@Active("Operations")" aria-current="@Current("Operations")">
+                    <a asp-controller="Operations" asp-action="Maps" class="@ActiveAt(onMaps)" aria-current="@CurrentAt(onMaps)">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21 C12 21 5 14 5 9 A7 7 0 0 1 19 9 C19 14 12 21 12 21 Z" /><circle cx="12" cy="9" r="2.5" /></svg>
                         <span>Maps</span>
                     </a>

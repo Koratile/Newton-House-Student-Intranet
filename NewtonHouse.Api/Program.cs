@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
-using NewtonHouse.Api.Services;
 using NewtonHouse.Api.Middleware;
 using NewtonHouse.Core.Data;
 using NewtonHouse.Core.Models;
@@ -120,17 +119,17 @@ builder.Services.AddHttpClient("GeminiClient");
 
 var app = builder.Build();
 
-// ---------- Seed initial data ----------
-using (var scope = app.Services.CreateScope())
-{
-    var db = scope.ServiceProvider.GetRequiredService<DBContext>();
-    var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher<AppUser>>();
-    var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
+//// ---------- Seed initial data ----------
+//using (var scope = app.Services.CreateScope())
+//{
+//    var db = scope.ServiceProvider.GetRequiredService<DBContext>();
+//    var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher<AppUser>>();
+//    var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
 
-    // db.Database.EnsureCreated();   // ← uncomment if the DB doesn't exist yet
+//    // db.Database.EnsureCreated();   // ← uncomment if the DB doesn't exist yet
 
-    await DBSeeder.SeedAsync(db, hasher, logger);
-}
+//    await DBSeeder.SeedAsync(db, hasher, logger);
+//}
 
 if (app.Environment.IsDevelopment())
 {

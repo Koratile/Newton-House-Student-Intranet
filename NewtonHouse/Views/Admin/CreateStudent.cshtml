@@ -1,102 +1,204 @@
 ﻿@using NewtonHouse.Core.Dtos.People
-@model CreateStudentDto
+@using NewtonHouse.Core.Dtos.Academic
+@model CreateStudentWithParentDto
 
 @{
     ViewData["Title"] = "Enrol New Student";
+    var grades = ViewBag.Grades as List<GradeDto> ?? [];
 }
 
-<div class="container mt-4">
-    <div class="d-flex justify-content-between align-items-center mb-3">
+<div class="dash-head d-flex justify-content-between align-items-center mb-4">
+    <div>
         <h2>Enrol New Student</h2>
-        <a asp-action="Index" class="btn btn-outline-secondary">Back to Admin</a>
+        <p class="text-muted">Follow the steps to create a new student profile.</p>
     </div>
+    <a asp-controller="People" asp-action="Students" class="btn btn-outline-secondary">Back to Students</a>
+</div>
 
-    @if (TempData["Error"] != null)
-    {
-        <div class="alert alert-danger">@TempData["Error"]</div>
-    }
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
 
-    <div class="card shadow-sm">
-        <div class="card-body">
-            <form asp-action="CreateStudent" method="post">
+<div class="dash-card">
+    <div class="dash-card-body">
 
-                <h5 class="mb-3 text-primary">Personal Details</h5>
-                <div class="row mb-3">
-                    <div class="col-md-6">
-                        <label asp-for="Firstname" class="form-label">First Name</label>
-                        <input asp-for="Firstname" class="form-control" />
-                        <span asp-validation-for="Firstname" class="text-danger"></span>
+        <!-- TABS -->
+        <ul class="nav nav-tabs mb-4" id="enrolTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="sibling-tab" data-bs-toggle="tab" data-bs-target="#sibling" type="button" role="tab">1. Family Check</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link disabled" id="parent-tab" data-bs-toggle="tab" data-bs-target="#parent" type="button" role="tab">2. Parent Info</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link disabled" id="student-tab" data-bs-toggle="tab" data-bs-target="#student" type="button" role="tab">3. Student Info</button>
+            </li>
+        </ul>
+
+        <form asp-action="EnrolWizard" method="post">
+            <div class="tab-content" id="enrolTabsContent">
+
+                <!-- STEP 1: Sibling -->
+                <div class="tab-pane fade show active" id="sibling" role="tabpanel">
+                    <h5>Does this student have an existing sibling at the school?</h5>
+                    <div class="mt-3">
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input" type="radio" name="HasExistingSibling" id="hasSiblingYes" value="true" onchange="toggleSiblingInput()" />
+                            <label class="form-check-label" for="hasSiblingYes">Yes</label>
+                        </div>
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input" type="radio" name="HasExistingSibling" id="hasSiblingNo" value="false" onchange="toggleSiblingInput()" checked />
+                            <label class="form-check-label" for="hasSiblingNo">No</label>
+                        </div>
                     </div>
-                    <div class="col-md-6">
-                        <label asp-for="Lastname" class="form-label">Last Name</label>
-                        <input asp-for="Lastname" class="form-control" />
-                        <span asp-validation-for="Lastname" class="text-danger"></span>
+
+                    <div id="siblingInputDiv" class="mt-3 d-none">
+                        <label class="form-label">Enter the existing sibling's Student Number (e.g. ST1029132):</label>
+                        <div class="input-group">
+                            <input asp-for="ExistingSiblingId" class="form-control" type="text" id="SiblingNumberInput" placeholder="e.g. ST1029132" />
+                            <button type="button" class="btn btn-primary" onclick="fetchParentInfo()">Fetch Parent Info</button>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 text-end">
+                        <button type="button" class="btn btn-primary" onclick="goToTab('parent')">Next Step &rsaquo;</button>
                     </div>
                 </div>
 
-                <div class="row mb-3">
-                    <div class="col-md-6">
-                        <label asp-for="Email" class="form-label">Email Address</label>
-                        <input asp-for="Email" class="form-control" type="email" />
-                        <span asp-validation-for="Email" class="text-danger"></span>
+                <!-- STEP 2: Parent Info -->
+                <div class="tab-pane fade" id="parent" role="tabpanel">
+                    <h5>Parent / Guardian Details</h5>
+                    <div class="row mt-3">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="ParentFirstname" class="form-label">First Name</label>
+                            <input asp-for="ParentFirstname" class="form-control" id="ParentFirstname" />
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="ParentLastname" class="form-label">Last Name</label>
+                            <input asp-for="ParentLastname" class="form-control" id="ParentLastname" />
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="ParentEmail" class="form-label">Email</label>
+                            <input asp-for="ParentEmail" class="form-control" id="ParentEmail" />
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="ParentPhone" class="form-label">Phone</label>
+                            <input asp-for="ParentPhone" class="form-control" id="ParentPhone" />
+                        </div>
                     </div>
-                    <div class="col-md-3">
-                        <label asp-for="DOB" class="form-label">Date of Birth</label>
-                        <input asp-for="DOB" class="form-control" type="date" />
-                        <span asp-validation-for="DOB" class="text-danger"></span>
-                    </div>
-                    <div class="col-md-3">
-                        <label asp-for="EnrolmentDate" class="form-label">Enrolment Date</label>
-                        <input asp-for="EnrolmentDate" class="form-control" type="date" />
-                        <span asp-validation-for="EnrolmentDate" class="text-danger"></span>
+
+                    <div class="mt-4 d-flex justify-content-between">
+                        <button type="button" class="btn btn-secondary" onclick="goToTab('sibling')">&lsaquo; Back</button>
+                        <button type="button" class="btn btn-primary" onclick="goToTab('student')">Next Step &rsaquo;</button>
                     </div>
                 </div>
 
-                <h5 class="mb-3 mt-4 text-primary">Account Details</h5>
-                <div class="row mb-3">
-                    <div class="col-md-4">
-                        <label asp-for="Username" class="form-label">Username</label>
-                        <input asp-for="Username" class="form-control" />
-                        <span asp-validation-for="Username" class="text-danger"></span>
+                <!-- STEP 3: Student Info -->
+                <div class="tab-pane fade" id="student" role="tabpanel">
+                    <h5>Student Details</h5>
+                    <div class="row mt-3">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Firstname" class="form-label">First Name</label>
+                            <input asp-for="Firstname" class="form-control" />
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Lastname" class="form-label">Last Name</label>
+                            <input asp-for="Lastname" class="form-control" />
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Email" class="form-label">Student Email</label>
+                            <input asp-for="Email" class="form-control" />
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="GradeID" class="form-label">Grade</label>
+                            <select asp-for="GradeID" class="form-select">
+                                <option value="">-- Select Grade --</option>
+                                @foreach (var g in grades)
+                                {
+                                    <option value="@g.GradeID">@g.GradeLevel @g.ClassSymbol</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Username" class="form-label">Username</label>
+                            <input asp-for="Username" class="form-control" />
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Password" class="form-label">Password</label>
+                            <input asp-for="Password" class="form-control" type="password" />
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="DOB" class="form-label">Date of Birth</label>
+                            <input asp-for="DOB" class="form-control" type="date" />
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="EnrolmentDate" class="form-label">Enrolment Date</label>
+                            <input asp-for="EnrolmentDate" class="form-control" type="date" />
+                        </div>
                     </div>
-                    <div class="col-md-4">
-                        <label asp-for="Password" class="form-label">Password</label>
-                        <input asp-for="Password" class="form-control" type="password" />
-                        <span asp-validation-for="Password" class="text-danger"></span>
+
+                    <div class="mt-4 d-flex justify-content-between">
+                        <button type="button" class="btn btn-secondary" onclick="goToTab('parent')">&lsaquo; Back</button>
+                        <button type="submit" class="btn btn-success">Enrol Student</button>
                     </div>
                 </div>
-
-                <h5 class="mb-3 mt-4 text-primary">Academic Details</h5>
-                <div class="row mb-3">
-                    <div class="col-md-6">
-                        <label asp-for="GradeID" class="form-label">Grade</label>
-                        <select asp-for="GradeID" class="form-select">
-                            <option value="">-- Select Grade --</option>
-                            @foreach (var grade in ViewBag.Grades as List<NewtonHouse.Core.Dtos.Academic.GradeDto> ?? new())
-                            {
-                                <option value="@grade.GradeID">@grade.GradeLevel @grade.ClassSymbol</option>
-                            }
-                        </select>
-                        <span asp-validation-for="GradeID" class="text-danger"></span>
-                    </div>
-                    <div class="col-md-6">
-                        <label asp-for="SubjectIDs" class="form-label">Subjects</label>
-                        <select asp-for="SubjectIDs" class="form-select" multiple size="5">
-                            @foreach (var sub in ViewBag.Subjects as List<NewtonHouse.Core.Dtos.Academic.SubjectDto> ?? new())
-                            {
-                                <option value="@sub.SubjectID">@sub.Description</option>
-                            }
-                        </select>
-                    </div>
-                </div>
-
-                <button type="submit" class="btn btn-primary mt-3">Create Student</button>
-            </form>
-        </div>
+            </div>
+        </form>
     </div>
 </div>
 
 @section Scripts {
+    <script>
+        function toggleSiblingInput() {
+            var hasSibling = document.getElementById('hasSiblingYes').checked;
+            var div = document.getElementById('siblingInputDiv');
+            if (hasSibling) {
+                div.classList.remove('d-none');
+            } else {
+                div.classList.add('d-none');
+                document.getElementById('ExistingSiblingId').value = '';
+            }
+        }
+
+        function goToTab(tabId) {
+            var tabTrigger = new bootstrap.Tab(document.getElementById(tabId + '-tab'));
+            tabTrigger.show();
+            var tabButton = document.getElementById(tabId + '-tab');
+            tabButton.classList.remove('disabled');
+        }
+
+        async function fetchParentInfo() {
+            var studentNumber = document.getElementById('SiblingNumberInput').value;
+
+            if (!studentNumber) {
+                alert("Please enter a student number");
+                return;
+            }
+
+            try {
+                const response = await fetch(`/Admin/GetParentByStudentNumber?studentNumber=${studentNumber}`);
+                const data = await response.json();
+
+                // The API wraps the data in an ApiResponse, so we check the 'success' property
+                if (data && data.success && data.data) {
+                    const parent = data.data;
+
+                    document.getElementById('ParentFirstname').value = parent.parentName;
+                    document.getElementById('ParentLastname').value = parent.parentLast;
+                    document.getElementById('ParentEmail').value = parent.email;
+                    document.getElementById('ParentPhone').value = parent.phone;
+
+                    alert("Parent information loaded!");
+                    goToTab('parent');
+                } else {
+                    alert(data.message || "Could not find parent info. Check the student number.");
+                }
+            } catch (err) {
+                alert("An error occurred fetching parent data.");
+            }
+        }
+    </script>
     @{
         await Html.RenderPartialAsync("_ValidationScriptsPartial");
     }

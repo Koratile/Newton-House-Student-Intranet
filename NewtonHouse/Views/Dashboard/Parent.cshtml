@@ -1,25 +1,138 @@
 @model NewtonHouse.Core.Dtos.Dashboard.DashboardStatsDto
+@using NewtonHouse.ViewModels
 @{
-    ViewData["Title"] = "Dashboard";
+    ViewData["Title"] = "Parent Dashboard";
+
+    // ------------------------------------------------------------------
+    // Sample content shown in the user manual (Figures 5.4 / 5.5).
+    // Attendance and upcoming assessments come from the API; the rest are
+    // placeholders until DashboardStatsDto carries them.
+    // Set emergencyAlert to null to hide the banner.
+    // ------------------------------------------------------------------
+    string? emergencyAlert = "Weather warning – heavy rain expected. Please arrange safe transport for collection.";
+
+    var children = new[]
+    {
+        (Initials: "SJ", Name: "Sarah Johnson", Grade: "Grade 10", Status: "Present"),
+        (Initials: "JJ", Name: "John Johnson Jr", Grade: "Grade 8", Status: "Present")
+    };
+
+    var timetable = new[]
+    {
+        (Time: "08:00", Text: "English – Mr. Smith"),
+        (Time: "08:30", Text: "Mathematics – Mrs. Johnson"),
+        (Time: "09:00", Text: "Natural Sciences – Mrs. Adams")
+    };
+
+    var notices = new[] { "Power Outage Tomorrow", "Cross Country Event Info", "Parent Meeting Reminder" };
+
+    var events = new[]
+    {
+        (Month: "Nov", Day: "27", Title: "Cultural Evening", Detail: "6:00 PM – School Hall"),
+        (Month: "Dec", Day: "2", Title: "Cross Country Meet", Detail: "8:00 AM – Sports Fields")
+    };
+
+    const int pendingForms = 3;
+    const int messages = 5;
+
+    var present = Math.Clamp(Model.AttendanceRate, 0, 100);
+    var absent = 100 - present;
+
+    var trendLabels = new[] { "T4 '25", "T1", "T2", "T3" };
+    var trendSeries = new List<ChartSeries>
+    {
+        new ChartSeries { Name = "English", Color = "#00a8b9", Values = new double[] { 79, 80, 82, 84 } },
+        new ChartSeries { Name = "Maths", Color = "#d9773a", Values = new double[] { 72, 75, 78, 80 } },
+        new ChartSeries { Name = "Science", Color = "#6a5acd", Values = new double[] { 70, 72, 74, 77 } }
+    };
 }
 
-<div class="dash-head"><h1>Dashboard</h1><p>Welcome, @Model.FullName</p></div>
+<div class="dash-head">
+    <h1>Dashboard</h1>
+    <p>An overview of your children's school day and progress.</p>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(emergencyAlert))
+{
+    <div class="alert-banner" role="alert">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3 L22 20 H2 Z" /><path d="M12 10 V14" /><circle cx="12" cy="17" r="0.6" fill="currentColor" /></svg>
+        <div class="content">
+            <span class="t">Emergency Alert</span>
+            <span class="s">@emergencyAlert</span>
+        </div>
+    </div>
+}
 
 <div class="stat-row">
-    <div class="stat-tile"><div class="n">@Model.AttendanceRate.ToString("0.#")%</div><div class="l">Attendance</div></div>
-    <div class="stat-tile"><div class="n">@Model.UpcomingAssessments.Count</div><div class="l">Upcoming Tests</div></div>
+    <div class="stat-tile"><div class="n">@children.Length</div><div class="l">My children</div></div>
+    <div class="stat-tile"><div class="n">@present.ToString("0.#")%</div><div class="l">Attendance</div></div>
+    <div class="stat-tile"><div class="n">@pendingForms</div><div class="l">Pending forms</div></div>
+    <div class="stat-tile"><div class="n">@messages</div><div class="l">Messages</div></div>
 </div>
 
 <div class="dash-grid">
-    <div class="dash-card">
-        <h2>Upcoming Assessments</h2>
+    <!-- Attendance -->
+    <section class="dash-card" aria-labelledby="attendance-h">
+        <h2 id="attendance-h">Attendance</h2>
+        <div class="dash-card-body">
+            <div class="attend-wrap">
+                <ul class="attend-legend">
+                    <li><span class="dot dot-green"></span>Present</li>
+                    <li><span class="dot dot-gold"></span>Absent</li>
+                    <li><span class="dot dot-red"></span>Late</li>
+                </ul>
+                @Html.Raw(Charts.Donut(present, absent, 0, present.ToString("0") + "%", "Present"))
+            </div>
+        </div>
+    </section>
+
+    <!-- My children -->
+    <section class="dash-card" aria-labelledby="children-h">
+        <h2 id="children-h">My Children</h2>
+        <div class="dash-card-body">
+            @foreach (var c in children)
+            {
+                <div class="child-row">
+                    <span class="child-avatar" aria-hidden="true">@c.Initials</span>
+                    <span class="child-info">
+                        <span class="t">@c.Name</span>
+                        <span class="s">@c.Grade</span>
+                    </span>
+                    <span class="status-pill @c.Status.ToLowerInvariant()">@c.Status</span>
+                </div>
+            }
+        </div>
+    </section>
+
+    <!-- Today's timetable -->
+    <section class="dash-card" aria-labelledby="timetable-h">
+        <h2 id="timetable-h">Today's Timetable</h2>
+        <div class="dash-card-body">
+            @foreach (var t in timetable)
+            {
+                <div class="tt-row">
+                    <span class="tt-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2" /><path d="M8 10 H16" /></svg>
+                    </span>
+                    <span class="tt-text"><strong>@t.Time</strong>@t.Text</span>
+                </div>
+            }
+        </div>
+    </section>
+
+    <!-- Upcoming assessments (live data) -->
+    <section class="dash-card" aria-labelledby="assessments-h">
+        <h2 id="assessments-h">Upcoming Assessments</h2>
         <div class="dash-card-body">
             @if (Model.UpcomingAssessments.Any())
             {
                 <ul class="list-plain">
                     @foreach (var a in Model.UpcomingAssessments)
                     {
-                        <li><span><span class="gold-bar"></span><span class="item-label">@a.Name (@a.Subject)</span></span><span class="date-pill">@a.DueDate.ToString("dd MMM")</span></li>
+                        <li>
+                            <span><span class="gold-bar"></span><span class="item-label">@a.Name</span></span>
+                            <span class="date-pill">@a.DueDate.ToString("MMM d")</span>
+                        </li>
                     }
                 </ul>
             }
@@ -27,6 +140,57 @@
             {
                 <p class="ac-muted">No upcoming assessments.</p>
             }
+            <div class="card-actions">
+                <a class="dash-btn" asp-controller="Academic" asp-action="Assessments">View All &rsaquo;</a>
+            </div>
         </div>
-    </div>
+    </section>
+
+    <!-- Latest notices -->
+    <section class="dash-card" aria-labelledby="notices-h">
+        <h2 id="notices-h">Latest Notices</h2>
+        <div class="dash-card-body">
+            @foreach (var n in notices)
+            {
+                <div class="notice-item"><span class="sq-gold"></span>@n</div>
+            }
+            <div class="card-actions">
+                <a class="dash-btn" asp-controller="Operations" asp-action="Notices">Read More &rsaquo;</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Upcoming events -->
+    <section class="dash-card" aria-labelledby="events-h">
+        <h2 id="events-h">Upcoming Events</h2>
+        <div class="dash-card-body">
+            @foreach (var e in events)
+            {
+                <div class="event-row">
+                    <span class="event-badge" aria-hidden="true"><span class="m">@e.Month</span><span class="d">@e.Day</span></span>
+                    <span class="event-info">
+                        <span class="t">@e.Title</span>
+                        <span class="s">@e.Detail</span>
+                    </span>
+                </div>
+            }
+            <div class="card-actions">
+                <a class="dash-btn" asp-controller="Operations" asp-action="Notices">View Calendar &rsaquo;</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Academic trends -->
+    <section class="dash-card wide" aria-labelledby="trends-h">
+        <h2 id="trends-h">Academic Trends</h2>
+        <div class="dash-card-body">
+            @Html.Raw(Charts.LineChart(trendLabels, trendSeries, 50, 100))
+            <div class="trend-legend">
+                @foreach (var s in trendSeries)
+                {
+                    <span><span class="tl-line" style="background:@s.Color"></span>@s.Name</span>
+                }
+            </div>
+        </div>
+    </section>
 </div>
