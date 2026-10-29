@@ -67,8 +67,9 @@ public class AcademicController(ApiClient _api, ILogger<AcademicController> logg
             var userIdStr = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
             if (int.TryParse(userIdStr, out var teacherUserId))
             {
-                var teacherData = await _api.GetAsync<List<object>>($"api/academic/teacher/{teacherUserId}/students");
-                return View("TeacherDashboard", teacherData ?? new List<object>());
+                // FIXED: Changed List<object> to List<TeacherStudentDto>
+                var teacherData = await _api.GetAsync<List<TeacherStudentDto>>($"api/academic/teacher/{teacherUserId}/students");
+                return View("TeacherDashboard", teacherData ?? new List<TeacherStudentDto>());
             }
         }
 
