@@ -5,25 +5,20 @@
     var isStaff = User.IsInRole("Admin") || User.IsInRole("Teacher") || User.IsInRole("HeadOfDepartment");
 }
 
-<div class="dash-head">
-    <h1>Notices</h1>
-    <p>Manage school-wide announcements.</p>
+<div class="dash-head d-flex justify-content-between align-items-center">
+    <div>
+        <h1>Notices</h1>
+        <p>School-wide announcements.</p>
+    </div>
+    @if (isAdmin)
+    {
+        <a asp-controller="Admin" asp-action="CreateNotice" class="btn btn-primary">+ Create Notice</a>
+    }
 </div>
 
 @if (TempData["Success"] is string ok)
 {
     <div class="nh-alert nh-alert-success">@ok</div>
-}
-
-@if (isStaff)
-{
-    <div class="dash-card" style="margin-bottom:1rem;">
-        <div class="dash-card-body">
-            <div class="card-actions" style="margin:0;">
-                <a class="dash-btn" asp-action="CreateNotice">+ Create Notice</a>
-            </div>
-        </div>
-    </div>
 }
 
 @if (!Model.Any())
@@ -55,8 +50,8 @@ else
                 @if (isAdmin)
                 {
                     <div class="card-actions" style="margin-top:1rem;">
-                        <a class="dash-btn" asp-action="Edit" asp-route-id="@n.NoticeID">Edit</a>
-                        <form asp-action="Delete" asp-route-id="@n.NoticeID" method="post"
+                        <a asp-controller="Admin" asp-action="EditNotice" asp-route-id="@n.NoticeID" class="dash-btn">Edit</a>
+                        <form asp-controller="Admin" asp-action="DeleteNotice" asp-route-id="@n.NoticeID" method="post"
                               style="display:inline;" onsubmit="return confirm('Delete this notice?');">
                             @Html.AntiForgeryToken()
                             <button type="submit" class="dash-btn dash-btn-danger">Delete</button>
