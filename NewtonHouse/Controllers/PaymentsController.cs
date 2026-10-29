@@ -57,7 +57,7 @@ public class PaymentsController(ApiClient _api) : Controller
         content.Add(fileContent, "file", file.FileName);
 
         var success = await _api.PostMultipartAsync("api/payments/upload", content);
-        TempData[success ? "Success" : "Error"] = success ? "Uploaded." : "Upload failed.";
+        TempData[success ? "Success" : "Error"] = success ? "Uploaded successfully. Awaiting admin verification." : "Upload failed.";
         return RedirectToAction(nameof(MyFees), new { studentId });
     }
 
@@ -73,5 +73,30 @@ public class PaymentsController(ApiClient _api) : Controller
         await _api.PostAsync<CreateInvoiceDto, object>("api/payments/invoices", dto);
         TempData["Success"] = "Invoice created.";
         return RedirectToAction(nameof(Index));
+    }
+
+    // Admin: View proof of payment
+    [Authorize(Roles = "Admin,HeadOfDepartment")]
+    public async Task<IActionResult> VerifyProofs(int invoiceId)
+    {
+        var data = await _api.GetAsync<List<PaymentHistoryDto>>($"api/payments/history/{invoiceId}");
+        ViewBag.InvoiceID = invoiceId;
+        return View(data ?? []);
+    }
+
+    [Authorize(Roles = "Admin,HeadOfDepartment")]
+    [HttpPost]
+    public async Task<IActionResult> VerifyPayment(int paymentId, int invoiceId)
+    {
+        try
+        {
+            await _api.PutAsync<object>($"api/payments/{paymentId}/verify", new { });
+            TempData["Success"] = "Payment verified and balance updated.";
+        }
+        catch
+        {
+            TempData["Error"] = "Could not verify payment.";
+        }
+        return RedirectToAction(nameof(VerifyProofs), new { invoiceId });
     }
 }
