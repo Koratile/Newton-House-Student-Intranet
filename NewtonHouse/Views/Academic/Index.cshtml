@@ -1,16 +1,17 @@
 @using NewtonHouse.Core.Dtos.Academic
+@using System.Globalization
 @model AcademicOverviewDto
 @{
     ViewData["Title"] = "Academic Centre";
 
-    var pts = Model.Trend;
+    var pts = Model?.Trend ?? new List<AcademicTrendPointDto>();
     double w = 640, h = 180, padL = 34, padR = 16, padT = 16, padB = 28;
     double plotW = w - padL - padR, plotH = h - padT - padB;
     double minY = 40, maxY = 100;
     Func<double, string> F = d => d.ToString("0.##", CultureInfo.InvariantCulture);
     Func<int, double> X = i => pts.Count <= 1 ? padL + plotW / 2 : padL + plotW * i / (pts.Count - 1);
     Func<double, double> Y = v => padT + plotH * (1 - (v - minY) / (maxY - minY));
-    var poly = string.Join(" ", pts.Select((p, i) => $"{F(X(i))},{F(Y((double)(p.OverallAverage)))}"));
+    var poly = string.Join(" ", pts.Select((p, i) => $"{F(X(i))},{F(Y((double)p.OverallAverage))}"));
 }
 
 <div class="academic-page">
@@ -25,7 +26,7 @@
 
     <div class="ac-stats">
         <div class="ac-stat">
-            <div class="num">@Model.OverallAverage.ToString("0.#")%</div>
+            <div class="num">@((Model.OverallAverage ?? 0).ToString("0.#"))%</div>
             <div class="cap">Overall average</div>
         </div>
         <div class="ac-stat">
@@ -37,7 +38,7 @@
             <div class="cap">Upcoming assessments</div>
         </div>
         <div class="ac-stat">
-            <div class="num">@(Model.LatestReportCard != null ? "Term " + Model.LatestReportCard.Term : "-")</div>
+            <div class="num">@(Model.LatestReportCard != null ? Model.LatestReportCard.Term : "-")</div>
             <div class="cap">Latest report card</div>
         </div>
     </div>
@@ -64,7 +65,7 @@
 
                         @for (int i = 0; i < pts.Count; i++)
                         {
-                            <circle cx="@F(X(i))" cy="@F(Y(pts[i].OverallAverage))" r="4" fill="#00a8b9" />
+                            <circle cx="@F(X(i))" cy="@F(Y((double)pts[i].OverallAverage))" r="4" fill="#00a8b9" />
                             @Html.Raw($"<text x='{F(X(i))}' y='{F(h - 8)}' text-anchor='middle' font-size='10' fill='#5b646c'>{pts[i].Term}</text>")
                         }
                     </svg>
@@ -96,7 +97,7 @@
                 <a asp-controller="Academic" asp-action="Assessments">View all</a>
             </div>
             <div class="ac-card-body">
-                @if (Model.UpcomingAssessments.Any())
+                @if (Model.UpcomingAssessments != null && Model.UpcomingAssessments.Any())
                 {
                     <table class="ac-table">
                         <thead>
@@ -112,7 +113,7 @@
                                 <tr>
                                     <td>@a.AssessmentName</td>
                                     <td>@a.Subject</td>
-                                    <td>@a.DueDate.ToString("dd MMM")</td>
+                                    <td>@(a.DueDate?.ToString("dd MMM yyyy") ?? "—")</td>
                                 </tr>
                             }
                         </tbody>
@@ -134,10 +135,9 @@
                 @if (Model.LatestComment != null)
                 {
                     <div class="comment-item" style="padding-top:0;">
-                        <span class="who">@Model.LatestComment.TeacherName</span>
-                        <span class="badge-ac badge-blue">@Model.LatestComment.Subject</span>
-                        <div class="when">@Model.LatestComment.DatePosted.ToString("dd MMM yyyy")</div>
-                        <p class="text">@Model.LatestComment.Comment</p>
+                        <span class="who">@Model.LatestComment.StaffName</span>
+                        <div class="when">@Model.LatestComment.CommentDate.ToString("dd MMM yyyy")</div>
+                        <p class="text">@Model.LatestComment.CommentText</p>
                     </div>
                 }
                 else
