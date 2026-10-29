@@ -24,10 +24,28 @@ public class OperationsController(ApiClient _api) : Controller
     [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = "Admin,Teacher,HeadOfDepartment")]
     public async Task<IActionResult> CreateNotice(NoticeDto model)
     {
-        if (!ModelState.IsValid) return View(model);
-        await _api.PostAsync<NoticeDto, object>("api/operations/notices", model);
-        TempData["Success"] = "Notice created.";
-        return RedirectToAction(nameof(Notices));
+        f(!ModelState.IsValid) return View(model);
+
+        // FIXED: Map NoticeDto to CreateNoticeDto
+        var createDto = new CreateNoticeDto
+        {
+            NoticeName = model.NoticeName,
+            NoticeType = model.NoticeType,
+            Description = model.Description,
+            IsPinned = model.IsPinned
+        };
+
+        try
+        {
+            await _api.PostAsync<CreateNoticeDto, object>("api/operations/notices", createDto);
+            TempData["Success"] = "Notice created successfully.";
+            return RedirectToAction(nameof(Notices)); // Redirect to the list
+        }
+        catch (HttpRequestException ex)
+        {
+            ModelState.AddModelError("", "Failed to create notice: " + ex.Message);
+            return View(model);
+        }
     }
 
     // ==========================================

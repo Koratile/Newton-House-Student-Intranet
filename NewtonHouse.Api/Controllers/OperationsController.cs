@@ -33,11 +33,30 @@ public class OperationsController(DBContext context, IMapper mapper) : Controlle
     [Authorize(Roles = "Admin,Teacher,HeadOfDepartment")]
     public async Task<ActionResult<ApiResponse<object>>> CreateNotice([FromBody] CreateNoticeDto dto)
     {
-        var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        int? staffId = int.TryParse(userIdStr, out var uid) ? await _context.Staff.Where(s => s.UserID == uid).Select(s => (int?)s.StaffID).FirstOrDefaultAsync() : null;
-        if (staffId is null) return BadRequest(ApiResponse<object>.Fail("Only staff members can post notices."));
+        if (string.IsNullOrWhiteSpace(dto.NoticeName))
+            return BadRequest(ApiResponse<object>.Fail("Title is required."));
 
-        _context.Notices.Add(new Notice { NoticeName = dto.NoticeName, NoticeType = dto.NoticeType, Description = dto.Description, IsPinned = dto.IsPinned, StaffID = staffId.Value, DatePosted = DateTime.UtcNow });
+        if (string.IsNullOrWhiteSpace(dto.Description))
+            return BadRequest(ApiResponse<object>.Fail("Description is required."));
+
+        var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        int? staffId = int.TryParse(userIdStr, out var uid)
+            ? await _context.Staff.Where(s => s.UserID == uid).Select(s => (int?)s.StaffID).FirstOrDefaultAsync()
+            : null;
+
+        if (staffId is null)
+            return BadRequest(ApiResponse<object>.Fail("Only staff members can post notices."));
+
+        _context.Notices.Add(new Notice
+        {
+            NoticeName = dto.NoticeName,
+            NoticeType = dto.NoticeType,
+            Description = dto.Description,
+            IsPinned = dto.IsPinned,
+            StaffID = staffId.Value,
+            DatePosted = DateTime.UtcNow
+        });
+
         await _context.SaveChangesAsync();
         return Ok(ApiResponse<object>.Ok(null, "Notice created."));
     }
