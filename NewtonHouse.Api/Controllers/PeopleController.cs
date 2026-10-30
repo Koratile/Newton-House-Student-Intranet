@@ -156,6 +156,7 @@ public class PeopleController(DBContext context, IMapper mapper) : ControllerBas
 
         var parentData = new
         {
+            parentID = parent.ParentID,
             parentName = parent.User.Firstname,
             parentLast = parent.User.Lastname,
             email = parent.User.Email,

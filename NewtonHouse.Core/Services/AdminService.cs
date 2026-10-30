@@ -20,12 +20,10 @@ public class AdminService(DBContext context) : IAdminService
     private readonly DBContext _context = context;
 
     // ------------------------------------------------------------
-    // CREATE STUDENT
-    // Handles: User account, Student profile, and Subject enrolment
+    // CREATE STUDENT (Without Parent - kept for safety)
     // ------------------------------------------------------------
     public async Task CreateStudentAsync(CreateStudentDto dto)
     {
-        //==========VALIDATE GRADE================//     
         if (!await _context.Grades.AnyAsync(g => g.GradeID == dto.GradeID))
             throw new InvalidOperationException($"Grade with ID {dto.GradeID} does not exist.");
 
@@ -36,20 +34,15 @@ public class AdminService(DBContext context) : IAdminService
         await using var tx = await _context.Database.BeginTransactionAsync();
         try
         {
-            //==========GET NEXT STUDENT ID========//
-            //Pulls the count of existing students + 1
             int nextStudentId = await _context.Database
                 .SqlQueryRaw<int>("SELECT IDENT_CURRENT('Student') + 1")
                 .FirstOrDefaultAsync();
 
-            //==========GENERATE STUDENT NUMBER========//
-            //      ST{DOB:yyMMdd}{StudentID:D4}
-
             string studentNumber = $"ST{dto.DOB:yyMMdd}{nextStudentId:D4}";
-            //==========CREATE APPUSER========//
+
             var user = new AppUser
             {
-                Username = studentNumber, // <-- The student number is the login!
+                Username = studentNumber,
                 PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password, workFactor: 12),
                 Firstname = dto.Firstname.Trim(),
                 Lastname = dto.Lastname.Trim(),
@@ -59,10 +52,8 @@ public class AdminService(DBContext context) : IAdminService
                 DateCreated = DateTime.UtcNow
             };
             _context.AppUsers.Add(user);
-            // Save to get UserID for Student profile
             await _context.SaveChangesAsync();
 
-            //==========CREATE STUDENT PROFILE========//
             var student = new Student
             {
                 UserID = user.UserID,
@@ -77,9 +68,8 @@ public class AdminService(DBContext context) : IAdminService
                 HomeLanguage = dto.HomeLanguage?.Trim()
             };
             _context.Students.Add(student);
-            await _context.SaveChangesAsync();   // Save Student to get StudentID
+            await _context.SaveChangesAsync();
 
-            // 6. Enrol in subjects
             if (dto.SubjectIDs is { Count: > 0 })
             {
                 var validSubjectIds = await _context.Subjects
@@ -108,7 +98,145 @@ public class AdminService(DBContext context) : IAdminService
         }
     }
 
-    //==========ALLOCATE TEACHER============
+    // ------------------------------------------------------------
+    // CREATE STUDENT WITH PARENT (Used by the Admin Wizard)
+    // ------------------------------------------------------------
+    public async Task CreateStudentWithParentAsync(CreateStudentWithParentDto dto)
+    {
+        if (!await _context.Grades.AnyAsync(g => g.GradeID == dto.GradeID))
+            throw new InvalidOperationException($"Grade {dto.GradeID} does not exist.");
+
+        if (!string.IsNullOrWhiteSpace(dto.IDNumber) && await _context.Students.AnyAsync(s => s.IDNumber == dto.IDNumber))
+            throw new InvalidOperationException("A student with this SA ID number already exists.");
+
+        await using var tx = await _context.Database.BeginTransactionAsync();
+        try
+        {
+            // =========================================================
+            // STEP 1: FIND OR CREATE THE PARENT
+            // =========================================================
+            Parent parentProfile = null;
+
+            // Check if parent exists by email
+            var existingParentUser = await _context.AppUsers
+                .FirstOrDefaultAsync(u => u.Email == dto.ParentEmail && u.UserRole == UserRoles.Parent);
+
+            if (existingParentUser != null)
+            {
+                parentProfile = await _context.Parents.FirstOrDefaultAsync(p => p.UserID == existingParentUser.UserID);
+                if (parentProfile == null) throw new InvalidOperationException("Parent user exists but profile is missing.");
+            }
+            else
+            {
+                if (string.IsNullOrWhiteSpace(dto.ParentPassword))
+                    throw new InvalidOperationException("Parent Password is required for a new parent.");
+
+                var parentUser = new AppUser
+                {
+                    Username = !string.IsNullOrWhiteSpace(dto.ParentUsername) ? dto.ParentUsername.Trim() : dto.ParentEmail.Split('@')[0] + Guid.NewGuid().ToString("N").Substring(0, 4),
+                    PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.ParentPassword, workFactor: 12),
+                    Firstname = dto.ParentFirstname?.Trim(),
+                    Lastname = dto.ParentLastname?.Trim(),
+                    Email = dto.ParentEmail.Trim(),
+                    UserRole = UserRoles.Parent,
+                    IsActive = true,
+                    DateCreated = DateTime.UtcNow
+                };
+                _context.AppUsers.Add(parentUser);
+                await _context.SaveChangesAsync();
+
+                parentProfile = new Parent
+                {
+                    UserID = parentUser.UserID,
+                    Relationship = dto.ParentRelationship ?? "Guardian",
+                    ContactNumber = dto.ParentPhone,
+                    IsActive = true,
+                    CreatedAt = DateTime.UtcNow
+                };
+                _context.Parents.Add(parentProfile);
+                await _context.SaveChangesAsync();
+            }
+
+            // =========================================================
+            // STEP 2: CREATE THE STUDENT
+            // =========================================================
+            int nextStudentId = await _context.Database
+                .SqlQueryRaw<int>("SELECT IDENT_CURRENT('Student') + 1")
+                .FirstOrDefaultAsync();
+
+            string studentNumber = $"ST{dto.DOB:yyMMdd}{nextStudentId:D4}";
+
+            var studentUser = new AppUser
+            {
+                Username = studentNumber,
+                PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password, workFactor: 12),
+                Firstname = dto.Firstname.Trim(),
+                Lastname = dto.Lastname.Trim(),
+                Email = dto.Email.Trim(),
+                UserRole = UserRoles.Student,
+                IsActive = true,
+                DateCreated = DateTime.UtcNow
+            };
+            _context.AppUsers.Add(studentUser);
+            await _context.SaveChangesAsync();
+
+            var student = new Student
+            {
+                UserID = studentUser.UserID,
+                GradeID = dto.GradeID,
+                DOB = dto.DOB,
+                EnrolmentDate = dto.EnrolmentDate,
+                IsActive = true,
+                CreatedAt = DateTime.UtcNow,
+                IDNumber = dto.IDNumber?.Trim(),
+                Gender = dto.Gender?.Trim(),
+                Ethnicity = dto.Ethnicity?.Trim(),
+                HomeLanguage = dto.HomeLanguage?.Trim()
+            };
+            _context.Students.Add(student);
+            await _context.SaveChangesAsync();
+
+            // =========================================================
+            // STEP 3: LINK PARENT AND STUDENT
+            // =========================================================
+            // Using the navigation property instead of a direct model
+            parentProfile.Students.Add(student);
+            await _context.SaveChangesAsync();
+
+            // =========================================================
+            // STEP 4: ENROL IN SUBJECTS
+            // =========================================================
+            if (dto.SubjectIDs is { Count: > 0 })
+            {
+                var validSubjectIds = await _context.Subjects
+                    .Where(s => dto.SubjectIDs.Contains(s.SubjectID))
+                    .Select(s => s.SubjectID)
+                    .ToListAsync();
+
+                foreach (var subjectId in validSubjectIds.Distinct())
+                {
+                    _context.StudentSubjects.Add(new StudentSubject
+                    {
+                        StudentID = student.StudentID,
+                        SubjectID = subjectId,
+                        EnrolledOn = DateTime.UtcNow
+                    });
+                }
+                await _context.SaveChangesAsync();
+            }
+
+            await tx.CommitAsync();
+        }
+        catch
+        {
+            await tx.RollbackAsync();
+            throw;
+        }
+    }
+
+    // ------------------------------------------------------------
+    // ALLOCATE TEACHER
+    // ------------------------------------------------------------
     public async Task AllocateTeacherAsync(TeacherAllocationDto dto)
     {
         if (!await _context.Staff.AnyAsync(s => s.StaffID == dto.StaffID))
@@ -147,7 +275,9 @@ public class AdminService(DBContext context) : IAdminService
         await _context.SaveChangesAsync();
     }
 
-    //==========ASSIGN STUDENT'S SUBJECTS========//
+    // ------------------------------------------------------------
+    // ASSIGN STUDENT'S SUBJECTS
+    // ------------------------------------------------------------
     public async Task AssignSubjectsToStudentAsync(StudentSubjectSelectionDto dto)
     {
         if (!await _context.Students.AnyAsync(s => s.StudentID == dto.StudentID))
@@ -194,7 +324,9 @@ public class AdminService(DBContext context) : IAdminService
         }
     }
 
-    //============= ASSIGN CLASS TEACHER ==============//
+    // ------------------------------------------------------------
+    // ASSIGN CLASS TEACHER
+    // ------------------------------------------------------------
     public async Task AssignClassTeacherAsync(ClassTeacherAssignmentDto dto)
     {
         if (!await _context.Staff.AnyAsync(s => s.StaffID == dto.StaffID))
@@ -208,121 +340,5 @@ public class AdminService(DBContext context) : IAdminService
 
         grade.ClassTeacherStaffID = dto.StaffID;
         await _context.SaveChangesAsync();
-    }
-
-    //==========CREATE STUDENT WITH PARENT============
-    public async Task CreateStudentWithParentAsync(CreateStudentWithParentDto dto)
-    {
-        // 1. Validate parent or sibling is specified
-        if (string.IsNullOrWhiteSpace(dto.ExistingSiblingId) && string.IsNullOrWhiteSpace(dto.ParentEmail))
-            throw new InvalidOperationException("You must either link to an existing sibling OR provide new parent details.");
-
-        await using var tx = await _context.Database.BeginTransactionAsync();
-        try
-        {
-            // 2. Create the student user + profile
-            var studentUser = new AppUser
-            {
-                Username = dto.Username.Trim(),
-                Email = dto.Email.Trim(),
-                Firstname = dto.Firstname.Trim(),
-                Lastname = dto.Lastname.Trim(),
-                UserRole = UserRoles.Student,
-                PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password, workFactor: 12),
-                IsActive = true,
-                DateCreated = DateTime.UtcNow
-            };
-            _context.AppUsers.Add(studentUser);
-            await _context.SaveChangesAsync();
-
-            var student = new Student
-            {
-                UserID = studentUser.UserID,
-                GradeID = dto.GradeID,
-                DOB = dto.DOB,
-                EnrolmentDate = dto.EnrolmentDate,
-                CreatedAt = DateTime.UtcNow,
-                IsActive = true
-            };
-            _context.Students.Add(student);
-            await _context.SaveChangesAsync();
-
-            // 3. Find or create the parent
-            int parentId;
-            if (!string.IsNullOrWhiteSpace(dto.ExistingSiblingId))
-            {
-                // Find the parent of the sibling
-                var siblingParent = await _context.Students
-                    .Where(s => s.IDNumber == dto.ExistingSiblingId)
-                    .SelectMany(s => s.Parents)
-                    .FirstOrDefaultAsync();
-
-                if (siblingParent is null)
-                    throw new InvalidOperationException("Sibling not found or has no linked parent.");
-
-                parentId = siblingParent.ParentID;
-            }
-            else
-            {
-                // Create new parent user
-                var parentUser = new AppUser
-                {
-                    Username = dto.ParentUsername.Trim(),
-                    Email = dto.ParentEmail.Trim(),
-                    Firstname = dto.ParentFirstname.Trim(),
-                    Lastname = dto.ParentLastname.Trim(),
-                    UserRole = UserRoles.Parent,
-                    PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.ParentPassword, workFactor: 12),
-                    IsActive = true,
-                    DateCreated = DateTime.UtcNow
-                };
-                _context.AppUsers.Add(parentUser);
-                await _context.SaveChangesAsync();
-
-                var parent = new Parent
-                {
-                    UserID = parentUser.UserID,
-                    Relationship = "Parent",
-                    ContactNumber = dto.ParentPhone,
-                    CreatedAt = DateTime.UtcNow,
-                    IsActive = true
-                };
-                _context.Parents.Add(parent);
-                await _context.SaveChangesAsync();
-                parentId = parent.ParentID;
-            }
-
-            // 4. Link parent to student via ParentStudent
-            var parentEntity = await _context.Parents
-                .Include(p => p.Students)
-                .FirstOrDefaultAsync(p => p.ParentID == parentId);
-
-            if (parentEntity != null)
-            {
-                parentEntity.Students.Add(student);
-            }
-
-            // 5. Enrol in subjects
-            if (dto.SubjectIDs is { Count: > 0 })
-            {
-                foreach (var subjectId in dto.SubjectIDs.Distinct())
-                {
-                    _context.StudentSubjects.Add(new StudentSubject
-                    {
-                        StudentID = student.StudentID,
-                        SubjectID = subjectId,
-                        EnrolledOn = DateTime.UtcNow
-                    });
-                }
-            }
-
-            await _context.SaveChangesAsync();
-            await tx.CommitAsync();
-        }
-        catch
-        {
-            await tx.RollbackAsync();
-            throw;
-        }
     }
 }
