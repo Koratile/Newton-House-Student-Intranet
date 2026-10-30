@@ -1,0 +1,90 @@
+﻿@using NewtonHouse.Core.Dtos.Academic
+@using NewtonHouse.Core.Data
+@using DayOfWeek = NewtonHouse.Core.Data.DayOfWeek
+@model CreateTimetableDto
+@{
+    ViewData["Title"] = "Add Timetable Slot";
+    var grades = ViewBag.Grades as List<GradeDto> ?? new();
+    var subjects = ViewBag.Subjects as List<SubjectDto> ?? new();
+    var staff = ViewBag.Staff as List<NewtonHouse.Core.Dtos.People.StaffDto> ?? new();
+}
+
+<div class="academic-page">
+    <div class="academic-header">
+        <h1>Manage Timetable</h1>
+        <p>Add a new class to the weekly schedule.</p>
+    </div>
+
+    @if (TempData["Success"] is string ok)
+    {
+        <div class="nh-alert nh-alert-success">@ok</div>
+    }
+
+    <div class="ac-card">
+        <div class="ac-card-body">
+            <form asp-action="AddTimetable" method="post">
+                <div asp-validation-summary="ModelOnly" class="nh-alert nh-alert-danger"></div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="GradeID" class="nh-label">Grade / Class</label>
+                        <select asp-for="GradeID" class="nh-input" required>
+                            <option value="">-- Select Grade --</option>
+                            @foreach (var g in grades)
+                            {
+                                <option value="@g.GradeID">@g.GradeLevel @g.ClassSymbol</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="SubjectID" class="nh-label">Subject</label>
+                        <select asp-for="SubjectID" class="nh-input" required>
+                            <option value="">-- Select Subject --</option>
+                            @foreach (var s in subjects)
+                            {
+                                <option value="@s.SubjectID">@s.Description</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="StaffID" class="nh-label">Teacher</label>
+                        <select asp-for="StaffID" class="nh-input" required>
+                            <option value="">-- Select Teacher --</option>
+                            @foreach (var s in staff)
+                            {
+                                <option value="@s.StaffID">@s.Fullname</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <label asp-for="DayOfWeek" class="nh-label">Day</label>
+                        <select asp-for="DayOfWeek" class="nh-input" asp-items="Html.GetEnumSelectList<DayOfWeek>()"></select>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <label asp-for="Period" class="nh-label">Period</label>
+                        <select asp-for="Period" class="nh-input" asp-items="Html.GetEnumSelectList<Period>()"></select>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="StartTime" class="nh-label">Start Time</label>
+                        <input asp-for="StartTime" class="nh-input" type="time" required />
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="EndTime" class="nh-label">End Time</label>
+                        <input asp-for="EndTime" class="nh-input" type="time" required />
+                    </div>
+                </div>
+
+                <div class="mt-4">
+                    <button type="submit" class="nh-btn nh-btn-primary">Save Slot</button>
+                    <a asp-action="Index" class="nh-btn nh-btn-outline">Back</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
