@@ -1,14 +1,12 @@
 @using NewtonHouse.Core.Dtos.Academic
 @using NewtonHouse.Core.Dtos.People
 @{
-    ViewData["Title"] = "Staff Allocations";
+    ViewData["Title"] = "Admin Tools";
 
     var staff = (ViewBag.Staff as List<StaffDto> ?? new List<StaffDto>())
-        .Where(s => s.IsActive)
-        .OrderBy(s => s.Lastname).ThenBy(s => s.Firstname)
+        .OrderBy(s => s.Fullname)
         .ToList();
 
-    // Changed from s.JobRole to s.UserRole
     var teachers = staff
         .Where(s => s.UserRole == "Teacher" || s.UserRole == "HeadOfDepartment" || s.UserRole == "Admin")
         .ToList();
@@ -17,15 +15,15 @@
         .OrderBy(s => s.Description).ToList();
 
     var grades = (ViewBag.Grades as List<GradeDto> ?? new List<GradeDto>())
-            .OrderBy(g => g.GradeLevel).ThenBy(g => g.ClassSymbol).ToList();
+        .OrderBy(g => g.GradeLevel).ThenBy(g => g.ClassSymbol).ToList();
 
     string GradeName(GradeDto g) => $"{g.GradeLevel} {g.ClassSymbol}".Trim();
-    string StaffName(StaffDto s) => string.IsNullOrWhiteSpace(s.Fullname) ? $"{s.Firstname} {s.Lastname}" : s.Fullname;
+    string StaffName(StaffDto s) => s.Fullname;
 }
 
 <div class="dash-head">
-    <h1>Staff Allocations</h1>
-    <p>Assign class teachers, allocate teachers to subjects and manage learner enrolment.</p>
+    <h1>Admin Tools</h1>
+    <p>Manage staff allocations, learners, and system administration.</p>
 </div>
 
 @if (TempData["Success"] is string ok)
@@ -45,7 +43,7 @@
 </div>
 
 <div class="dash-grid">
-    <!-- 1. Assign class teacher -->
+    <!-- 1. Staff Allocations -->
     <section class="dash-card" aria-labelledby="class-teacher-h">
         <h2 id="class-teacher-h">Assign Class Teacher</h2>
         <div class="dash-card-body">
@@ -77,7 +75,7 @@
         </div>
     </section>
 
-    <!-- 2. Allocate teacher to a subject -->
+    <!-- 2. Teacher Allocations -->
     <section class="dash-card" aria-labelledby="allocate-h">
         <h2 id="allocate-h">Allocate Teacher to Subject</h2>
         <div class="dash-card-body">
@@ -124,21 +122,22 @@
         </div>
     </section>
 
-    <!-- 3 & 4. Learner actions (forms live on their own pages) -->
-    <section class="dash-card" aria-labelledby="learners-h">
-        <h2 id="learners-h">Learners</h2>
+    <!-- 3. System Administration -->
+    <section class="dash-card" aria-labelledby="admin-actions-h">
+        <h2 id="admin-actions-h">System Administration</h2>
         <div class="dash-card-body">
+            <a class="notice-item" asp-controller="Admin" asp-action="Staff"><span class="sq-gold"></span>View Staff Directory</a>
             <a class="notice-item" asp-controller="Admin" asp-action="CreateStudent"><span class="sq-gold"></span>Enrol a new student</a>
-            <a class="notice-item" asp-controller="People" asp-action="Students"><span class="sq-gold"></span>Assign subjects to a student</a>
+            <a class="notice-item" asp-controller="People" asp-action="Students"><span class="sq-gold"></span>Manage Student Subjects</a>
             <a class="notice-item" asp-controller="Payments" asp-action="CreateInvoice"><span class="sq-gold"></span>Create an invoice</a>
             <a class="notice-item" asp-controller="Operations" asp-action="CreateNotice"><span class="sq-gold"></span>Post a notice</a>
         </div>
     </section>
 
-    <!-- Class overview -->
-    <section class="dash-card wide" aria-labelledby="classes-h">
-        <h2 id="classes-h">Classes</h2>
-        <div class="dash-card-body">
+    <!-- 4. Class Overview -->
+    <section class="dash-card" aria-labelledby="classes-h">
+        <h2 id="classes-h">Class Overview</h2>
+        <div class="dash-card-body" style="max-height: 400px; overflow-y: auto;">
             @if (!grades.Any())
             {
                 <p class="ac-muted">No classes have been set up yet.</p>
