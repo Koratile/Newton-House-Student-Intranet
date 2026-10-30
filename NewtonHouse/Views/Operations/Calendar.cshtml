@@ -1,9 +1,12 @@
 ﻿@using System.Globalization
+@using NewtonHouse.Core.Models
 @{
     ViewData["Title"] = "Calendar";
     var year = (int)ViewBag.Year;
     var month = (int)ViewBag.Month;
-    var events = (List<NewtonHouse.Core.Models.CalendarEvent>)ViewBag.Events ?? new();
+
+    // FIXED: Use the Core.Models namespace
+    var events = (List<CalendarEvent>)ViewBag.Events ?? new();
 
     var firstDay = new DateTime(year, month, 1);
     var daysInMonth = DateTime.DaysInMonth(year, month);
