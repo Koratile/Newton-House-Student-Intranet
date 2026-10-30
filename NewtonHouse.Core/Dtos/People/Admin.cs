@@ -48,7 +48,7 @@ public class CreateStudentDto
     // Admin specific: allocate subjects immediately upon creation
     public List<int> SubjectIDs { get; set; } = [];
 }
-public class CreateStudentWithParentDto
+public class CreateStudentWithParentDto : CreateStudentDto
 {
     // --- Student Info ---
     [Required, StringLength(100, MinimumLength = 2)]

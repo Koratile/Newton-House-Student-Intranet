@@ -25,13 +25,7 @@ public class AdminService(DBContext context) : IAdminService
     // ------------------------------------------------------------
     public async Task CreateStudentAsync(CreateStudentDto dto)
     {
-        // 1. Validate — all checks before any write
-        if (await _context.AppUsers.AnyAsync(u => u.Username == dto.Username))
-            throw new InvalidOperationException("Username is already taken.");
-
-        if (await _context.AppUsers.AnyAsync(u => u.Email == dto.Email))
-            throw new InvalidOperationException("Email is already registered.");
-
+        //==========VALIDATE GRADE================//     
         if (!await _context.Grades.AnyAsync(g => g.GradeID == dto.GradeID))
             throw new InvalidOperationException($"Grade with ID {dto.GradeID} does not exist.");
 
@@ -39,15 +33,23 @@ public class AdminService(DBContext context) : IAdminService
             && await _context.Students.AnyAsync(s => s.IDNumber == dto.IDNumber))
             throw new InvalidOperationException("A student with this SA ID number already exists.");
 
-        // Wrap all writes in a transaction: if student creation fails,
-        // the AppUser row must not be left orphaned.
         await using var tx = await _context.Database.BeginTransactionAsync();
         try
         {
-            // 2. Create the User account
+            //==========GET NEXT STUDENT ID========//
+            //Pulls the count of existing students + 1
+            int nextStudentId = await _context.Database
+                .SqlQueryRaw<int>("SELECT IDENT_CURRENT('Student') + 1")
+                .FirstOrDefaultAsync();
+
+            //==========GENERATE STUDENT NUMBER========//
+            //      ST{DOB:yyMMdd}{StudentID:D4}
+
+            string studentNumber = $"ST{dto.DOB:yyMMdd}{nextStudentId:D4}";
+            //==========CREATE APPUSER========//
             var user = new AppUser
             {
-                Username = dto.Username.Trim(),
+                Username = studentNumber, // <-- The student number is the login!
                 PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password, workFactor: 12),
                 Firstname = dto.Firstname.Trim(),
                 Lastname = dto.Lastname.Trim(),
@@ -57,9 +59,10 @@ public class AdminService(DBContext context) : IAdminService
                 DateCreated = DateTime.UtcNow
             };
             _context.AppUsers.Add(user);
-            await _context.SaveChangesAsync();   // get UserID
+            // Save to get UserID for Student profile
+            await _context.SaveChangesAsync();
 
-            // 3. Create the Student profile (all columns, incl. demographics)
+            //==========CREATE STUDENT PROFILE========//
             var student = new Student
             {
                 UserID = user.UserID,
@@ -74,9 +77,9 @@ public class AdminService(DBContext context) : IAdminService
                 HomeLanguage = dto.HomeLanguage?.Trim()
             };
             _context.Students.Add(student);
-            await _context.SaveChangesAsync();   // get StudentID
+            await _context.SaveChangesAsync();   // Save Student to get StudentID
 
-            // 4. Enrol in subjects (if any were provided)
+            // 6. Enrol in subjects
             if (dto.SubjectIDs is { Count: > 0 })
             {
                 var validSubjectIds = await _context.Subjects
