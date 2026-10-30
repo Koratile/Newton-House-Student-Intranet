@@ -7,6 +7,7 @@ using NewtonHouse.Core.Data;
 using NewtonHouse.Core.Dtos.Academic;
 using NewtonHouse.Core.Dtos.Common;
 using NewtonHouse.Core.Services;
+using NewtonHouse.Api.Documents;
 
 namespace NewtonHouse.Api.Controllers;
 
@@ -69,6 +70,7 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
         };
         return Ok(ApiResponse<AcademicOverviewDto>.Ok(dto));
     }
+
     [HttpGet("teacher/{teacherUserId}/students")]
     [Authorize(Roles = "Teacher,HeadOfDepartment,Admin")]
     public async Task<ActionResult<ApiResponse<IEnumerable<TeacherStudentDto>>>> GetTeacherStudents(int teacherUserId)
@@ -103,7 +105,7 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
 
         return Ok(ApiResponse<IEnumerable<TeacherStudentDto>>.Ok(students));
     }
-    
+
     [HttpGet("subjects")]
     public async Task<ActionResult<ApiResponse<IEnumerable<SubjectDto>>>> GetSubjects()
     {
@@ -227,5 +229,117 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
             .Where(r => r.StudentID == studentId && r.Mark != null).OrderByDescending(r => r.Assessment.AssessmentDate)
             .Select(r => new MarkRecordDto { ResultID = r.ResultID, Subject = r.Assessment.Subject.Description, AssessmentName = r.Assessment.AssessmentName, AssessmentType = r.Assessment.AssessmentType.Code, MarkObtained = r.Mark.Value, TotalMarks = r.Assessment.TotalMarks, DateRecorded = r.RecordedAt }).ToListAsync();
         return Ok(ApiResponse<IEnumerable<MarkRecordDto>>.Ok(marks));
+    }
+
+    [HttpGet("report-cards/{reportCardId:int}/download")]
+    [Authorize]
+    public async Task<IActionResult> DownloadReportCardPdf(int reportCardId)
+    {
+        var reportCard = await _context.ReportCards
+            .AsNoTracking()
+            .Include(rc => rc.Student).ThenInclude(s => s.User)
+            .Include(rc => rc.Student).ThenInclude(s => s.Grade)
+            .Include(rc => rc.ReportCardSubjects).ThenInclude(r => r.Subject)
+            .FirstOrDefaultAsync(rc => rc.ReportCardID == reportCardId);
+
+        if (reportCard == null) return NotFound(ApiResponse<object>.NotFound("Report card not found."));
+
+        var subjects = reportCard.ReportCardSubjects.Select(rcs => new ReportCardSubjectPdfDto
+        {
+            SubjectName = rcs.Subject.Description,
+            Mark = rcs.Mark,
+            Percentage = rcs.Percentage,
+            Letter = rcs.Letter,
+            TeacherComment = rcs.TeacherComment
+        }).ToList();
+
+        var studentName = reportCard.Student.User.FullName;
+        var gradeName = $"{reportCard.Student.Grade.GradeLevel} {reportCard.Student.Grade.ClassSymbol}";
+
+        var pdfBytes = ReportCardPdfGenerator.Generate(
+            studentName: studentName,
+            gradeName: gradeName,
+            term: reportCard.Term,
+            academicYear: reportCard.AcademicYear,
+            overallAverage: reportCard.OverallAverage,
+            overallPosition: reportCard.OverallPosition,
+            classSize: reportCard.ClassSize,
+            teacherComment: reportCard.TeacherComment,
+            principalComment: reportCard.PrincipalComment,
+            subjects: subjects
+        );
+
+        var cleanName = studentName.Replace(" ", "");
+        var fileName = $"ReportCard_{cleanName}_{reportCard.Term.Replace(" ", "")}_{reportCard.AcademicYear}.pdf";
+        return File(pdfBytes, "application/pdf", fileName);
+    }
+
+    // ==========================================
+    // TIMETABLES (NEW)
+    // ==========================================
+    [HttpGet("timetables/grade/{gradeId:int}")]
+    public async Task<ActionResult<ApiResponse<IEnumerable<TimetableDto>>>> GetTimetable(int gradeId)
+    {
+        var list = await _context.Timetables.AsNoTracking()
+            .Where(t => t.GradeID == gradeId)
+            .OrderBy(t => t.DayOfWeek).ThenBy(t => t.Period)
+            .Select(t => new TimetableDto
+            {
+                TimetableID = t.TimetableID,
+                GradeID = t.GradeID,
+                GradeName = t.Grade.GradeLevel + " " + t.Grade.ClassSymbol,
+                SubjectID = t.SubjectID,
+                SubjectName = t.Subject.Description,
+                StaffID = t.StaffID,
+                StaffName = t.Staff.User.FullName,
+                LocationID = t.LocationID,
+                LocationName = t.Location != null ? t.Location.LocationName : null,
+                DayOfWeek = (Core.Data.DayOfWeek)t.DayOfWeek,
+                Period = (Period)t.Period,
+                StartTime = t.StartTime,
+                EndTime = t.EndTime
+            })
+            .ToListAsync();
+
+        return Ok(ApiResponse<IEnumerable<TimetableDto>>.Ok(list));
+    }
+
+    [HttpPost("timetables")]
+    [Authorize(Roles = "Admin,HeadOfDepartment")]
+    public async Task<ActionResult<ApiResponse<object>>> CreateTimetable([FromBody] CreateTimetableDto dto)
+    {
+        if (!ModelState.IsValid) return BadRequest(ModelState);
+
+        try
+        {
+            // Check if a slot already exists for this grade/day/period
+            var existing = await _context.Timetables
+                .AnyAsync(t => t.GradeID == dto.GradeID && t.DayOfWeek == (byte)dto.DayOfWeek && t.Period == (byte)dto.Period);
+
+            if (existing)
+                return BadRequest(ApiResponse<object>.Fail("This time slot is already filled for this grade."));
+
+            var timetable = new Core.Models.Timetable
+            {
+                GradeID = dto.GradeID,
+                SubjectID = dto.SubjectID,
+                StaffID = dto.StaffID,
+                LocationID = dto.LocationID,
+                DayOfWeek = (byte)dto.DayOfWeek,
+                Period = (byte)dto.Period,
+                StartTime = dto.StartTime,
+                EndTime = dto.EndTime
+            };
+
+            _context.Timetables.Add(timetable);
+            await _context.SaveChangesAsync();
+
+            return Ok(ApiResponse<object>.Ok(null, "Timetable slot added."));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error creating timetable slot");
+            return StatusCode(500, ApiResponse<object>.Fail("An error occurred."));
+        }
     }
 }

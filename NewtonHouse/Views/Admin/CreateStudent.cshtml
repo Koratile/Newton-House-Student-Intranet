@@ -39,7 +39,9 @@
         <form asp-action="EnrolWizard" method="post">
             <div class="tab-content" id="enrolTabsContent">
 
-                <!-- STEP 1: Sibling -->
+                <!-- ============================================== -->
+                <!-- STEP 1: Sibling / Family Check                 -->
+                <!-- ============================================== -->
                 <div class="tab-pane fade show active" id="sibling" role="tabpanel">
                     <h5>Does this student have an existing sibling at the school?</h5>
                     <div class="mt-3">
@@ -54,9 +56,9 @@
                     </div>
 
                     <div id="siblingInputDiv" class="mt-3 d-none">
-                        <label class="form-label">Enter the existing sibling's Student Number (e.g. ST1029132):</label>
+                        <label asp-for="ExistingSiblingId" class="form-label">Enter the existing sibling's Student Number (e.g. ST0401010001):</label>
                         <div class="input-group">
-                            <input asp-for="ExistingSiblingId" class="form-control" type="text" id="SiblingNumberInput" placeholder="e.g. ST1029132" />
+                            <input asp-for="ExistingSiblingId" class="form-control" id="SiblingNumberInput" placeholder="e.g. ST0401010001" />
                             <button type="button" class="btn btn-primary" onclick="fetchParentInfo()">Fetch Parent Info</button>
                         </div>
                     </div>
@@ -66,25 +68,52 @@
                     </div>
                 </div>
 
-                <!-- STEP 2: Parent Info -->
+                <!-- ============================================== -->
+                <!-- STEP 2: Parent Info                            -->
+                <!-- ============================================== -->
                 <div class="tab-pane fade" id="parent" role="tabpanel">
                     <h5>Parent / Guardian Details</h5>
+
+                    <!-- Hidden field to link to an existing parent if the JS finds one -->
+                    <input type="hidden" asp-for="ExistingParentID" id="ExistingParentID" />
+
                     <div class="row mt-3">
                         <div class="col-md-6 mb-3">
-                            <label asp-for="ParentFirstname" class="form-label">First Name</label>
+                            <label asp-for="ParentFirstname" class="form-label">First Name *</label>
                             <input asp-for="ParentFirstname" class="form-control" id="ParentFirstname" />
+                            <span asp-validation-for="ParentFirstname" class="text-danger"></span>
                         </div>
                         <div class="col-md-6 mb-3">
-                            <label asp-for="ParentLastname" class="form-label">Last Name</label>
+                            <label asp-for="ParentLastname" class="form-label">Last Name *</label>
                             <input asp-for="ParentLastname" class="form-control" id="ParentLastname" />
+                            <span asp-validation-for="ParentLastname" class="text-danger"></span>
                         </div>
                         <div class="col-md-6 mb-3">
-                            <label asp-for="ParentEmail" class="form-label">Email</label>
-                            <input asp-for="ParentEmail" class="form-control" id="ParentEmail" />
+                            <label asp-for="ParentEmail" class="form-label">Email *</label>
+                            <input asp-for="ParentEmail" class="form-control" type="email" id="ParentEmail" />
+                            <span asp-validation-for="ParentEmail" class="text-danger"></span>
                         </div>
                         <div class="col-md-6 mb-3">
                             <label asp-for="ParentPhone" class="form-label">Phone</label>
                             <input asp-for="ParentPhone" class="form-control" id="ParentPhone" />
+                            <span asp-validation-for="ParentPhone" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="ParentRelationship" class="form-label">Relationship *</label>
+                            <select asp-for="ParentRelationship" class="form-select">
+                                <option value="">-- Select --</option>
+                                <option value="Mother">Mother</option>
+                                <option value="Father">Father</option>
+                                <option value="Guardian">Guardian</option>
+                                <option value="Other">Other</option>
+                            </select>
+                            <span asp-validation-for="ParentRelationship" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="ParentPassword" class="form-label">Temporary Password *</label>
+                            <input asp-for="ParentPassword" class="form-control" type="password" placeholder="e.g. Parent@123" />
+                            <span asp-validation-for="ParentPassword" class="text-danger"></span>
+                            <small class="text-muted">Required only if creating a new parent account.</small>
                         </div>
                     </div>
 
@@ -94,24 +123,29 @@
                     </div>
                 </div>
 
-                <!-- STEP 3: Student Info -->
+                <!-- ============================================== -->
+                <!-- STEP 3: Student Info                           -->
+                <!-- ============================================== -->
                 <div class="tab-pane fade" id="student" role="tabpanel">
                     <h5>Student Details</h5>
                     <div class="row mt-3">
                         <div class="col-md-6 mb-3">
-                            <label asp-for="Firstname" class="form-label">First Name</label>
+                            <label asp-for="Firstname" class="form-label">First Name *</label>
                             <input asp-for="Firstname" class="form-control" />
+                            <span asp-validation-for="Firstname" class="text-danger"></span>
                         </div>
                         <div class="col-md-6 mb-3">
-                            <label asp-for="Lastname" class="form-label">Last Name</label>
+                            <label asp-for="Lastname" class="form-label">Last Name *</label>
                             <input asp-for="Lastname" class="form-control" />
+                            <span asp-validation-for="Lastname" class="text-danger"></span>
                         </div>
                         <div class="col-md-6 mb-3">
-                            <label asp-for="Email" class="form-label">Student Email</label>
-                            <input asp-for="Email" class="form-control" />
+                            <label asp-for="Email" class="form-label">Student Email *</label>
+                            <input asp-for="Email" class="form-control" type="email" />
+                            <span asp-validation-for="Email" class="text-danger"></span>
                         </div>
                         <div class="col-md-6 mb-3">
-                            <label asp-for="GradeID" class="form-label">Grade</label>
+                            <label asp-for="GradeID" class="form-label">Grade *</label>
                             <select asp-for="GradeID" class="form-select">
                                 <option value="">-- Select Grade --</option>
                                 @foreach (var g in grades)
@@ -119,22 +153,23 @@
                                     <option value="@g.GradeID">@g.GradeLevel @g.ClassSymbol</option>
                                 }
                             </select>
+                            <span asp-validation-for="GradeID" class="text-danger"></span>
                         </div>
                         <div class="col-md-6 mb-3">
-                            <label asp-for="Username" class="form-label">Username</label>
-                            <input asp-for="Username" class="form-control" />
+                            <label asp-for="Password" class="form-label">Student Password *</label>
+                            <input asp-for="Password" class="form-control" type="password" placeholder="e.g. Student@123" />
+                            <span asp-validation-for="Password" class="text-danger"></span>
+                            <small class="text-muted">The student's username will be automatically generated (e.g., ST...).</small>
                         </div>
                         <div class="col-md-6 mb-3">
-                            <label asp-for="Password" class="form-label">Password</label>
-                            <input asp-for="Password" class="form-control" type="password" />
-                        </div>
-                        <div class="col-md-6 mb-3">
-                            <label asp-for="DOB" class="form-label">Date of Birth</label>
+                            <label asp-for="DOB" class="form-label">Date of Birth *</label>
                             <input asp-for="DOB" class="form-control" type="date" />
+                            <span asp-validation-for="DOB" class="text-danger"></span>
                         </div>
                         <div class="col-md-6 mb-3">
-                            <label asp-for="EnrolmentDate" class="form-label">Enrolment Date</label>
+                            <label asp-for="EnrolmentDate" class="form-label">Enrolment Date *</label>
                             <input asp-for="EnrolmentDate" class="form-control" type="date" />
+                            <span asp-validation-for="EnrolmentDate" class="text-danger"></span>
                         </div>
                     </div>
 
@@ -157,7 +192,7 @@
                 div.classList.remove('d-none');
             } else {
                 div.classList.add('d-none');
-                document.getElementById('ExistingSiblingId').value = '';
+                document.getElementById('SiblingNumberInput').value = '';
             }
         }
 
@@ -184,12 +219,26 @@
                 if (data && data.success && data.data) {
                     const parent = data.data;
 
-                    document.getElementById('ParentFirstname').value = parent.parentName;
-                    document.getElementById('ParentLastname').value = parent.parentLast;
-                    document.getElementById('ParentEmail').value = parent.email;
-                    document.getElementById('ParentPhone').value = parent.phone;
+                    // Populate the fields
+                    document.getElementById('ParentFirstname').value = parent.parentName || '';
+                    document.getElementById('ParentLastname').value = parent.parentLast || '';
+                    document.getElementById('ParentEmail').value = parent.email || '';
+                    document.getElementById('ParentPhone').value = parent.phone || '';
 
-                    alert("Parent information loaded!");
+                    // Set the hidden ExistingParentID so the API knows not to create a duplicate
+                    if (parent.parentID) {
+                        document.getElementById('ExistingParentID').value = parent.parentID;
+                    }
+
+                    // Optional: Lock the fields to prevent editing an existing parent's details
+                    document.getElementById('ParentFirstname').readOnly = true;
+                    document.getElementById('ParentLastname').readOnly = true;
+                    document.getElementById('ParentEmail').readOnly = true;
+
+                    // Set relationship to an existing value (assuming the API returns it, or default to Guardian)
+                    // document.getElementById('ParentRelationship').value = parent.relationship || 'Guardian';
+
+                    alert("Parent information loaded! You can now proceed to the Student Info tab.");
                     goToTab('parent');
                 } else {
                     alert(data.message || "Could not find parent info. Check the student number.");
