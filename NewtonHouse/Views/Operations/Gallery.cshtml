@@ -3,7 +3,6 @@
 @{
     ViewData["Title"] = "Multimedia Gallery";
 
-    // Documents (e.g. campus map PDFs) belong on the Maps page, not in the gallery.
     var items = Model
         .Where(m => !string.Equals(m.MediaType, "Document", StringComparison.OrdinalIgnoreCase))
         .OrderByDescending(m => m.EventDate?.ToDateTime(TimeOnly.MinValue) ?? m.UploadedAt)
@@ -14,8 +13,8 @@
 
     var canUpload = User.IsInRole("Admin") || User.IsInRole("Teacher");
 
-    static bool IsWebUrl(string? url) =>
-        Uri.TryCreate(url, UriKind.Absolute, out var u) && (u.Scheme == Uri.UriSchemeHttps || u.Scheme == Uri.UriSchemeHttp);
+    static bool IsValidImageUrl(string? url) =>
+        !string.IsNullOrWhiteSpace(url) && (url.StartsWith("http://") || url.StartsWith("https://") || url.StartsWith("/"));
 }
 
 <div class="dash-head">
@@ -32,7 +31,7 @@
     <div class="nh-alert nh-alert-danger" role="alert">@err</div>
 }
 
-<!-- The four gallery areas (user manual, Multimedia Gallery) -->
+<!-- The four gallery areas -->
 <div class="gallery-showcase">
     @foreach (var s in GallerySections.All)
     {
@@ -67,61 +66,93 @@
                 @foreach (var m in shown)
                 {
                     var sec = GallerySections.For(m);
-                    var isImage = string.Equals(m.MediaType, "Image", StringComparison.OrdinalIgnoreCase) && IsWebUrl(m.FileURL);
-                    <a class="gallery-item" asp-action="MediaDetails" asp-route-id="@m.MediaID" style="text-decoration:none;color:inherit;">
-                        @if (isImage)
+                    var isImage = string.Equals(m.MediaType, "Image", StringComparison.OrdinalIgnoreCase) && IsValidImageUrl(m.FileURL);
+
+                    <!-- Changed from <a> to <div> so buttons inside don't trigger the link -->
+                    <div class="gallery-item" style="position:relative; text-decoration:none; color:inherit;">
+
+                        <!-- Delete Button (Only shows for Admin/Teacher) -->
+                        @if (canUpload)
                         {
-                            <img src="@m.FileURL" alt="@m.Description" loading="lazy" style="display:block;width:100%;height:150px;object-fit:cover;" />
+                            <form asp-action="DeleteMedia" method="post" style="position:absolute; top:10px; right:10px; z-index:10;" onsubmit="return confirm('Are you sure you want to delete this media?');">
+                                <input type="hidden" name="id" value="@m.MediaID" />
+                                <input type="hidden" name="fileUrl" value="@m.FileURL" />
+                                @Html.AntiForgeryToken()
+                                <button type="submit" style="background:rgba(220, 53, 69, 0.9); color:white; border:none; border-radius:50%; width:32px; height:32px; display:flex; align-items:center; justify-content:center; cursor:pointer; box-shadow:0 2px 4px rgba(0,0,0,0.2);" title="Delete Media">
+                                    <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                                </button>
+                            </form>
                         }
-                        else
-                        {
-                            <div class="gallery-thumb @sec.Tint">
-                                <span class="icon-overlay" aria-hidden="true">@(m.MediaType == "Video" ? "🎬" : m.MediaType == "Audio" ? "🎧" : sec.Icon)</span>
-                            </div>
-                        }
-                        <div class="gallery-info">
-                            <h2>@m.Description</h2>
-                            <p>@m.MediaType &middot; @((m.EventDate?.ToDateTime(TimeOnly.MinValue) ?? m.UploadedAt).ToString("dd MMM yyyy"))</p>
+
+                        <a asp-action="MediaDetails" asp-route-id="@m.MediaID" style="text-decoration:none; color:inherit; display:block;">
+                            @if (isImage)
+                                {
+                                    <img src="@m.FileURL" alt="@m.Description" loading="lazy" style="display:block;width:100%;height:150px;object-fit:cover;" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+                                    <div class="gallery-thumb @sec.Tint" style="display:none;">
+                                        <span class="icon-overlay" aria-hidden="true">⚠️</span>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div class="gallery-thumb @sec.Tint">
+                                        <span class="icon-overlay" aria-hidden="true">@(m.MediaType == "Video" ? "🎬" : m.MediaType == "Audio" ? "🎧" : sec.Icon)</span>
+                                    </div>
+                                }
+                                <div class="gallery-info">
+                                    <h2>@m.Description</h2>
+                                    <p>@m.MediaType &middot; @((m.EventDate?.ToDateTime(TimeOnly.MinValue) ?? m.UploadedAt).ToString("dd MMM yyyy"))</p>
+                                </div>
+                            </a>
                         </div>
-                    </a>
                 }
             </div>
-        }
-    </div>
-</section>
 
-@if (canUpload)
-{
-    <details class="ac-card">
-        <summary class="ac-card-header" style="cursor:pointer;">Add to the gallery</summary>
-        <div class="ac-card-body">
-            <form asp-action="UploadMedia" method="post" class="nh-form" style="margin-top:0;">
-                <div class="nh-field">
-                    <label class="nh-label" for="MediaType">Media type</label>
-                    <select id="MediaType" name="MediaType" class="nh-input" required>
-                        <option value="Image">Photo</option>
-                        <option value="Video">Video</option>
-                        <option value="Audio">Podcast / audio</option>
-                    </select>
-                </div>
-                <div class="nh-field">
-                    <label class="nh-label" for="Description">Description</label>
-                    <input id="Description" name="Description" class="nh-input" maxlength="200" required
-                           placeholder="e.g. Netball vs St. Mary's, Grease production trailer" />
-                    <p class="ac-muted" style="margin:4px 0 0;font-size:var(--nh-text-sm);">Words like "trailer" or "netball" place the item in the right section.</p>
-                </div>
-                <div class="nh-field">
-                    <label class="nh-label" for="FileURL">File URL</label>
-                    <input id="FileURL" name="FileURL" type="url" class="nh-input" required placeholder="https://..." />
-                </div>
-                <div class="nh-field">
-                    <label class="nh-label" for="EventDate">Event date (optional)</label>
-                    <input id="EventDate" name="EventDate" type="date" class="nh-input" />
-                </div>
-                <div class="nh-form-actions">
-                    <button type="submit" class="nh-btn nh-btn-primary" data-loading-text="Saving&hellip;">Save</button>
-                </div>
-            </form>
-        </div>
-    </details>
-}
+            @if (canUpload)
+            {
+                <!-- FIXED: Removed <details> and made it a permanent card with a clear form layout -->
+                <section class="ac-card" style="margin-top:var(--nh-space-5);">
+                    <div class="ac-card-header">
+                        <h2>Add to the Gallery</h2>
+                    </div>
+                    <div class="ac-card-body">
+                        <form asp-action="UploadMedia" method="post" enctype="multipart/form-data" class="nh-form" style="margin-top:0;">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="nh-field">
+                                        <label class="nh-label" for="MediaType">Media Type</label>
+                                        <select id="MediaType" name="mediaType" class="nh-input" required>
+                                            <option value="Image">Photo (Image)</option>
+                                            <option value="Video">Video</option>
+                                            <option value="Audio">Podcast / Audio</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="nh-field">
+                                        <label class="nh-label" for="EventDate">Event Date (Optional)</label>
+                                        <input id="EventDate" name="eventDate" type="date" class="nh-input" />
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="nh-field">
+                                <label class="nh-label" for="Description">Description</label>
+                                <input id="Description" name="description" class="nh-input" maxlength="200" required
+                                placeholder="e.g. Netball vs St. Mary's, Grease production trailer" />
+                            </div>
+
+                            <div class="nh-field">
+                                <label class="nh-label" for="File">Upload File</label>
+                                <input id="File" name="file" type="file" class="nh-input" accept="image/*,video/*,audio/*" required />
+                                <p class="ac-muted" style="margin:4px 0 0;font-size:var(--nh-text-sm);">Select a photo or video from your computer.</p>
+                            </div>
+
+                            <div class="nh-form-actions" style="margin-top: var(--nh-space-4);">
+                                <button type="submit" class="nh-btn nh-btn-primary" data-loading-text="Uploading&hellip;">Upload Media</button>
+                            </div>
+                        </form>
+                    </div>
+                </section>
+            }
+
+       }
