@@ -1,35 +1,32 @@
-@model List<NewtonHouse.Core.Dtos.People.StudentDto>
+@using NewtonHouse.Core.Dtos.People
+@model List<StudentDto>
 @{
     ViewData["Title"] = "Students";
 }
 
 <div class="dash-head d-flex justify-content-between align-items-center">
-    <h1>Students</h1>
-    <a asp-controller="Admin" asp-action="CreateStudent" class="btn btn-primary">
-        + Enrol New Student
-    </a>
+    <div>
+        <h1>Students</h1>
+        <p>Manage learner profiles and subject allocations.</p>
+    </div>
+    <a asp-controller="Admin" asp-action="CreateStudent" class="btn btn-primary">+ Enrol New Student</a>
 </div>
 
-@if (TempData["Success"] != null)
+@if (TempData["Success"] is string ok)
 {
-    <div class="alert alert-success alert-dismissible fade show mt-3" role="alert">
-        @TempData["Success"]
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-    </div>
+    <div class="nh-alert nh-alert-success" role="status">@ok</div>
 }
-@if (TempData["Error"] != null)
+@if (TempData["Error"] is string err)
 {
-    <div class="alert alert-danger alert-dismissible fade show mt-3" role="alert">
-        @TempData["Error"]
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-    </div>
+    <div class="nh-alert nh-alert-danger" role="alert">@err</div>
 }
 
-<div class="dash-card mt-3">
+<div class="dash-card">
     <div class="dash-card-body">
-        <table class="nh-table">
+        <table class="ac-table">
             <thead>
                 <tr>
+                    <th>Student Number</th> <!-- NEW COLUMN -->
                     <th>Name</th>
                     <th>Grade</th>
                     <th>Class</th>
@@ -38,69 +35,34 @@
                 </tr>
             </thead>
             <tbody>
-                @foreach (var s in Model)
+                @if (!Model.Any())
                 {
                     <tr>
-                        <td>@s.Fullname</td>
-                        <td>@s.GradeLevel</td>
-                        <td>@s.ClassSymbol</td>
-                        <td>@s.ClassTeacher</td>
-                        <td>
-                            <!-- Assign Subjects Button -->
-                            <button type="button" class="btn btn-sm btn-outline-primary"
-                                    data-bs-toggle="modal"
-                                    data-bs-target="#subjectModal-@s.StudentID">
-                                Assign Subjects
-                            </button>
-                        </td>
+                        <td colspan="6" class="text-center ac-muted">No students found.</td>
                     </tr>
+                }
+                else
+                {
+                    @foreach (var student in Model)
+                    {
+                        <tr>
+                            <td><strong>@student.StudentNum</strong></td> <!-- NEW DATA -->
+                            <td>@student.Fullname</td>
+                            <td>@student.GradeLevel</td>
+                            <td>@student.ClassSymbol</td>
+                            <td>@(student.ClassTeacher ?? "—")</td>
+                            <td>
+                                <a asp-controller="Admin" asp-action="AssignSubjects" asp-route-studentId="@student.StudentID" class="btn btn-sm btn-outline-primary">
+                                    Assign Subjects
+                                </a>
+                                <a asp-controller="Academic" asp-action="Index" asp-route-studentId="@student.StudentID" class="btn btn-sm btn-outline-secondary">
+                                    View Academics
+                                </a>
+                            </td>
+                        </tr>
+                    }
                 }
             </tbody>
         </table>
     </div>
 </div>
-
-<!-- Modals for Assigning Subjects -->
-@foreach (var s in Model)
-{
-    <div class="modal fade" id="subjectModal-@s.StudentID" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <form asp-controller="Admin" asp-action="AssignSubjectsToStudent" method="post">
-                    @Html.AntiForgeryToken()
-                    <input type="hidden" name="studentId" value="@s.StudentID" />
-
-                    <div class="modal-header">
-                        <h5 class="modal-title">Assign Subjects to @s.Fullname</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                    </div>
-                    <div class="modal-body">
-                        <p class="text-muted">Select the subjects this student is taking.</p>
-
-                        <!-- Assuming you put subjects in ViewBag.Subjects in the controller -->
-                        @if (ViewBag.Subjects != null)
-                        {
-                            foreach (var sub in ViewBag.Subjects as List<NewtonHouse.Core.Dtos.Academic.SubjectDto>)
-                            {
-                                <div class="form-check">
-                                    <input class="form-check-input" type="checkbox" name="subjectIds" value="@sub.SubjectID" id="sub_@(s.StudentID)_@sub.SubjectID">
-                                    <label class="form-check-label" for="sub_@(s.StudentID)_@sub.SubjectID">
-                                        @sub.Description
-                                    </label>
-                                </div>
-                            }
-                        }
-                        else
-                        {
-                            <p class="text-danger">No subjects available to assign.</p>
-                        }
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                        <button type="submit" class="btn btn-primary">Save Subjects</button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-}
