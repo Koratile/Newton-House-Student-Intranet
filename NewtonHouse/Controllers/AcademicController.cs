@@ -9,10 +9,11 @@ using System.Security.Claims;
 namespace NewtonHouse.Controllers;
 
 [Authorize]
-public class AcademicController(ApiClient _api, ILogger<AcademicController> logger) : Controller
+public class AcademicController(ApiClient _api, ILogger<AcademicController> logger, IConfiguration configuration) : Controller
 {
     private readonly ApiClient _api = _api;
     private readonly ILogger<AcademicController> _logger = logger;
+    private readonly IConfiguration _configuration = configuration; // Injected for ApiBaseUrl
 
     private async Task<int?> ResolveIdAsync(int? requested)
     {
@@ -67,7 +68,6 @@ public class AcademicController(ApiClient _api, ILogger<AcademicController> logg
             var userIdStr = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
             if (int.TryParse(userIdStr, out var teacherUserId))
             {
-                // FIXED: Changed List<object> to List<TeacherStudentDto>
                 var teacherData = await _api.GetAsync<List<TeacherStudentDto>>($"api/academic/teacher/{teacherUserId}/students");
                 return View("TeacherDashboard", teacherData ?? new List<TeacherStudentDto>());
             }
@@ -96,6 +96,37 @@ public class AcademicController(ApiClient _api, ILogger<AcademicController> logg
         var id = await ResolveIdAsync(studentId); var redirect = RedirectIfNoStudent(id); if (redirect != null) return redirect;
         await LoadHeaderAsync(id.Value);
         var data = await _api.GetAsync<List<AssessmentItemDto>>($"api/academic/student/{id}/assessments");
+        return View(data ?? []);
+    }
+
+    public async Task<IActionResult> ReportCards(int? studentId)
+    {
+        var id = await ResolveIdAsync(studentId);
+        var redirect = RedirectIfNoStudent(id);
+        if (redirect != null) return redirect;
+
+        await LoadHeaderAsync(id.Value);
+
+        // Pass the API Base URL to the view so the Download button can hit the API directly
+        ViewBag.ApiBaseUrl = _configuration["ApiBaseUrl"]?.TrimEnd('/');
+
+        var data = await _api.GetAsync<List<ReportCardSummaryDto>>($"api/academic/student/{id}/report-cards");
+        return View(data ?? []);
+    }
+
+    public async Task<IActionResult> Comments(int? studentId)
+    {
+        var id = await ResolveIdAsync(studentId); var redirect = RedirectIfNoStudent(id); if (redirect != null) return redirect;
+        await LoadHeaderAsync(id.Value);
+        var data = await _api.GetAsync<List<TeacherCommentSummaryDto>>($"api/academic/student/{id}/comments");
+        return View(data ?? []);
+    }
+
+    public async Task<IActionResult> LearningSupport(int? studentId)
+    {
+        var id = await ResolveIdAsync(studentId); var redirect = RedirectIfNoStudent(id); if (redirect != null) return redirect;
+        await LoadHeaderAsync(id.Value);
+        var data = await _api.GetAsync<List<LearningSupportUpdateDto>>($"api/academic/student/{id}/support");
         return View(data ?? []);
     }
 
