@@ -70,6 +70,7 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
         };
         return Ok(ApiResponse<AcademicOverviewDto>.Ok(dto));
     }
+
     [HttpGet("teacher/{teacherUserId}/students")]
     [Authorize(Roles = "Teacher,HeadOfDepartment,Admin")]
     public async Task<ActionResult<ApiResponse<IEnumerable<TeacherStudentDto>>>> GetTeacherStudents(int teacherUserId)
@@ -104,7 +105,7 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
 
         return Ok(ApiResponse<IEnumerable<TeacherStudentDto>>.Ok(students));
     }
-    
+
     [HttpGet("subjects")]
     public async Task<ActionResult<ApiResponse<IEnumerable<SubjectDto>>>> GetSubjects()
     {
@@ -231,10 +232,9 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
     }
 
     [HttpGet("report-cards/{reportCardId:int}/download")]
-    [Authorize] // Allows parents, students, and teachers
+    [Authorize]
     public async Task<IActionResult> DownloadReportCardPdf(int reportCardId)
     {
-        // 1. Fetch the report card with Student, Grade, and Subject marks
         var reportCard = await _context.ReportCards
             .AsNoTracking()
             .Include(rc => rc.Student).ThenInclude(s => s.User)
@@ -242,10 +242,8 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
             .Include(rc => rc.ReportCardSubjects).ThenInclude(r => r.Subject)
             .FirstOrDefaultAsync(rc => rc.ReportCardID == reportCardId);
 
-        if (reportCard == null)
-            return NotFound(ApiResponse<object>.NotFound("Report card not found."));
+        if (reportCard == null) return NotFound(ApiResponse<object>.NotFound("Report card not found."));
 
-        // 2. Map Subject Marks to PDF DTO
         var subjects = reportCard.ReportCardSubjects.Select(rcs => new ReportCardSubjectPdfDto
         {
             SubjectName = rcs.Subject.Description,
@@ -255,7 +253,6 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
             TeacherComment = rcs.TeacherComment
         }).ToList();
 
-        // 3. Generate the PDF
         var studentName = reportCard.Student.User.FullName;
         var gradeName = $"{reportCard.Student.Grade.GradeLevel} {reportCard.Student.Grade.ClassSymbol}";
 
@@ -272,9 +269,77 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
             subjects: subjects
         );
 
-        // 4. Return the file
         var cleanName = studentName.Replace(" ", "");
         var fileName = $"ReportCard_{cleanName}_{reportCard.Term.Replace(" ", "")}_{reportCard.AcademicYear}.pdf";
         return File(pdfBytes, "application/pdf", fileName);
+    }
+
+    // ==========================================
+    // TIMETABLES (NEW)
+    // ==========================================
+    [HttpGet("timetables/grade/{gradeId:int}")]
+    public async Task<ActionResult<ApiResponse<IEnumerable<TimetableDto>>>> GetTimetable(int gradeId)
+    {
+        var list = await _context.Timetables.AsNoTracking()
+            .Where(t => t.GradeID == gradeId)
+            .OrderBy(t => t.DayOfWeek).ThenBy(t => t.Period)
+            .Select(t => new TimetableDto
+            {
+                TimetableID = t.TimetableID,
+                GradeID = t.GradeID,
+                GradeName = t.Grade.GradeLevel + " " + t.Grade.ClassSymbol,
+                SubjectID = t.SubjectID,
+                SubjectName = t.Subject.Description,
+                StaffID = t.StaffID,
+                StaffName = t.Staff.User.FullName,
+                LocationID = t.LocationID,
+                LocationName = t.Location != null ? t.Location.LocationName : null,
+                DayOfWeek = (Core.Data.DayOfWeek)t.DayOfWeek,
+                Period = (Period)t.Period,
+                StartTime = t.StartTime,
+                EndTime = t.EndTime
+            })
+            .ToListAsync();
+
+        return Ok(ApiResponse<IEnumerable<TimetableDto>>.Ok(list));
+    }
+
+    [HttpPost("timetables")]
+    [Authorize(Roles = "Admin,HeadOfDepartment")]
+    public async Task<ActionResult<ApiResponse<object>>> CreateTimetable([FromBody] CreateTimetableDto dto)
+    {
+        if (!ModelState.IsValid) return BadRequest(ModelState);
+
+        try
+        {
+            // Check if a slot already exists for this grade/day/period
+            var existing = await _context.Timetables
+                .AnyAsync(t => t.GradeID == dto.GradeID && t.DayOfWeek == (byte)dto.DayOfWeek && t.Period == (byte)dto.Period);
+
+            if (existing)
+                return BadRequest(ApiResponse<object>.Fail("This time slot is already filled for this grade."));
+
+            var timetable = new Core.Models.Timetable
+            {
+                GradeID = dto.GradeID,
+                SubjectID = dto.SubjectID,
+                StaffID = dto.StaffID,
+                LocationID = dto.LocationID,
+                DayOfWeek = (byte)dto.DayOfWeek,
+                Period = (byte)dto.Period,
+                StartTime = dto.StartTime,
+                EndTime = dto.EndTime
+            };
+
+            _context.Timetables.Add(timetable);
+            await _context.SaveChangesAsync();
+
+            return Ok(ApiResponse<object>.Ok(null, "Timetable slot added."));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error creating timetable slot");
+            return StatusCode(500, ApiResponse<object>.Fail("An error occurred."));
+        }
     }
 }
