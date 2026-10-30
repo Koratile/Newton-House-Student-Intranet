@@ -29,18 +29,18 @@ public class PaymentHistoryDto
 {
     public int PaymentID { get; set; }
     public string PaymentReference { get; set; }
-    public decimal Amount { get; set; }
-    public string MethodName { get; set; } // e.g., 'EFT', 'Card'
-    public string StatusName { get; set; } // e.g., 'Verified', 'Pending'
     public DateTime PaidOn { get; set; }
-    public string Notes { get; set; }
+    public decimal Amount { get; set; }
+    public string MethodName { get; set; }
+    public string StatusCode { get; set; }
+    public string StatusName { get; set; }
+    public string ProofFilePath { get; set; }
 }
-
 public class InitiatePaymentDto
 {
     public int InvoiceID { get; set; }
     public decimal Amount { get; set; }
-    public int MethodID { get; set; } // 1 = Card, 2 = EFT
+    public int MethodID { get; set; } 
 }
 
 public class ProofOfPaymentDto

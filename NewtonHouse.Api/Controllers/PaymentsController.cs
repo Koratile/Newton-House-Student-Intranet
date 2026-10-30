@@ -139,5 +139,30 @@ public class PaymentsController : ControllerBase
         await _context.SaveChangesAsync();
         return Ok(ApiResponse<object>.Ok(null, "Payment verified."));
     }
+
+    [HttpGet("history/{invoiceId:int}")]
+    [Authorize(Roles = "Admin")]
+    public async Task<ActionResult<ApiResponse<List<PaymentHistoryDto>>>> GetPaymentHistory(int invoiceId)
+    {
+        var payments = await _context.Payments
+            .Include(p => p.Status)
+            .Include(p => p.Method)
+            .Include(p => p.ProofOfPayments)
+            .Where(p => p.InvoiceID == invoiceId)
+            .Select(p => new PaymentHistoryDto
+            {
+                PaymentID = p.PaymentID,
+                PaymentReference = p.PaymentReference,
+                PaidOn = p.PaidOn,
+                Amount = p.Amount,
+                MethodName = p.Method.DisplayName,
+                StatusCode = p.Status.Code,
+                StatusName = p.Status.DisplayName,
+                ProofFilePath = p.ProofOfPayments.Select(proof => proof.FilePath).FirstOrDefault()
+            })
+            .ToListAsync();
+
+        return Ok(ApiResponse<List<PaymentHistoryDto>>.Ok(payments));
+    }
 }
 

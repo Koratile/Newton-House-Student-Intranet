@@ -49,7 +49,7 @@ public class AdminController(ApiClient _api, ILogger<AdminController> logger) : 
     public async Task<IActionResult> CreateStudent()
     {
         var grades = await _api.GetAsync<List<GradeDto>>("api/academic/grades");
-        ViewBag.Grades = grades ?? new List<GradeDto>();
+        ViewBag.Grades = grades ?? [];
 
         return View(new CreateStudentWithParentDto
         {
@@ -66,7 +66,7 @@ public class AdminController(ApiClient _api, ILogger<AdminController> logger) : 
         if (!ModelState.IsValid)
         {
             var grades = await _api.GetAsync<List<GradeDto>>("api/academic/grades");
-            ViewBag.Grades = grades ?? new List<GradeDto>();
+            ViewBag.Grades = grades ?? [];
             return View("CreateStudent", dto);
         }
 
@@ -96,7 +96,7 @@ public class AdminController(ApiClient _api, ILogger<AdminController> logger) : 
         try
         {
             var staffList = await _api.GetAsync<List<StaffDto>>("api/people/staff");
-            return View(staffList ?? new List<StaffDto>());
+            return View(staffList ?? []);
         }
         catch (HttpRequestException ex)
         {

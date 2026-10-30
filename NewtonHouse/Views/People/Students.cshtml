@@ -26,11 +26,11 @@
         <table class="ac-table">
             <thead>
                 <tr>
-                    <th>Student Number</th> <!-- NEW COLUMN -->
+                    <th>Student Number</th>
                     <th>Name</th>
                     <th>Grade</th>
                     <th>Class</th>
-                    <th>Class Teacher</th>
+                    <th>Group</th>
                     <th>Actions</th>
                 </tr>
             </thead>
@@ -46,7 +46,7 @@
                     @foreach (var student in Model)
                     {
                         <tr>
-                            <td><strong>@student.StudentNum</strong></td> <!-- NEW DATA -->
+                            <td><strong>@student.StudentNumber</strong></td> 
                             <td>@student.Fullname</td>
                             <td>@student.GradeLevel</td>
                             <td>@student.ClassSymbol</td>

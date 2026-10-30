@@ -24,7 +24,7 @@ public class StudentDto
 {
     public int StudentID { get; set; }
     [Display(Name = "User ID")]
-    public string StudentNum { get; set; }
+    public string StudentNumber { get; set; }
     [Display(Name = "Student Number")]
     public int UserID { get; set; }
     [Display(Name = "Fullname")]

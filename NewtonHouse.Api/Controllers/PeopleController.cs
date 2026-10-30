@@ -24,7 +24,7 @@ public class PeopleController(DBContext context, IMapper mapper) : ControllerBas
             .Select(s => new StudentDto
             {
                 StudentID = s.StudentID,
-                StudentNum = $"ST{s.StudentID:D5}", // Computed 7-digit format
+                StudentNumber = $"ST{s.StudentID:D5}", // Computed 7-digit format
                 UserID = s.UserID,
                 Fullname = s.User.FullName,
                 IDNumber = s.IDNumber,
@@ -64,7 +64,7 @@ public class PeopleController(DBContext context, IMapper mapper) : ControllerBas
             .Select(s => new StudentDto
             {
                 StudentID = s.StudentID,
-                StudentNum = $"ST{s.StudentID:D5}",
+                StudentNumber = $"ST{s.StudentID:D5}",
                 UserID = s.UserID,
                 Fullname = s.User.FullName,
                 IDNumber = s.IDNumber,

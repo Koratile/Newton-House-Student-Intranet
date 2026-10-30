@@ -13,8 +13,6 @@ namespace NewtonHouse.Core.Dtos.People;
         public DateTime CreatedAt { get; set; }
         public bool IsActive { get; set; }
     }
-
-
     public class CreateStaffDto
     {
         public string Firstname { get; set; }
