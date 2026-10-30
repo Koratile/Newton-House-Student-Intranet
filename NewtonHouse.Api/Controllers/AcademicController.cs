@@ -7,6 +7,7 @@ using NewtonHouse.Core.Data;
 using NewtonHouse.Core.Dtos.Academic;
 using NewtonHouse.Core.Dtos.Common;
 using NewtonHouse.Core.Services;
+using NewtonHouse.Api.Documents;
 
 namespace NewtonHouse.Api.Controllers;
 
@@ -227,5 +228,53 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
             .Where(r => r.StudentID == studentId && r.Mark != null).OrderByDescending(r => r.Assessment.AssessmentDate)
             .Select(r => new MarkRecordDto { ResultID = r.ResultID, Subject = r.Assessment.Subject.Description, AssessmentName = r.Assessment.AssessmentName, AssessmentType = r.Assessment.AssessmentType.Code, MarkObtained = r.Mark.Value, TotalMarks = r.Assessment.TotalMarks, DateRecorded = r.RecordedAt }).ToListAsync();
         return Ok(ApiResponse<IEnumerable<MarkRecordDto>>.Ok(marks));
+    }
+
+    [HttpGet("report-cards/{reportCardId:int}/download")]
+    [Authorize] // Allows parents, students, and teachers
+    public async Task<IActionResult> DownloadReportCardPdf(int reportCardId)
+    {
+        // 1. Fetch the report card with Student, Grade, and Subject marks
+        var reportCard = await _context.ReportCards
+            .AsNoTracking()
+            .Include(rc => rc.Student).ThenInclude(s => s.User)
+            .Include(rc => rc.Student).ThenInclude(s => s.Grade)
+            .Include(rc => rc.ReportCardSubjects).ThenInclude(r => r.Subject)
+            .FirstOrDefaultAsync(rc => rc.ReportCardID == reportCardId);
+
+        if (reportCard == null)
+            return NotFound(ApiResponse<object>.NotFound("Report card not found."));
+
+        // 2. Map Subject Marks to PDF DTO
+        var subjects = reportCard.ReportCardSubjects.Select(rcs => new ReportCardSubjectPdfDto
+        {
+            SubjectName = rcs.Subject.Description,
+            Mark = rcs.Mark,
+            Percentage = rcs.Percentage,
+            Letter = rcs.Letter,
+            TeacherComment = rcs.TeacherComment
+        }).ToList();
+
+        // 3. Generate the PDF
+        var studentName = reportCard.Student.User.FullName;
+        var gradeName = $"{reportCard.Student.Grade.GradeLevel} {reportCard.Student.Grade.ClassSymbol}";
+
+        var pdfBytes = ReportCardPdfGenerator.Generate(
+            studentName: studentName,
+            gradeName: gradeName,
+            term: reportCard.Term,
+            academicYear: reportCard.AcademicYear,
+            overallAverage: reportCard.OverallAverage,
+            overallPosition: reportCard.OverallPosition,
+            classSize: reportCard.ClassSize,
+            teacherComment: reportCard.TeacherComment,
+            principalComment: reportCard.PrincipalComment,
+            subjects: subjects
+        );
+
+        // 4. Return the file
+        var cleanName = studentName.Replace(" ", "");
+        var fileName = $"ReportCard_{cleanName}_{reportCard.Term.Replace(" ", "")}_{reportCard.AcademicYear}.pdf";
+        return File(pdfBytes, "application/pdf", fileName);
     }
 }
