@@ -8,7 +8,6 @@ using NewtonHouse.Core.Dtos.Consent;
 using NewtonHouse.Core.Dtos.Media;
 using NewtonHouse.Core.Dtos.Operations;
 using NewtonHouse.Core.Models;
-using NewtonHouse.ViewModels;   // CalendarEvent
 
 namespace NewtonHouse.Controllers;
 
@@ -343,7 +342,7 @@ public class OperationsController(ApiClient _api, ILogger<OperationsController> 
             _logger.LogWarning(ex, "Calendar: notices could not be loaded");
         }
 
-        // Fetch upcoming assessments for parents/students
+        // Fetch assessments
         var assessments = new List<AssessmentItemDto>();
         var role = User.FindFirst(ClaimTypes.Role)?.Value;
         var userIdStr = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
@@ -364,7 +363,28 @@ public class OperationsController(ApiClient _api, ILogger<OperationsController> 
             }
             catch (HttpRequestException ex)
             {
-                _logger.LogWarning(ex, "Calendar: assessments could not be loaded");
+                _logger.LogWarning(ex, "Calendar: student assessments could not be loaded");
+            }
+        }
+        else if (role == "Admin" || role == "Teacher" || role == "HeadOfDepartment")
+        {
+            // NEW: Load ALL assessments for staff
+            try
+            {
+                var allAssessments = await _api.GetAsync<List<AssessmentDto>>("api/academic/assessments");
+                assessments = allAssessments?.Select(a => new AssessmentItemDto
+                {
+                    AssessmentID = a.AssessmentID,
+                    AssessmentName = a.AssessmentName,
+                    Subject = a.SubjectName,
+                    DueDate = a.DueDate ?? a.AssessmentDate, // Fallback to assessment date
+                    TotalMarks = a.TotalMarks,
+                    Type = a.AssessmentTypeCode
+                }).ToList() ?? [];
+            }
+            catch (HttpRequestException ex)
+            {
+                _logger.LogWarning(ex, "Calendar: global assessments could not be loaded");
             }
         }
 
@@ -383,7 +403,7 @@ public class OperationsController(ApiClient _api, ILogger<OperationsController> 
         }
         foreach (var a in assessments)
         {
-            if (a.DueDate is null) continue;   // DateOnly? null guard
+            if (a.DueDate is null) continue;
             events.Add(new CalendarEvent
             {
                 Date = a.DueDate.Value.ToDateTime(TimeOnly.MinValue),
