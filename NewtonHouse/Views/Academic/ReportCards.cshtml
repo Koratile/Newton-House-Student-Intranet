@@ -74,8 +74,11 @@
                                 }
                                 else
                                 {
-                                    <a class="ac-btn" href="#">View</a>
-                                    <a class="ac-btn ac-btn-outline" href="#">Download</a>
+                                        <a class="ac-btn ac-btn-outline"
+                                           href="@(ViewBag.ApiBaseUrl)/api/academic/report-cards/@r.ReportCardID/download"
+                                           target="_blank">
+                                            Download PDF
+                                        </a>
                                 }
                             </td>
                         </tr>
