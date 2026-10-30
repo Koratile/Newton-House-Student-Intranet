@@ -2,9 +2,11 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NewtonHouse.Core.Clients;
+using NewtonHouse.Core.Data;
 using NewtonHouse.Core.Dtos.Academic;
 using NewtonHouse.Core.Dtos.People;
 using System.Security.Claims;
+using DayOfWeek = NewtonHouse.Core.Data.DayOfWeek; // Explicit alias to avoid System.DayOfWeek clash
 
 namespace NewtonHouse.Controllers;
 
@@ -130,6 +132,63 @@ public class AcademicController(ApiClient _api, ILogger<AcademicController> logg
         return View(data ?? []);
     }
 
+    // --- TIMETABLE (NEW) ---
+
+    public async Task<IActionResult> Timetable(int? studentId)
+    {
+        var id = await ResolveIdAsync(studentId);
+        var redirect = RedirectIfNoStudent(id);
+        if (redirect != null) return redirect;
+
+        await LoadHeaderAsync(id.Value);
+
+        // 1. Get the student's grade
+        var student = await _api.GetAsync<StudentDto>($"api/people/students/{id.Value}");
+        if (student == null) return NotFound();
+
+        // 2. Fetch the timetable for that grade
+        var data = await _api.GetAsync<List<TimetableDto>>($"api/academic/timetables/grade/{student.GradeID}");
+        ViewBag.GradeName = $"{student.GradeLevel} {student.ClassSymbol}";
+
+        return View(data ?? new List<TimetableDto>());
+    }
+
+    [HttpGet, Authorize(Roles = "Admin,HeadOfDepartment")]
+    public async Task<IActionResult> AddTimetable()
+    {
+        await PopulateTimetableDropdownsAsync();
+        return View(new CreateTimetableDto
+        {
+            DayOfWeek = DayOfWeek.Monday,
+            Period = Period.P1,
+            StartTime = new TimeOnly(8, 0),
+            EndTime = new TimeOnly(8, 45)
+        });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = "Admin,HeadOfDepartment")]
+    public async Task<IActionResult> AddTimetable(CreateTimetableDto dto)
+    {
+        if (!ModelState.IsValid)
+        {
+            await PopulateTimetableDropdownsAsync();
+            return View(dto);
+        }
+
+        try
+        {
+            await _api.PostAsync<CreateTimetableDto, object>("api/academic/timetables", dto);
+            TempData["Success"] = "Timetable slot added successfully.";
+            return RedirectToAction(nameof(AddTimetable));
+        }
+        catch (HttpRequestException ex)
+        {
+            ModelState.AddModelError("", "Could not save timetable slot. Ensure the time slot is free.");
+            await PopulateTimetableDropdownsAsync();
+            return View(dto);
+        }
+    }
+
     // --- RESTRICTED ACCESS (Only Staff can view these actions) ---
 
     [Authorize(Roles = "Admin,Teacher,HeadOfDepartment")]
@@ -190,10 +249,19 @@ public class AcademicController(ApiClient _api, ILogger<AcademicController> logg
         catch (HttpRequestException) { ModelState.AddModelError("", "Could not create assessment."); await PopulateAssessmentDropdownsAsync(); return View(dto); }
     }
 
+    // --- HELPERS ---
+
     private async Task PopulateAssessmentDropdownsAsync()
     {
         ViewBag.Grades = await _api.GetAsync<List<GradeDto>>("api/academic/grades") ?? [];
         ViewBag.Subjects = await _api.GetAsync<List<SubjectDto>>("api/academic/subjects") ?? [];
         ViewBag.AssessmentTypes = await _api.GetAsync<List<AssessmentTypeDto>>("api/academic/assessment-types") ?? [];
+    }
+
+    private async Task PopulateTimetableDropdownsAsync()
+    {
+        ViewBag.Grades = await _api.GetAsync<List<GradeDto>>("api/academic/grades") ?? [];
+        ViewBag.Subjects = await _api.GetAsync<List<SubjectDto>>("api/academic/subjects") ?? [];
+        ViewBag.Staff = await _api.GetAsync<List<StaffDto>>("api/people/staff") ?? [];
     }
 }
