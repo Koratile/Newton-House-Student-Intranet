@@ -4,247 +4,165 @@ using Microsoft.AspNetCore.Mvc;
 using NewtonHouse.Core.Clients;
 using NewtonHouse.Core.Dtos.Academic;
 using NewtonHouse.Core.Dtos.People;
-using NewtonHouse.ViewModels;
-using System.Text.Json;
+using System.Security.Claims;
 
 namespace NewtonHouse.Controllers;
 
 [Authorize]
-public class AcademicController(ApiClient _api) : Controller
+public class AcademicController(ApiClient _api, ILogger<AcademicController> logger) : Controller
 {
-    // ------------------------------------------------------------
-    // HELPERS
-    // ------------------------------------------------------------
+    private readonly ApiClient _api = _api;
+    private readonly ILogger<AcademicController> _logger = logger;
+
     private async Task<int?> ResolveIdAsync(int? requested)
     {
-        if (User.IsInRole("Admin") || User.IsInRole("Teacher")) return requested ?? 1;
-        var userIdStr = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        if (User.IsInRole("Admin") || User.IsInRole("Teacher") || User.IsInRole("HeadOfDepartment")) return requested;
+
+        var userIdStr = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         if (!int.TryParse(userIdStr, out var userId)) return null;
 
-        if (User.IsInRole("Student")) return await _api.GetAsync<int?>($"api/people/students/by-user/{userId}");
-        if (User.IsInRole("Parent")) return requested ?? await _api.GetAsync<int?>($"api/people/students/by-parent-user/{userId}");
+        try
+        {
+            if (User.IsInRole("Student")) return await _api.GetAsync<int?>($"api/people/students/by-user/{userId}");
+            if (User.IsInRole("Parent")) return requested ?? await _api.GetAsync<int?>($"api/people/students/by-parent-user/{userId}");
+        }
+        catch (HttpRequestException ex) { _logger.LogWarning(ex, "Could not resolve student for user {UserId}", userId); }
+        return null;
+    }
+
+    private IActionResult RedirectIfNoStudent(int? id)
+    {
+        if (id is null)
+        {
+            if (User.IsInRole("Admin") || User.IsInRole("Teacher")) { TempData["Error"] = "Please select a student."; return RedirectToAction("Students", "People"); }
+            return Forbid();
+        }
         return null;
     }
 
     private async Task LoadHeaderAsync(int studentId)
     {
-        var student = await _api.GetAsync<StudentDto>($"api/people/students/{studentId}");
-        if (student != null)
+        try
         {
-            ViewBag.StudentName = student.Fullname;
-            ViewBag.Grade = $"{student.GradeLevel} {student.ClassSymbol}".Trim();
-            ViewBag.ClassTeacher = student.ClassTeacher ?? "—";
-            ViewBag.OverallAverage = (double)(student.AttendanceRate ?? 0);
+            var student = await _api.GetAsync<StudentDto>($"api/people/students/{studentId}");
+            if (student != null) { ViewBag.StudentName = student.Fullname; ViewBag.Grade = $"{student.GradeLevel} {student.ClassSymbol}".Trim(); ViewBag.ClassTeacher = student.ClassTeacher ?? "—"; ViewBag.OverallAverage = (double)(student.AttendanceRate ?? 0); }
         }
+        catch (HttpRequestException ex) { _logger.LogWarning(ex, "Could not load header for student {StudentId}", studentId); }
     }
 
-    // ------------------------------------------------------------
-    // THE 9 TABS
-    // ------------------------------------------------------------
+    // --- LIMITED ACCESS (Student / Parent can view these) ---
+
     public async Task<IActionResult> Index(int? studentId)
     {
-        var id = await ResolveIdAsync(studentId);
-        if (id is null) return Forbid();
-        await LoadHeaderAsync(id.Value);
-
-        var dto = await _api.GetAsync<AcademicOverviewDto>($"api/academic/overview?studentId={id}");
-        var vm = new AcademicOverviewViewModel
+        // 1. ADMIN: Show global assessments list
+        if (User.IsInRole("Admin") && !studentId.HasValue)
         {
-            OverallAverage = (double)(dto?.OverallAverage ?? 0),
-            SubjectCount = dto?.SubjectCount ?? 0,
-            UpcomingAssessmentCount = dto?.UpcomingAssessmentCount ?? 0,
-            UpcomingAssessments = [.. (dto?.UpcomingAssessments ?? []).Select(a => new AssessmentItem
+            var allAssessments = await _api.GetAsync<List<AssessmentDto>>("api/academic/assessments");
+            return View("AllAssessments", allAssessments ?? new List<AssessmentDto>());
+        }
+
+        // 2. TEACHER: Show dashboard of their subjects and students
+        if (User.IsInRole("Teacher") && !studentId.HasValue)
+        {
+            var userIdStr = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (int.TryParse(userIdStr, out var teacherUserId))
             {
-                AssessmentName = a.AssessmentName,
-                Subject = a.Subject,
-                Type = a.Type,
-                DueDate = a.DueDate 
-            })]
-        };
-        return View(vm);
-    }
+                // FIXED: Changed List<object> to List<TeacherStudentDto>
+                var teacherData = await _api.GetAsync<List<TeacherStudentDto>>($"api/academic/teacher/{teacherUserId}/students");
+                return View("TeacherDashboard", teacherData ?? new List<TeacherStudentDto>());
+            }
+        }
 
-    public async Task<IActionResult> Subjects(int? studentId)
-    {
+        // 3. STUDENT/PARENT (or Teacher viewing a specific student): Show the standard overview
         var id = await ResolveIdAsync(studentId);
-        if (id is null) return Forbid();
-        await LoadHeaderAsync(id.Value);
+        var redirect = RedirectIfNoStudent(id);
+        if (redirect != null) return redirect;
 
-        var data = await _api.GetAsync<List<SubjectSummaryDto>>($"api/academic/student/{id}/subjects");
-        var vms = (data ?? []).Select(d => new SubjectSummary
-        {
-            SubjectName = d.SubjectName,
-            TeacherName = d.TeacherName,
-            Description = d.Description,
-            CurrentMark = d.CurrentMark
-        }).ToList();
-        return View(vms);
+        await LoadHeaderAsync(id.Value);
+        var dto = await _api.GetAsync<AcademicOverviewDto>($"api/academic/overview?studentId={id}");
+        return View(dto ?? new AcademicOverviewDto());
     }
 
     public async Task<IActionResult> Marks(int? studentId)
     {
-        var id = await ResolveIdAsync(studentId);
-        if (id is null) return Forbid();
+        var id = await ResolveIdAsync(studentId); var redirect = RedirectIfNoStudent(id); if (redirect != null) return redirect;
         await LoadHeaderAsync(id.Value);
-
         var data = await _api.GetAsync<List<MarkRecordDto>>($"api/academic/student/{id}/marks");
-        var vms = (data ?? []).Select(d => new MarkRecord
-        {
-            Subject = d.Subject,
-            AssessmentName = d.AssessmentName,
-            AssessmentType = d.AssessmentType,
-            MarkObtained = (double)d.MarkObtained,
-            TotalMarks = (double)d.TotalMarks,
-            DateRecorded = d.DateRecorded
-        }).ToList();
-        return View(vms);
+        return View(data ?? []);
     }
 
     public async Task<IActionResult> Assessments(int? studentId)
     {
-        var id = await ResolveIdAsync(studentId);
-        if (id is null) return Forbid();
+        var id = await ResolveIdAsync(studentId); var redirect = RedirectIfNoStudent(id); if (redirect != null) return redirect;
         await LoadHeaderAsync(id.Value);
-
-        // Fetch the DTOs directly from the API
         var data = await _api.GetAsync<List<AssessmentItemDto>>($"api/academic/student/{id}/assessments");
-
-        // Pass them straight to the view (no mapping needed)
-        return View(data ?? new List<AssessmentItemDto>());
+        return View(data ?? []);
     }
 
-    public async Task<IActionResult> Trends(int? studentId)
-    {
-        var id = await ResolveIdAsync(studentId);
-        if (id is null) return Forbid();
-        await LoadHeaderAsync(id.Value);
+    // --- RESTRICTED ACCESS (Only Staff can view these actions) ---
 
-        var data = await _api.GetAsync<List<AcademicTrendPointDto>>($"api/academic/student/{id}/trends");
-        var vms = (data ?? []).Select(t => new AcademicTrendPoint { Term = t.Term, OverallAverage = (double)t.OverallAverage }).ToList();
-        ViewBag.SubjectTrends = vms;
-        return View(vms);
-    }
-
-    public async Task<IActionResult> ReportCards(int? studentId)
-    {
-        var id = await ResolveIdAsync(studentId);
-        if (id is null) return Forbid();
-        await LoadHeaderAsync(id.Value);
-
-        var data = await _api.GetAsync<List<ReportCardSummaryDto>>($"api/academic/student/{id}/report-cards");
-        var vms = (data ?? []).Select(d => new ReportCardSummary
-        {
-            ReportCardID = d.ReportCardID,
-            Term = d.Term,
-            Year = d.AcademicYear,
-            Grade = d.GradeName,
-            AverageMark = (double)(d.OverallAverage ?? 0),
-            Status = d.StatusCode,
-            DateIssued = d.PublishedAt ?? DateTime.UtcNow
-        }).ToList();
-        return View(vms);
-    }
-
-    public async Task<IActionResult> Comments(int? studentId)
-    {
-        var id = await ResolveIdAsync(studentId);
-        if (id is null) return Forbid();
-        await LoadHeaderAsync(id.Value);
-
-        var data = await _api.GetAsync<List<TeacherCommentSummaryDto>>($"api/academic/student/{id}/comments");
-        var vms = (data ?? []).Select(c => new TeacherCommentItem
-        {
-            TeacherName = c.StaffName,
-            Comment = c.CommentText,
-            DatePosted = c.CommentDate.ToDateTime(TimeOnly.MinValue)
-        }).ToList();
-        return View(vms);
-    }
-
-    public async Task<IActionResult> LearningSupport(int? studentId)
-    {
-        var id = await ResolveIdAsync(studentId);
-        if (id is null) return Forbid();
-        await LoadHeaderAsync(id.Value);
-
-        var data = await _api.GetAsync<List<LearningSupportUpdateDto>>($"api/wellness/student/{id}/support");
-        var vms = (data ?? []).Select(d => new LearningSupportUpdate
-        {
-            UpdateID = d.UpdateID,
-            Title = d.Title,
-            Category = d.CategoryID,
-            Update = d.Update,
-            SupportStaff = d.SupportStaff,
-            DatePosted = d.DatePosted
-        }).ToList();
-        return View(vms);
-    }
-
-    // ------------------------------------------------------------
-    // MARK ENTRY (Merged from MarkEntryController)
-    // ------------------------------------------------------------
-
-    [Authorize(Roles = "Teacher,Admin,HeadOfDepartment")]
+    [Authorize(Roles = "Admin,Teacher,HeadOfDepartment")]
     public async Task<IActionResult> EnterMarks(int assessmentId)
     {
         if (assessmentId <= 0)
         {
-            // Redirect back to Assessments page with an error
-            TempData["Error"] = "Invalid assessment ID. Please select an assessment from the list.";
-            return RedirectToAction(nameof(Assessments));
+            if (User.IsInRole("Admin") || User.IsInRole("HeadOfDepartment"))
+            {
+                var allAssessments = await _api.GetAsync<List<AssessmentDto>>("api/academic/assessments");
+                return View("AllAssessments", allAssessments ?? new List<AssessmentDto>());
+            }
+            TempData["Error"] = "Invalid assessment ID."; return RedirectToAction(nameof(Index));
         }
 
         try
         {
-            var data = await _api.GetAsync<JsonElement>($"api/academic/assessments/{assessmentId}/mark-entry");
-            ViewBag.AssessmentID = assessmentId;
-            ViewBag.Data = data;
-            return View();
+            var data = await _api.GetAsync<System.Text.Json.JsonElement>($"api/academic/assessments/{assessmentId}/mark-entry");
+            ViewBag.AssessmentID = assessmentId; ViewBag.Data = data; return View();
         }
-        catch (HttpRequestException ex) when (ex.Message.Contains("404"))
-        {
-            TempData["Error"] = $"Assessment with ID {assessmentId} was not found in the database.";
-            return RedirectToAction(nameof(Assessments));
-        }
+        catch (HttpRequestException ex) { _logger.LogWarning(ex, "Assessment {Id} not found", assessmentId); TempData["Error"] = "Assessment not found."; return RedirectToAction(nameof(Index)); }
     }
 
-    [HttpPost]
-    [Authorize(Roles = "Teacher,Admin,HeadOfDepartment")]
+    [HttpPost, Authorize(Roles = "Admin,Teacher,HeadOfDepartment")]
     public async Task<IActionResult> SaveMarks(int assessmentId, [FromForm] string marksJson)
     {
+        if (string.IsNullOrWhiteSpace(marksJson)) return Json(new { success = false, error = "No marks provided." });
         try
         {
-            var marks = JsonSerializer.Deserialize<List<MarkEntryItem>>(marksJson);
-            var payload = new { marks };
-            await _api.PostAsync<object, object>($"api/academic/assessments/{assessmentId}/marks", payload);
+            var marks = System.Text.Json.JsonSerializer.Deserialize<List<MarkEntryItemDto>>(marksJson);
+            if (marks is null || marks.Count == 0) return Json(new { success = false, error = "No marks provided." });
+            var payload = new MarkEntryRequestDto { Marks = marks };
+            await _api.PostAsync<MarkEntryRequestDto, object>($"api/academic/assessments/{assessmentId}/marks", payload);
             return Json(new { success = true });
         }
-        catch (Exception ex)
-        {
-            return Json(new { success = false, error = ex.Message });
-        }
+        catch (System.Text.Json.JsonException) { return Json(new { success = false, error = "Malformed marks payload." }); }
+        catch (HttpRequestException) { return Json(new { success = false, error = "Could not save marks." }); }
     }
-    public async Task<IActionResult> Teachers(int? studentId)
-    {
-        var id = await ResolveIdAsync(studentId);
-        if (id is null) return Forbid();
-        await LoadHeaderAsync(id.Value);
 
-        var data = await _api.GetAsync<List<TeacherSummaryDto>>($"api/academic/student/{id}/teachers");
-        var vms = (data ?? []).Select(d => new TeacherSummary
-        {
-            FullName = d.FullName,
-            Subject = d.Subject,
-            Email = d.Email,
-            Phone = d.Phone,
-            Office = "—",
-            ConsultationTimes = "By appointment"
-        }).ToList();
-        return View(vms);
-    }
-    public class MarkEntryItem
+    [HttpGet, Authorize(Roles = "Admin,Teacher,HeadOfDepartment")]
+    public async Task<IActionResult> CreateAssessment(int? studentId)
     {
-        public int StudentID { get; set; }
-        public decimal? Mark { get; set; }
+        await PopulateAssessmentDropdownsAsync();
+        return View(new CreateAssessmentDto { AssessmentDate = DateOnly.FromDateTime(DateTime.Today) });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = "Admin,Teacher,HeadOfDepartment")]
+    public async Task<IActionResult> CreateAssessment(CreateAssessmentDto dto, int? studentId)
+    {
+        if (!ModelState.IsValid) { await PopulateAssessmentDropdownsAsync(); return View(dto); }
+        try
+        {
+            await _api.PostAsync<CreateAssessmentDto, AssessmentDto>("api/academic/assessments", dto);
+            TempData["Success"] = "Assessment created.";
+            if (studentId.HasValue) return RedirectToAction(nameof(Assessments), new { studentId = studentId.Value });
+            return RedirectToAction(nameof(Index));
+        }
+        catch (HttpRequestException) { ModelState.AddModelError("", "Could not create assessment."); await PopulateAssessmentDropdownsAsync(); return View(dto); }
+    }
+
+    private async Task PopulateAssessmentDropdownsAsync()
+    {
+        ViewBag.Grades = await _api.GetAsync<List<GradeDto>>("api/academic/grades") ?? [];
+        ViewBag.Subjects = await _api.GetAsync<List<SubjectDto>>("api/academic/subjects") ?? [];
+        ViewBag.AssessmentTypes = await _api.GetAsync<List<AssessmentTypeDto>>("api/academic/assessment-types") ?? [];
     }
 }

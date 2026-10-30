@@ -15,9 +15,9 @@ public partial class Assessment
 
     public byte AssessmentStatusID { get; set; }
 
-    public DateTime AssessmentDate { get; set; }
+    public DateOnly AssessmentDate { get; set; }
 
-    public DateTime DueDate { get; set; }
+    public DateOnly? DueDate { get; set; }
 
     public decimal TotalMarks { get; set; }
 
@@ -31,7 +31,7 @@ public partial class Assessment
 
     public DateTime? ModifiedAt { get; set; }
 
-    public virtual ICollection<AssessmentResult> AssessmentResults { get; set; } = [];
+    public virtual ICollection<AssessmentResult> AssessmentResults { get; set; } = new List<AssessmentResult>();
 
     public virtual AssessmentStatus AssessmentStatus { get; set; }
 

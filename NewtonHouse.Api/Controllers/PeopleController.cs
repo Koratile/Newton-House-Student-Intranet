@@ -24,7 +24,7 @@ public class PeopleController(DBContext context, IMapper mapper) : ControllerBas
             .Select(s => new StudentDto
             {
                 StudentID = s.StudentID,
-                StudentNum = s.StudentNum,
+                StudentNum = $"ST{s.StudentID:D5}", // Computed 7-digit format
                 UserID = s.UserID,
                 Fullname = s.User.FullName,
                 IDNumber = s.IDNumber,
@@ -64,7 +64,7 @@ public class PeopleController(DBContext context, IMapper mapper) : ControllerBas
             .Select(s => new StudentDto
             {
                 StudentID = s.StudentID,
-                StudentNum = s.StudentNum,
+                StudentNum = $"ST{s.StudentID:D5}",
                 UserID = s.UserID,
                 Fullname = s.User.FullName,
                 IDNumber = s.IDNumber,
@@ -116,7 +116,14 @@ public class PeopleController(DBContext context, IMapper mapper) : ControllerBas
     public async Task<ActionResult<ApiResponse<IEnumerable<StaffDto>>>> GetStaff()
     {
         var staff = await _context.Staff.AsNoTracking()
-            .Select(s => new StaffDto { StaffID = s.StaffID, Fullname = s.User.FullName, Email = s.User.Email, JobRole = s.JobRole, ContactNumber = s.ContactNumber })
+            .Select(s => new StaffDto
+            {
+                StaffID = s.StaffID,
+                Fullname = s.User.FullName,
+                Email = s.User.Email,
+                UserRole = s.User.UserRole, // <-- Changed from s.JobRole
+                ContactNumber = s.ContactNumber
+            })
             .ToListAsync();
         return Ok(ApiResponse<IEnumerable<StaffDto>>.Ok(staff));
     }
@@ -124,9 +131,21 @@ public class PeopleController(DBContext context, IMapper mapper) : ControllerBas
     [HttpGet("students/by-number/{studentNumber}/parent")]
     public async Task<ActionResult<ApiResponse<object>>> GetParentByStudentNumber(string studentNumber)
     {
+        // Note: Since StudentNum is computed in C# now, you can't search by it in SQL directly.
+        // You must parse the StudentID from the string "ST00042" -> 42
+        int parsedId = 0;
+        if (studentNumber.StartsWith("ST") && int.TryParse(studentNumber.Substring(2), out var id))
+        {
+            parsedId = id;
+        }
+        else if (int.TryParse(studentNumber, out var rawId))
+        {
+            parsedId = rawId;
+        }
+
         var student = await _context.Students
             .Include(s => s.Parents).ThenInclude(p => p.User)
-            .FirstOrDefaultAsync(s => s.StudentNum == studentNumber || s.User.Username == studentNumber);
+            .FirstOrDefaultAsync(s => s.StudentID == parsedId || s.User.Username == studentNumber);
 
         if (student == null)
             return NotFound(ApiResponse<object>.NotFound($"Student with number '{studentNumber}' not found."));
@@ -184,12 +203,12 @@ public class PeopleController(DBContext context, IMapper mapper) : ControllerBas
     public async Task<ActionResult<ApiResponse<IEnumerable<TeacherContactDto>>>> GetContacts()
     {
         var teachers = await _context.Staff.AsNoTracking()
-            .Where(s => s.JobRole == StaffMembers.Teacher || s.JobRole == StaffMembers.HeadOfDepartment)
+            .Where(s => s.User.UserRole == UserRoles.Teacher || s.User.UserRole == UserRoles.HeadOfDepartment) // <-- Changed from s.JobRole
             .Select(s => new TeacherContactDto
             {
                 StaffID = s.StaffID,
                 Fullname = s.User.FullName,
-                JobRole = s.JobRole,
+                UserRole = s.User.UserRole, // <-- Changed from s.JobRole
                 Email = s.User.Email,
                 ContactNumber = s.ContactNumber,
                 ClassTeacherOf = _context.Grades.Where(g => g.ClassTeacherStaffID == s.StaffID).Select(g => g.GradeLevel + " " + g.ClassSymbol).ToList(),

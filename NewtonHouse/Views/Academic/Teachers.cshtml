@@ -1,4 +1,5 @@
-@model IEnumerable<NewtonHouse.ViewModels.TeacherSummary>
+@using NewtonHouse.Core.Dtos.Academic
+@model List<TeacherSummaryDto>
 @{
     ViewData["Title"] = "Teachers";
 }
@@ -38,7 +39,7 @@
                             <td><strong style="color:#2b2f33;">@t.FullName</strong></td>
                             <td>@t.Subject</td>
                             <td>@t.Office</td>
-                            <td>@t.ConsultationTimes</td>
+                            <td>@t.ConsultationHours</td>
                             <td>
                                 <a class="ac-btn" href="mailto:@t.Email">Email</a>
                                 <a class="ac-btn ac-btn-outline" href="tel:@t.Phone">Call</a>

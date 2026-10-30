@@ -274,12 +274,12 @@
                             listData.data.forEach(n => {
                                 const notifId = n.notificationID ?? n.notificationId ?? n.NotificationId;
                                 list.innerHTML += `
-                                            <li>
-                                                <a class="dropdown-item ${n.isRead ? 'text-muted' : 'fw-bold'}" href="#" onclick="markAsRead(${notifId})">
-                                                    <div class="small text-wrap">${n.message}</div>
-                                                    <div class="text-muted" style="font-size:0.7rem;">${new Date(n.createdAt).toLocaleDateString()}</div>
-                                                </a>
-                                            </li>`;
+                                                        <li>
+                                                            <a class="dropdown-item ${n.isRead ? 'text-muted' : 'fw-bold'}" href="#" onclick="markAsRead(${notifId})">
+                                                                <div class="small text-wrap">${n.message}</div>
+                                                                <div class="text-muted" style="font-size:0.7rem;">${new Date(n.createdAt).toLocaleDateString()}</div>
+                                                            </a>
+                                                        </li>`;
                             });
                         }
                     }

@@ -33,5 +33,5 @@ public partial class ParentAddress
 
     public virtual Parent Parent { get; set; }
 
-    public virtual ICollection<StudentAddress> StudentAddresses { get; set; }  = [];
+    public virtual ICollection<StudentAddress> StudentAddresses { get; set; } = new List<StudentAddress>();
 }

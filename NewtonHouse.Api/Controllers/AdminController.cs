@@ -25,7 +25,6 @@ public class AdminController(IAdminService adminService, ILogger<AdminController
         }
         catch (InvalidOperationException ex)
         {
-            // Expected user-facing error (e.g. duplicate username, invalid grade)
             return BadRequest(ApiResponse<bool>.Fail(ex.Message));
         }
         catch (Exception ex)
@@ -35,21 +34,39 @@ public class AdminController(IAdminService adminService, ILogger<AdminController
         }
     }
 
-    //==========ALLOCATE TEACHER============
-    [HttpPost("allocations/teacher")]
-    public async Task<ActionResult<ApiResponse<bool>>> AllocateTeacher([FromBody] TeacherAllocationDto dto)
+    //==========CREATE STUDENT WITH PARENT============
+    [HttpPost("students/with-parent")]
+    public async Task<ActionResult<ApiResponse<bool>>> CreateStudentWithParent([FromBody] CreateStudentWithParentDto dto)
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);
 
         try
         {
-            await adminService.AllocateTeacherAsync(dto);
-            return Ok(ApiResponse<bool>.Ok(true, "Teacher allocated."));
+            await adminService.CreateStudentWithParentAsync(dto);
+            return Ok(ApiResponse<bool>.Ok(true, "Student created with parent."));
         }
         catch (InvalidOperationException ex)
         {
             return BadRequest(ApiResponse<bool>.Fail(ex.Message));
         }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Unexpected error creating student with parent");
+            return StatusCode(500, ApiResponse<bool>.Fail("An error occurred. Please try again."));
+        }
+    }
+
+    //==========ALLOCATE TEACHER============
+    [HttpPost("allocations/teacher")]
+    public async Task<ActionResult<ApiResponse<bool>>> AllocateTeacher([FromBody] TeacherAllocationDto dto)
+    {
+        if (!ModelState.IsValid) return BadRequest(ModelState);
+        try
+        {
+            await adminService.AllocateTeacherAsync(dto);
+            return Ok(ApiResponse<bool>.Ok(true, "Teacher allocated."));
+        }
+        catch (InvalidOperationException ex) { return BadRequest(ApiResponse<bool>.Fail(ex.Message)); }
         catch (Exception ex)
         {
             logger.LogError(ex, "Unexpected error allocating teacher");
@@ -62,16 +79,12 @@ public class AdminController(IAdminService adminService, ILogger<AdminController
     public async Task<ActionResult<ApiResponse<bool>>> AssignSubjects([FromBody] StudentSubjectSelectionDto dto)
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);
-
         try
         {
             await adminService.AssignSubjectsToStudentAsync(dto);
             return Ok(ApiResponse<bool>.Ok(true, "Subjects assigned."));
         }
-        catch (InvalidOperationException ex)
-        {
-            return BadRequest(ApiResponse<bool>.Fail(ex.Message));
-        }
+        catch (InvalidOperationException ex) { return BadRequest(ApiResponse<bool>.Fail(ex.Message)); }
         catch (Exception ex)
         {
             logger.LogError(ex, "Unexpected error assigning subjects");
@@ -84,16 +97,12 @@ public class AdminController(IAdminService adminService, ILogger<AdminController
     public async Task<ActionResult<ApiResponse<bool>>> AssignClassTeacher([FromBody] ClassTeacherAssignmentDto dto)
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);
-
         try
         {
             await adminService.AssignClassTeacherAsync(dto);
             return Ok(ApiResponse<bool>.Ok(true, "Class teacher assigned."));
         }
-        catch (InvalidOperationException ex)
-        {
-            return BadRequest(ApiResponse<bool>.Fail(ex.Message));
-        }
+        catch (InvalidOperationException ex) { return BadRequest(ApiResponse<bool>.Fail(ex.Message)); }
         catch (Exception ex)
         {
             logger.LogError(ex, "Unexpected error assigning class teacher");

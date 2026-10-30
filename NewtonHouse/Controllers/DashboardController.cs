@@ -13,12 +13,11 @@ public class DashboardController(ApiClient _api) : Controller
     {
         var stats = await _api.GetAsync<DashboardStatsDto>("api/dashboard/stats");
         if (stats == null) return View("Error");
-
         if (User.IsInRole("Admin")) return View("Admin", stats);
-        if (User.IsInRole("Teacher")) return View("Teacher", stats);
+        if (User.IsInRole("Teacher") || User.IsInRole("HeadOfDepartment")) return View("Teacher", stats);
         if (User.IsInRole("Parent")) return View("Parent", stats);
         if (User.IsInRole("Student")) return View("Student", stats);
 
-        return RedirectToAction("Login", "Home");
+        return RedirectToAction("Login", "Index");
     }
 }

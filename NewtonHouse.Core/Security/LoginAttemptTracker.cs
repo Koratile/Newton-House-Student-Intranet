@@ -2,19 +2,13 @@ using Microsoft.Extensions.Caching.Memory;
 
 namespace NewtonHouse.Core.Security;
 
-public class LoginAttemptTracker
+public class LoginAttemptTracker(IMemoryCache cache, TimeProvider clock)
 {
     public const int MaxFailedAttempts = 5;
     public static readonly TimeSpan LockoutDuration = TimeSpan.FromMinutes(15);
 
-    private readonly IMemoryCache _cache;
-    private readonly TimeProvider _clock;
-
-    public LoginAttemptTracker(IMemoryCache cache, TimeProvider clock)
-    {
-        _cache = cache;
-        _clock = clock;
-    }
+    private readonly IMemoryCache _cache = cache;
+    private readonly TimeProvider _clock = clock;
 
     public TimeSpan? GetLockoutRemaining(string username)
     {

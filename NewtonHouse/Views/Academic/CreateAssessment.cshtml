@@ -1,0 +1,96 @@
+﻿@using NewtonHouse.Core.Dtos.Academic
+@model CreateAssessmentDto
+@{
+    ViewData["Title"] = "Create Assessment";
+    var grades = ViewBag.Grades as List<GradeDto> ?? [];
+    var subjects = ViewBag.Subjects as List<SubjectDto> ?? [];
+    var types = ViewBag.AssessmentTypes as List<AssessmentTypeDto> ?? [];
+}
+
+<div class="dash-head d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h2>Create Assessment</h2>
+        <p class="text-muted">HODs can create for their subjects; teachers for their allocated subjects.</p>
+    </div>
+    <a asp-action="Assessments" class="btn btn-outline-secondary">Back to Assessments</a>
+</div>
+
+@if (TempData["Error"] is string err)
+{
+    <div class="nh-alert nh-alert-danger">@err</div>
+}
+
+<div class="dash-card">
+    <div class="dash-card-body">
+        <form asp-action="CreateAssessment" method="post">
+            @Html.AntiForgeryToken()
+
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <label asp-for="AssessmentName" class="form-label">Assessment Name *</label>
+                    <input asp-for="AssessmentName" class="form-control" required />
+                    <span asp-validation-for="AssessmentName" class="text-danger"></span>
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="AssessmentTypeID" class="form-label">Type *</label>
+                    <select asp-for="AssessmentTypeID" class="form-select" required>
+                        <option value="">-- Select Type --</option>
+                        @foreach (var t in types)
+                        {
+                            <option value="@t.AssessmentTypeID">@t.DisplayName</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="TotalMarks" class="form-label">Total Marks</label>
+                    <input asp-for="TotalMarks" class="form-control" type="number" min="0" max="1000" step="0.01" />
+                </div>
+            </div>
+
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <label asp-for="GradeID" class="form-label">Grade *</label>
+                    <select asp-for="GradeID" class="form-select" required>
+                        <option value="">-- Select Grade --</option>
+                        @foreach (var g in grades)
+                        {
+                            <option value="@g.GradeID">@g.GradeLevel @g.ClassSymbol</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="SubjectID" class="form-label">Subject *</label>
+                    <select asp-for="SubjectID" class="form-select" required>
+                        <option value="">-- Select Subject --</option>
+                        @foreach (var s in subjects)
+                        {
+                            <option value="@s.SubjectID">@s.Description</option>
+                        }
+                    </select>
+                </div>
+            </div>
+
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <label asp-for="AssessmentDate" class="form-label">Assessment Date *</label>
+                    <input asp-for="AssessmentDate" class="form-control" type="date" required />
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="DueDate" class="form-label">Due Date</label>
+                    <input asp-for="DueDate" class="form-control" type="date" />
+                </div>
+            </div>
+
+            <div class="card-actions mt-3">
+                <button type="submit" class="btn btn-primary">Create Assessment</button>
+                <a asp-action="Assessments" class="btn btn-outline-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

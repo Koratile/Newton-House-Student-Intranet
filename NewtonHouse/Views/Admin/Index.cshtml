@@ -7,13 +7,17 @@
         .Where(s => s.IsActive)
         .OrderBy(s => s.Lastname).ThenBy(s => s.Firstname)
         .ToList();
+
+    // Changed from s.JobRole to s.UserRole
     var teachers = staff
-        .Where(s => s.JobRole is "Teacher" or "HeadOfDepartment")
+        .Where(s => s.UserRole == "Teacher" || s.UserRole == "HeadOfDepartment" || s.UserRole == "Admin")
         .ToList();
+
     var subjects = (ViewBag.Subjects as List<SubjectDto> ?? new List<SubjectDto>())
         .OrderBy(s => s.Description).ToList();
+
     var grades = (ViewBag.Grades as List<GradeDto> ?? new List<GradeDto>())
-        .OrderBy(g => g.GradeLevel).ThenBy(g => g.ClassSymbol).ToList();
+            .OrderBy(g => g.GradeLevel).ThenBy(g => g.ClassSymbol).ToList();
 
     string GradeName(GradeDto g) => $"{g.GradeLevel} {g.ClassSymbol}".Trim();
     string StaffName(StaffDto s) => string.IsNullOrWhiteSpace(s.Fullname) ? $"{s.Firstname} {s.Lastname}" : s.Fullname;

@@ -11,7 +11,7 @@ public class TeacherContactViewModel
     public string Fullname { get; set; }        // ← matches TeacherContactDto.Fullname
 
     [Display(Name = "Role")]
-    public string JobRole { get; set; }         // ← string, not StaffMembers enum
+    public string UserRole { get; set; }         // ← string, not StaffMembers enum
 
     [Display(Name = "Email")]
     [DataType(DataType.EmailAddress)]

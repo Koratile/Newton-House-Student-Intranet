@@ -8,28 +8,56 @@ using NewtonHouse.Core.Dtos.Consent;
 using NewtonHouse.Core.Dtos.Media;
 using NewtonHouse.Core.Dtos.Operations;
 using NewtonHouse.Core.Models;
+using NewtonHouse.ViewModels;   // CalendarEvent
 
 namespace NewtonHouse.Controllers;
 
 [Authorize]
-public class OperationsController(ApiClient _api) : Controller
+public class OperationsController(ApiClient _api, ILogger<OperationsController> logger) : Controller
 {
+    private readonly ApiClient _api = _api;
+    private readonly ILogger<OperationsController> _logger = logger;
+
     // ==========================================
     // NOTICES
     // ==========================================
     public async Task<IActionResult> Notices()
     {
-        var notices = await _api.GetAsync<List<NoticeDto>>("api/operations/notices") ?? [];
-        return View(notices);
+        try
+        {
+            var notices = await _api.GetAsync<List<NoticeDto>>("api/operations/notices") ?? [];
+            return View(notices);
+        }
+        catch (HttpRequestException ex)
+        {
+            _logger.LogError(ex, "Could not load notices");
+            TempData["Error"] = "Could not load notices.";
+            return View(new List<NoticeDto>());
+        }
     }
 
-    [Authorize(Roles = "Admin,Teacher,HeadOfDepartment")]
+    public async Task<IActionResult> NoticeDetails(int id)
+    {
+        try
+        {
+            var notice = await _api.GetAsync<NoticeDto>($"api/operations/notices/{id}");
+            return notice is null ? NotFound() : View(notice);
+        }
+        catch (HttpRequestException ex)
+        {
+            _logger.LogWarning(ex, "Notice {Id} not found", id);
+            return NotFound();
+        }
+    }
+
+    [Authorize(Roles = "Admin,Teacher")]
     public IActionResult CreateNotice() => View(new CreateNoticeDto());
 
     [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = "Admin,Teacher")]
     public async Task<IActionResult> CreateNotice(CreateNoticeDto model)
     {
         if (!ModelState.IsValid) return View(model);
+
         try
         {
             await _api.PostAsync<CreateNoticeDto, object>("api/operations/notices", model);
@@ -38,24 +66,95 @@ public class OperationsController(ApiClient _api) : Controller
         }
         catch (HttpRequestException ex)
         {
-            ModelState.AddModelError("", "Failed to create notice: " + ex.Message);
+            _logger.LogError(ex, "Create notice failed");
+            ModelState.AddModelError("", "Could not create notice. Please check the details and try again.");
             return View(model);
         }
+    }
+
+    [Authorize(Roles = "Admin,Teacher")]
+    public async Task<IActionResult> EditNotice(int id)
+    {
+        try
+        {
+            var notice = await _api.GetAsync<NoticeDto>($"api/operations/notices/{id}");
+            if (notice is null) return NotFound();
+
+            return View("UpdateNotice", new UpdateNoticeDto
+            {
+                NoticeID = notice.NoticeID,
+                NoticeName = notice.NoticeName,
+                NoticeType = notice.NoticeType,
+                Description = notice.Description,
+                IsPinned = notice.IsPinned
+            });
+        }
+        catch (HttpRequestException ex)
+        {
+            _logger.LogWarning(ex, "Notice {Id} not found for edit", id);
+            return NotFound();
+        }
+    }
+
+    [HttpPost, ValidateAntiForgeryToken, ActionName("EditNotice"), Authorize(Roles = "Admin,Teacher")]
+    public async Task<IActionResult> EditNoticePost(int id, UpdateNoticeDto model)
+    {
+        if (id != model.NoticeID) return BadRequest();
+        if (!ModelState.IsValid) return View("UpdateNotice", model);
+
+        try
+        {
+            await _api.PutAsync<UpdateNoticeDto>($"api/operations/notices/{id}", model);
+            TempData["Success"] = "Notice updated.";
+            return RedirectToAction(nameof(Notices));
+        }
+        catch (HttpRequestException ex)
+        {
+            _logger.LogError(ex, "Edit notice {Id} failed", id);
+            ModelState.AddModelError("", "Could not update notice. Please try again.");
+            return View("UpdateNotice", model);
+        }
+    }
+
+    [Authorize(Roles = "Admin,Teacher")]
+    public async Task<IActionResult> DeleteNotice(int id)
+    {
+        try
+        {
+            var notice = await _api.GetAsync<NoticeDto>($"api/operations/notices/{id}");
+            return notice is null ? NotFound() : View(notice);
+        }
+        catch (HttpRequestException ex)
+        {
+            _logger.LogWarning(ex, "Notice {Id} not found for delete", id);
+            return NotFound();
+        }
+    }
+
+    [HttpPost, ValidateAntiForgeryToken, ActionName("DeleteNotice"), Authorize(Roles = "Admin,Teacher")]
+    public async Task<IActionResult> DeleteNoticeConfirmed(int id)
+    {
+        try
+        {
+            await _api.DeleteAsync($"api/operations/notices/{id}");
+            TempData["Success"] = "Notice deleted.";
+        }
+        catch (HttpRequestException ex)
+        {
+            _logger.LogError(ex, "Delete notice {Id} failed", id);
+            TempData["Error"] = "Could not delete notice.";
+        }
+        return RedirectToAction(nameof(Notices));
     }
 
     // ==========================================
     // CONSENTS (FORMS)
     // ==========================================
     [HttpGet]
-    public IActionResult Consents()
-    {
-        // Just show the static list of available forms
-        var forms = ConsentForms.All;
-        return View(forms);
-    }
+    public IActionResult Consents() => View(ConsentForms.All);
 
     // ==========================================
-    // SIGN FORM (GET) - Loads the dynamic form
+    // SIGN FORM (GET)
     // ==========================================
     [HttpGet]
     [Authorize(Roles = "Parent")]
@@ -64,21 +163,30 @@ public class OperationsController(ApiClient _api) : Controller
         var form = ConsentForms.Find(slug);
         if (form == null) return NotFound();
 
-        var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-        var studentId = await _api.GetAsync<int?>($"api/people/students/by-parent-user/{userId}") ?? 0;
+        int? studentId;
+        try
+        {
+            var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            studentId = await _api.GetAsync<int?>($"api/people/students/by-parent-user/{userId}");
+        }
+        catch (HttpRequestException ex)
+        {
+            _logger.LogWarning(ex, "Could not resolve student for parent signing form {Slug}", slug);
+            studentId = null;
+        }
 
-        if (studentId == 0)
+        if (studentId is null or 0)
         {
             TempData["Error"] = "No learner is linked to your account.";
             return RedirectToAction(nameof(Consents));
         }
 
-        ViewBag.StudentId = studentId;
+        ViewBag.StudentId = studentId.Value;
         return View(form);
     }
 
     // ==========================================
-    // SUBMIT CONSENT (POST) - Saves the signature
+    // SUBMIT CONSENT (POST)
     // ==========================================
     [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = "Parent")]
     public async Task<IActionResult> SubmitConsent(string slug, int studentId, Dictionary<string, string> fields, string parentSignature)
@@ -92,33 +200,31 @@ public class OperationsController(ApiClient _api) : Controller
             return RedirectToAction(nameof(Consents));
         }
 
-        // Serialize the dynamic fields into a JSON string to store in Notes
         var jsonFields = System.Text.Json.JsonSerializer.Serialize(fields);
-
-        // Get the ConsentTypeID from the DB using the ConsentCode
-        var consentTypeId = await _api.GetAsync<int>($"api/consent/type-by-code/{form.ConsentCode}");
-
-        if (consentTypeId == 0)
-        {
-            TempData["Error"] = "This form is not available for signing yet.";
-            return RedirectToAction(nameof(Consents));
-        }
-
-        var payload = new
-        {
-            studentID = studentId,
-            consentTypeID = consentTypeId,
-            notes = $"Signed by: {parentSignature} | Data: {jsonFields}"
-        };
 
         try
         {
+            var consentTypeId = await _api.GetAsync<int>($"api/consent/type-by-code/{form.ConsentCode}");
+            if (consentTypeId == 0)
+            {
+                TempData["Error"] = "This form is not available for signing yet.";
+                return RedirectToAction(nameof(Consents));
+            }
+
+            var payload = new
+            {
+                studentID = studentId,
+                consentTypeID = consentTypeId,
+                notes = $"Signed by: {parentSignature} | Data: {jsonFields}"
+            };
+
             await _api.PostAsync<object, object>("api/consent/sign", payload);
             TempData["Success"] = $"{form.Title} signed successfully!";
         }
         catch (HttpRequestException ex)
         {
-            TempData["Error"] = "Could not save the consent: " + ex.Message;
+            _logger.LogError(ex, "Submit consent {Slug} failed", slug);
+            TempData["Error"] = "Could not save the consent. Please try again.";
         }
 
         return RedirectToAction(nameof(Consents));
@@ -134,8 +240,9 @@ public class OperationsController(ApiClient _api) : Controller
             var locations = await _api.GetAsync<List<LocationDto>>("api/operations/locations") ?? [];
             return View(locations);
         }
-        catch (HttpRequestException)
+        catch (HttpRequestException ex)
         {
+            _logger.LogError(ex, "Could not load maps");
             TempData["Error"] = "Could not load maps.";
             return View(new List<LocationDto>());
         }
@@ -152,9 +259,10 @@ public class OperationsController(ApiClient _api) : Controller
             var media = await _api.GetAsync<List<MediaDto>>("api/operations") ?? [];
             return View(media);
         }
-        catch (HttpRequestException)
+        catch (HttpRequestException ex)
         {
-            TempData["Error"] = "The gallery could not be loaded. Please refresh the page.";
+            _logger.LogError(ex, "Could not load gallery");
+            TempData["Error"] = "The gallery is currently unavailable.";
             return View(new List<MediaDto>());
         }
     }
@@ -171,8 +279,16 @@ public class OperationsController(ApiClient _api) : Controller
         var userIdStr = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         if (int.TryParse(userIdStr, out var userId))
         {
-            var staffId = await _api.GetAsync<int?>($"api/people/staff/by-user/{userId}");
-            dto.UploadedByStaffID = staffId;
+            try
+            {
+                var staffId = await _api.GetAsync<int?>($"api/people/staff/by-user/{userId}");
+                dto.UploadedByStaffID = staffId;
+            }
+            catch (HttpRequestException ex)
+            {
+                _logger.LogWarning(ex, "Could not resolve staff for user {UserId}", userId);
+                dto.UploadedByStaffID = null;
+            }
         }
 
         try
@@ -180,8 +296,9 @@ public class OperationsController(ApiClient _api) : Controller
             await _api.PostAsync<CreateMediaDto, MediaDto>("api/operations", dto);
             TempData["Success"] = "Media added to the gallery.";
         }
-        catch (HttpRequestException)
+        catch (HttpRequestException ex)
         {
+            _logger.LogError(ex, "Upload media failed");
             TempData["Error"] = "The media could not be saved. Please check the URL and try again.";
         }
         return RedirectToAction(nameof(Gallery));
@@ -194,8 +311,9 @@ public class OperationsController(ApiClient _api) : Controller
             var media = await _api.GetAsync<MediaDto>($"api/operations/{id}");
             return media is null ? NotFound() : View(media);
         }
-        catch (HttpRequestException)
+        catch (HttpRequestException ex)
         {
+            _logger.LogWarning(ex, "Media {Id} not found", id);
             return NotFound();
         }
     }
@@ -203,7 +321,6 @@ public class OperationsController(ApiClient _api) : Controller
     // ==========================================
     // CALENDAR
     // ==========================================
-    [Authorize]
     public async Task<IActionResult> Calendar(int? year, int? month)
     {
         var currentYear = year ?? DateTime.Today.Year;
@@ -215,18 +332,21 @@ public class OperationsController(ApiClient _api) : Controller
         ViewBag.Year = currentYear;
         ViewBag.Month = currentMonth;
 
-        // Fetch Notices
+        // Fetch notices
         var notices = new List<NoticeDto>();
         try
         {
-            notices = await _api.GetAsync<List<NoticeDto>>("api/operations/notices") ?? new();
+            notices = await _api.GetAsync<List<NoticeDto>>("api/operations/notices") ?? [];
         }
-        catch (HttpRequestException) { /* silent */ }
+        catch (HttpRequestException ex)
+        {
+            _logger.LogWarning(ex, "Calendar: notices could not be loaded");
+        }
 
-        // Fetch Assessments (Parents/Students only — depends on studentId)
+        // Fetch upcoming assessments for parents/students
         var assessments = new List<AssessmentItemDto>();
-        var role = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value;
-        var userIdStr = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        var role = User.FindFirst(ClaimTypes.Role)?.Value;
+        var userIdStr = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 
         if ((role == "Parent" || role == "Student") && int.TryParse(userIdStr, out var userId))
         {
@@ -239,13 +359,16 @@ public class OperationsController(ApiClient _api) : Controller
                 if (studentId.HasValue)
                 {
                     var overview = await _api.GetAsync<AcademicOverviewDto>($"api/academic/overview?studentId={studentId.Value}");
-                    assessments = overview?.UpcomingAssessments ?? new();
+                    assessments = overview?.UpcomingAssessments ?? [];
                 }
             }
-            catch (HttpRequestException) { /* silent */ }
+            catch (HttpRequestException ex)
+            {
+                _logger.LogWarning(ex, "Calendar: assessments could not be loaded");
+            }
         }
 
-        // Build events list
+        // Build events
         var events = new List<CalendarEvent>();
         foreach (var n in notices)
         {
@@ -260,9 +383,10 @@ public class OperationsController(ApiClient _api) : Controller
         }
         foreach (var a in assessments)
         {
+            if (a.DueDate is null) continue;   // DateOnly? null guard
             events.Add(new CalendarEvent
             {
-                Date = a.DueDate.Date,
+                Date = a.DueDate.Value.ToDateTime(TimeOnly.MinValue),
                 Title = a.AssessmentName,
                 Type = "Assessment",
                 Subtitle = a.Subject,
