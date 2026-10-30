@@ -62,7 +62,7 @@ public class AcademicController(ApiClient _api, ILogger<AcademicController> logg
         }
 
         // 2. TEACHER: Show dashboard of their subjects and students
-        if (User.IsInRole("Teacher") && !studentId.HasValue)
+        if ((User.IsInRole("Teacher") || User.IsInRole("HeadOfDepartment")) && !studentId.HasValue)
         {
             var userIdStr = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
             if (int.TryParse(userIdStr, out var teacherUserId))
