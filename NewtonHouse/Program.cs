@@ -7,6 +7,7 @@ using NewtonHouse.Core.Profiles;
 using NewtonHouse.Core.Security;
 using NewtonHouse.Core.Services;
 using Azure.Storage.Blobs;
+using Microsoft.AspNetCore.Authentication.Cookies; // Add this
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -36,6 +37,13 @@ builder.Services.AddHttpClient<ApiClient>(client =>
 // ---------- Security ----------
 builder.Services.AddAppSecurity(builder.Environment);
 
+// FIXED: Tell the authentication middleware where your Login page actually lives
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.LoginPath = "/Login";
+    options.AccessDeniedPath = "/Login/AccessDenied";
+});
+
 // ---------- MVC ----------
 builder.Services.AddControllersWithViews();
 builder.Services.AddRazorPages();
@@ -48,7 +56,6 @@ var app = builder.Build();
 // ---------- Pipeline ----------
 if (!app.Environment.IsDevelopment())
 {
-    // FIXED: Point to your LoginController's error view, not the deleted HomeController
     app.UseExceptionHandler("/Login/StatusCode?code=500");
     app.UseHsts();
 }
@@ -57,7 +64,6 @@ else
     app.UseDeveloperExceptionPage();
 }
 
-// This handles 404s and routes them to your custom StatusCode view
 app.UseStatusCodePagesWithReExecute("/Login/StatusCode", "?code={0}");
 app.UseHttpsRedirection();
 

@@ -13,11 +13,16 @@ public class DashboardController(ApiClient _api) : Controller
     {
         var stats = await _api.GetAsync<DashboardStatsDto>("api/dashboard/stats");
         if (stats == null) return View("Error");
+
         if (User.IsInRole("Admin")) return View("Admin", stats);
+
+        // FIXED: Grouped the OR condition inside a single set of parentheses
         if (User.IsInRole("Teacher") || User.IsInRole("HeadOfDepartment")) return View("Teacher", stats);
+
         if (User.IsInRole("Parent")) return View("Parent", stats);
         if (User.IsInRole("Student")) return View("Student", stats);
 
-        return RedirectToAction("Login", "Index");
+        // FIXED: Swapped controller and action names
+        return RedirectToAction("Index", "Login");
     }
 }
