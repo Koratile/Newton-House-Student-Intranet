@@ -123,7 +123,7 @@ public class LoginController(
         }
 
         TempData["StatusMessage"] = "You have been signed out.";
-        return RedirectToAction(nameof(Index));
+        return RedirectToAction("Index", "Login");
     }
 
     [HttpGet]
