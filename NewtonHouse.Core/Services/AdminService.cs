@@ -38,7 +38,7 @@ public class AdminService(DBContext context) : IAdminService
                 .SqlQueryRaw<int>("SELECT IDENT_CURRENT('Student') + 1")
                 .FirstOrDefaultAsync();
 
-            string studentNumber = $"ST{dto.DOB:yyMMdd}{nextStudentId:D4}";
+            string studentNumber = $"ST{nextStudentId:D4}";
 
             var user = new AppUser
             {
@@ -117,7 +117,6 @@ public class AdminService(DBContext context) : IAdminService
             // =========================================================
             Parent parentProfile = null;
 
-            // Check if parent exists by email
             var existingParentUser = await _context.AppUsers
                 .FirstOrDefaultAsync(u => u.Email == dto.ParentEmail && u.UserRole == UserRoles.Parent);
 
@@ -164,7 +163,7 @@ public class AdminService(DBContext context) : IAdminService
                 .SqlQueryRaw<int>("SELECT IDENT_CURRENT('Student') + 1")
                 .FirstOrDefaultAsync();
 
-            string studentNumber = $"ST{dto.DOB:yyMMdd}{nextStudentId:D4}";
+            string studentNumber = $"ST{nextStudentId:D4}";
 
             var studentUser = new AppUser
             {
@@ -199,7 +198,6 @@ public class AdminService(DBContext context) : IAdminService
             // =========================================================
             // STEP 3: LINK PARENT AND STUDENT
             // =========================================================
-            // Using the navigation property instead of a direct model
             parentProfile.Students.Add(student);
             await _context.SaveChangesAsync();
 
@@ -251,12 +249,12 @@ public class AdminService(DBContext context) : IAdminService
         var exists = await _context.StaffSubjects.AnyAsync(ss =>
             ss.StaffID == dto.StaffID &&
             ss.SubjectID == dto.SubjectID &&
-            ss.GradeID == dto.GradeID);
+            ss.GradeID == dto.GradeID &&
+            ss.GroupName == dto.GroupName);
 
         if (exists)
-            throw new InvalidOperationException("This teacher is already allocated to this subject in this grade.");
+            throw new InvalidOperationException("This teacher is already allocated to this subject in this grade and group.");
 
-        // If IsHOD = true, ensure no other HOD already exists for this subject
         if (dto.IsHOD)
         {
             var existingHod = await _context.StaffSubjects
@@ -270,7 +268,8 @@ public class AdminService(DBContext context) : IAdminService
             StaffID = dto.StaffID,
             SubjectID = dto.SubjectID,
             GradeID = dto.GradeID,
-            IsHOD = dto.IsHOD
+            IsHOD = dto.IsHOD,
+            GroupName = dto.GroupName
         });
         await _context.SaveChangesAsync();
     }
@@ -286,7 +285,6 @@ public class AdminService(DBContext context) : IAdminService
         if (dto.SubjectIDs is null || dto.SubjectIDs.Count == 0)
             throw new InvalidOperationException("Please select at least one subject.");
 
-        // Resolve valid subject IDs before mutating
         var validSubjectIds = await _context.Subjects
             .Where(s => dto.SubjectIDs.Contains(s.SubjectID))
             .Select(s => s.SubjectID)
@@ -298,7 +296,6 @@ public class AdminService(DBContext context) : IAdminService
         await using var tx = await _context.Database.BeginTransactionAsync();
         try
         {
-            // Replace existing subjects with the new list
             var existing = await _context.StudentSubjects
                 .Where(ss => ss.StudentID == dto.StudentID)
                 .ToListAsync();
@@ -306,11 +303,15 @@ public class AdminService(DBContext context) : IAdminService
 
             foreach (var subjectId in validSubjectIds.Distinct())
             {
+                // Get the GroupName from the dictionary, or default to null
+                var groupName = dto.GroupNames != null && dto.GroupNames.ContainsKey(subjectId) ? dto.GroupNames[subjectId] : null;
+
                 _context.StudentSubjects.Add(new StudentSubject
                 {
                     StudentID = dto.StudentID,
                     SubjectID = subjectId,
-                    EnrolledOn = DateTime.UtcNow
+                    EnrolledOn = DateTime.UtcNow,
+                    GroupName = groupName
                 });
             }
 

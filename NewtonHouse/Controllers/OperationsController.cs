@@ -17,9 +17,7 @@ public class OperationsController(ApiClient _api, ILogger<OperationsController> 
     private readonly ApiClient _api = _api;
     private readonly ILogger<OperationsController> _logger = logger;
 
-    // ==========================================
-    // NOTICES
-    // ==========================================
+    // ==================================NOTICES==================================
     public async Task<IActionResult> Notices()
     {
         try
@@ -371,9 +369,7 @@ public class OperationsController(ApiClient _api, ILogger<OperationsController> 
         }
     }
 
-    // ==========================================
-    // CALENDAR
-    // ==========================================
+    // =====================================CALENDAR=======================================
     public async Task<IActionResult> Calendar(int? year, int? month)
     {
         var currentYear = year ?? DateTime.Today.Year;
@@ -385,6 +381,7 @@ public class OperationsController(ApiClient _api, ILogger<OperationsController> 
         ViewBag.Year = currentYear;
         ViewBag.Month = currentMonth;
 
+        // 1. Fetch Notices
         var notices = new List<NoticeDto>();
         try
         {
@@ -395,6 +392,18 @@ public class OperationsController(ApiClient _api, ILogger<OperationsController> 
             _logger.LogWarning(ex, "Calendar: notices could not be loaded");
         }
 
+        // 2. Fetch Custom Calendar Events
+        var dbEvents = new List<CalendarEvent>();
+        try
+        {
+            dbEvents = await _api.GetAsync<List<CalendarEvent>>("api/events") ?? [];
+        }
+        catch (HttpRequestException ex)
+        {
+            _logger.LogWarning(ex, "Calendar: custom events could not be loaded");
+        }
+
+        // 3. Fetch Assessments
         var assessments = new List<AssessmentItemDto>();
         var role = User.FindFirst(ClaimTypes.Role)?.Value;
         var userIdStr = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
@@ -420,7 +429,6 @@ public class OperationsController(ApiClient _api, ILogger<OperationsController> 
         }
         else if (role == "Admin" || role == "Teacher" || role == "HeadOfDepartment")
         {
-            // NEW: Load ALL assessments for staff
             try
             {
                 var allAssessments = await _api.GetAsync<List<AssessmentDto>>("api/academic/assessments");
@@ -429,7 +437,7 @@ public class OperationsController(ApiClient _api, ILogger<OperationsController> 
                     AssessmentID = a.AssessmentID,
                     AssessmentName = a.AssessmentName,
                     Subject = a.SubjectName,
-                    DueDate = a.DueDate ?? a.AssessmentDate, // Fallback to assessment date
+                    DueDate = a.DueDate ?? a.AssessmentDate,
                     TotalMarks = a.TotalMarks,
                     Type = a.AssessmentTypeCode
                 }).ToList() ?? [];
@@ -440,26 +448,41 @@ public class OperationsController(ApiClient _api, ILogger<OperationsController> 
             }
         }
 
+        // 4. Build the final view model list
         var events = new List<CalendarEvent>();
+
         foreach (var n in notices)
         {
             events.Add(new CalendarEvent
             {
-                Date = n.DatePosted.Date,
+                EventDate = n.DatePosted.Date,
                 Title = n.NoticeName,
-                Type = "Notice",
+                EventType = "Notice",
                 Subtitle = n.NoticeType,
                 Color = n.NoticeType?.ToLower() == "urgent" ? "#dc3545" : "#0d6efd"
             });
         }
+
+        foreach (var e in dbEvents)
+        {
+            events.Add(new CalendarEvent
+            {
+                EventDate = e.EventDate.Date,
+                Title = e.Title,
+                EventType = e.EventType,
+                Subtitle = string.IsNullOrWhiteSpace(e.Location) ? e.Subtitle : $"{e.Subtitle} ({e.Location})",
+                Color = string.IsNullOrWhiteSpace(e.Color) ? "#198754" : e.Color
+            });
+        }
+
         foreach (var a in assessments)
         {
             if (a.DueDate is null) continue;
             events.Add(new CalendarEvent
             {
-                Date = a.DueDate.Value.ToDateTime(TimeOnly.MinValue),
+                EventDate = a.DueDate.Value.ToDateTime(TimeOnly.MinValue),
                 Title = a.AssessmentName,
-                Type = "Assessment",
+                EventType = "Assessment",
                 Subtitle = a.Subject,
                 Color = "#fd7e14"
             });
@@ -467,5 +490,33 @@ public class OperationsController(ApiClient _api, ILogger<OperationsController> 
 
         ViewBag.Events = events;
         return View();
+    }
+
+    // =====================================CREATE EVENT=======================================
+
+    [HttpGet]
+    [Authorize(Roles = "Admin")]
+    public IActionResult CreateEvent()
+    {
+        return View(new CalendarEvent { EventDate = DateTime.Today });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = "Admin")]
+    public async Task<IActionResult> CreateEvent(CalendarEvent model)
+    {
+        if (!ModelState.IsValid) return View(model);
+
+        try
+        {
+            await _api.PostAsync<CalendarEvent, object>("api/events", model);
+            TempData["Success"] = "Event added to the calendar.";
+            return RedirectToAction(nameof(Calendar));
+        }
+        catch (HttpRequestException ex)
+        {
+            _logger.LogError(ex, "Create event failed");
+            ModelState.AddModelError("", "Could not save the event. Please check the details and try again.");
+            return View(model);
+        }
     }
 }

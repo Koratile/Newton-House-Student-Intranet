@@ -78,9 +78,9 @@ public static class ConsentForms
             {
                 new() { FieldName = "MedicalAid", Label = "Medical Aid Scheme", Type = "text", IsRequired = false },
                 new() { FieldName = "MedicalNumber", Label = "Medical Aid Number", Type = "text", IsRequired = false },
-                new() { FieldName = "BloodType", Label = "Blood Type", Type = "text", IsRequired = true },
+                new() { FieldName = "BloodType", Label = "Blood EventType", Type = "text", IsRequired = true },
                 new() { FieldName = "Allergies", Label = "Allergies (e.g. Aspirin, bee stings)", Type = "textarea", IsRequired = false },
-                new() { FieldName = "Medication", Label = "Permanent Medication (Type & Reason)", Type = "textarea", IsRequired = false },
+                new() { FieldName = "Medication", Label = "Permanent Medication (EventType & Reason)", Type = "textarea", IsRequired = false },
                 new() { FieldName = "OtherHealthInfo", Label = "Other health information the school needs to know", Type = "textarea", IsRequired = false }
             }
         },

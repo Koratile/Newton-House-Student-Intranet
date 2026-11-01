@@ -78,30 +78,36 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
         var staff = await _context.Staff.FirstOrDefaultAsync(s => s.UserID == teacherUserId);
         if (staff == null) return NotFound(ApiResponse<IEnumerable<TeacherStudentDto>>.NotFound("Staff not found."));
 
-        var allocatedSubjectIds = await _context.StaffSubjects
+        var allocations = await _context.StaffSubjects
             .Where(ss => ss.StaffID == staff.StaffID)
-            .Select(ss => ss.SubjectID)
-            .Distinct()
+            .Select(ss => new { ss.SubjectID, ss.GradeID, ss.GroupName, SubjectName = ss.Subject.Description })
             .ToListAsync();
 
-        var students = await _context.StudentSubjects
-            .AsNoTracking()
-            .Where(ss => allocatedSubjectIds.Contains(ss.SubjectID))
-            .Select(ss => new TeacherStudentDto
-            {
-                SubjectID = ss.SubjectID,
-                SubjectName = ss.Subject.Description,
-                StudentID = ss.StudentID,
-                StudentName = ss.Student.User.FullName,
-                GradeName = ss.Student.Grade.GradeLevel + " " + ss.Student.Grade.ClassSymbol,
-                CurrentMark = _context.AssessmentResults
-                    .Where(r => r.StudentID == ss.StudentID && r.Assessment.SubjectID == ss.SubjectID && r.Mark != null)
-                    .Average(r => (double?)r.Mark) ?? 0
-            })
-            .OrderBy(x => x.SubjectName).ThenBy(x => x.StudentName)
-            .ToListAsync();
+        var result = new List<TeacherStudentDto>();
 
-        return Ok(ApiResponse<IEnumerable<TeacherStudentDto>>.Ok(students));
+        foreach (var alloc in allocations)
+        {
+            var students = await _context.StudentSubjects
+                .Where(ss => ss.SubjectID == alloc.SubjectID
+                          && ss.Student.GradeID == alloc.GradeID
+                          && ss.GroupName == alloc.GroupName)
+                .Select(ss => new TeacherStudentDto
+                {
+                    SubjectID = ss.SubjectID,
+                    SubjectName = $"{alloc.SubjectName} - {alloc.GroupName}",
+                    StudentID = ss.StudentID,
+                    StudentName = ss.Student.User.FullName,
+                    GradeName = ss.Student.Grade.GradeLevel + " " + ss.Student.Grade.ClassSymbol,
+                    CurrentMark = _context.AssessmentResults
+                        .Where(r => r.StudentID == ss.StudentID && r.Assessment.SubjectID == ss.SubjectID && r.Mark != null)
+                        .Average(r => (double?)r.Mark) ?? 0
+                })
+                .ToListAsync();
+
+            result.AddRange(students);
+        }
+
+        return Ok(ApiResponse<IEnumerable<TeacherStudentDto>>.Ok(result.OrderBy(x => x.SubjectName).ThenBy(x => x.StudentName)));
     }
 
     [HttpGet("subjects")]
@@ -145,8 +151,11 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
         return Ok(ApiResponse<IEnumerable<AssessmentDto>>.Ok(assessments));
     }
 
+    // =========================================================
+    // RESTRICTED: ONLY HOD CAN CREATE ASSESSMENTS
+    // =========================================================
     [HttpPost("assessments")]
-    [Authorize(Roles = "Admin,HeadOfDepartment")]
+    [Authorize(Roles = "HeadOfDepartment")]
     public async Task<ActionResult<ApiResponse<AssessmentDto>>> CreateAssessment([FromBody] CreateAssessmentDto dto)
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);
@@ -162,21 +171,44 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
     }
 
     [HttpGet("assessments/{assessmentId:int}/mark-entry")]
-    [Authorize(Roles = "Teacher,Admin,HeadOfDepartment")]
+    [Authorize(Roles = "Teacher,HeadOfDepartment,Admin")]
     public async Task<ActionResult<ApiResponse<object>>> GetMarkEntry(int assessmentId)
     {
         var assessment = await _context.Assessments.Include(a => a.Subject).Include(a => a.Grade).FirstOrDefaultAsync(a => a.AssessmentID == assessmentId);
         if (assessment is null) return NotFound(ApiResponse<object>.NotFound("Assessment not found."));
 
-        var students = await _context.Students.Where(s => s.GradeID == assessment.GradeID)
-            .Select(s => new { s.StudentID, Fullname = s.User.FullName, Mark = _context.AssessmentResults.Where(r => r.AssessmentID == assessmentId && r.StudentID == s.StudentID).Select(r => r.Mark).FirstOrDefault() }).ToListAsync();
+        var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        var staff = await _context.Staff.FirstOrDefaultAsync(s => s.UserID == userId);
+        if (staff == null) return Forbid();
+
+        var allocation = await _context.StaffSubjects
+            .FirstOrDefaultAsync(ss => ss.StaffID == staff.StaffID
+                                    && ss.SubjectID == assessment.SubjectID
+                                    && ss.GradeID == assessment.GradeID);
+
+        if (allocation == null && !User.IsInRole("Admin")) return Forbid();
+
+        var query = _context.StudentSubjects
+            .Where(ss => ss.SubjectID == assessment.SubjectID && ss.Student.GradeID == assessment.GradeID);
+
+        if (allocation != null)
+        {
+            query = query.Where(ss => ss.GroupName == allocation.GroupName);
+        }
+
+        var students = await query
+            .Select(ss => new {
+                ss.StudentID,
+                Fullname = ss.Student.User.FullName,
+                Mark = _context.AssessmentResults.Where(r => r.AssessmentID == assessmentId && r.StudentID == ss.StudentID).Select(r => r.Mark).FirstOrDefault()
+            }).ToListAsync();
 
         var result = new { assessmentID = assessment.AssessmentID, assessmentName = assessment.AssessmentName, subjectName = assessment.Subject.Description, gradeName = assessment.Grade.GradeLevel + " " + assessment.Grade.ClassSymbol, totalMarks = assessment.TotalMarks, students };
         return Ok(ApiResponse<object>.Ok(result));
     }
 
     [HttpPost("assessments/{assessmentId:int}/marks")]
-    [Authorize(Roles = "Teacher,Admin,HeadOfDepartment")]
+    [Authorize(Roles = "Teacher,HeadOfDepartment,Admin")]
     public async Task<ActionResult<ApiResponse<object>>> SaveMarks(int assessmentId, [FromBody] MarkEntryRequestDto request)
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);
@@ -192,7 +224,7 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
     }
 
     [HttpPost("assessments/{assessmentId:int}/approve")]
-    [Authorize(Roles = "Admin,HeadOfDepartment")]
+    [Authorize(Roles = "HeadOfDepartment")]
     public async Task<ActionResult<ApiResponse<object>>> ApproveMarks(int assessmentId)
     {
         try
@@ -229,10 +261,6 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
         return Ok(ApiResponse<IEnumerable<MarkRecordDto>>.Ok(marks));
     }
 
-    // ============================================================
-    // RESTORED STUDENT ACADEMIC TAB ENDPOINTS
-    // ============================================================
-
     [HttpGet("student/{studentId:int}/subjects")]
     public async Task<ActionResult<ApiResponse<IEnumerable<SubjectSummaryDto>>>> GetStudentSubjects(int studentId)
     {
@@ -246,7 +274,7 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
                 SubjectName = ss.Subject.Description,
                 Description = ss.Subject.SubjectType,
                 TeacherName = _context.StaffSubjects
-                    .Where(st => st.SubjectID == ss.SubjectID && st.GradeID == ss.Student.GradeID)
+                    .Where(st => st.SubjectID == ss.SubjectID && st.GradeID == ss.Student.GradeID && st.GroupName == ss.GroupName)
                     .Select(st => st.Staff.User.FullName)
                     .FirstOrDefault() ?? "Unassigned",
                 CurrentMark = _context.AssessmentResults
@@ -382,10 +410,6 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
         return Ok(ApiResponse<IEnumerable<LearningSupportUpdateDto>>.Ok(notes));
     }
 
-    // ============================================================
-    // TIMETABLES & REPORTS
-    // ============================================================
-
     [HttpGet("report-cards/{reportCardId:int}/download")]
     [Authorize]
     public async Task<IActionResult> DownloadReportCardPdf(int reportCardId)
@@ -501,4 +525,4 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
         >= 7 and <= 9 => TermPeriods.Term3,
         _ => TermPeriods.Term4
     };
-}
+}   

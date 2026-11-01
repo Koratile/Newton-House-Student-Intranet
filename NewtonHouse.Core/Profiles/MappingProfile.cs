@@ -37,6 +37,8 @@ public class MappingProfile : Profile
         // STUDENT
         // ============================================================
         CreateMap<Student, StudentDto>()
+            .ForMember(d => d.StudentNumber,
+                o => o.MapFrom(s => $"ST{s.StudentID:D4}"))
             .ForMember(d => d.Fullname,
                 o => o.MapFrom(s => s.User.FullName))
             .ForMember(d => d.GradeLevel,

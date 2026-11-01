@@ -19,6 +19,9 @@ public class AcademicsService(DBContext db) : IAcademicsService
 {
     private readonly DBContext _db = db;
 
+    // ------------------------------------------------------------
+    // CREATE ASSESSMENT (HOD & ADMIN ONLY)
+    // ------------------------------------------------------------
     public async Task<AssessmentDto> CreateAssignmentAsync(CreateAssessmentDto dto, int staffUserId)
     {
         var staff = await _db.Staff
@@ -36,24 +39,21 @@ public class AcademicsService(DBContext db) : IAcademicsService
 
         if (role == UserRoles.Admin)
         {
-            // GLOBAL ACCESS: No restrictions
+            // GLOBAL ACCESS: Admin can create for any grade/subject
         }
         else if (role == UserRoles.HeadOfDepartment)
         {
+            // RESTRICTED: HOD must be the HOD of the subject they are creating for
             var isHod = await _db.StaffSubjects.AnyAsync(ss =>
                 ss.StaffID == staff.StaffID && ss.SubjectID == dto.SubjectID && ss.IsHOD);
-            if (!isHod) throw new UnauthorizedAccessException("You are not the HOD of this subject.");
-        }
-        else if (role == UserRoles.Teacher)
-        {
-            var isAllocated = await _db.StaffSubjects.AnyAsync(ss =>
-                ss.StaffID == staff.StaffID && ss.SubjectID == dto.SubjectID &&
-                (ss.GradeID == null || ss.GradeID == dto.GradeID));
-            if (!isAllocated) throw new UnauthorizedAccessException("You are not allocated to this subject/grade.");
+
+            if (!isHod)
+                throw new UnauthorizedAccessException("You are not the HOD of this subject.");
         }
         else
         {
-            throw new UnauthorizedAccessException("Only staff can create assessments.");
+            // Teachers cannot create assessments
+            throw new UnauthorizedAccessException("Only HODs and Admins can create assessments.");
         }
 
         if (dto.DueDate.HasValue && dto.DueDate < dto.AssessmentDate)
@@ -78,9 +78,14 @@ public class AcademicsService(DBContext db) : IAcademicsService
         return await GetAssessmentDtoById(assessment.AssessmentID);
     }
 
+    // ------------------------------------------------------------
+    // UPLOAD MARKS (Teacher & HOD)
+    // ------------------------------------------------------------
     public async Task<bool> UploadMarksAsync(int assessmentId, MarkEntryRequestDto dto, int teacherUserId)
     {
-        var assessment = await _db.Assessments.Include(a => a.AssessmentResults).FirstOrDefaultAsync(a => a.AssessmentID == assessmentId)
+        var assessment = await _db.Assessments
+            .Include(a => a.AssessmentResults)
+            .FirstOrDefaultAsync(a => a.AssessmentID == assessmentId)
             ?? throw new InvalidOperationException("Assessment not found.");
 
         var staff = await _db.Staff.Include(s => s.User).FirstOrDefaultAsync(s => s.UserID == teacherUserId)
@@ -88,27 +93,37 @@ public class AcademicsService(DBContext db) : IAcademicsService
 
         if (staff.User.UserRole != UserRoles.Admin)
         {
-            var isAllocated = await _db.StaffSubjects.AnyAsync(ss =>
-                ss.StaffID == staff.StaffID && ss.SubjectID == assessment.SubjectID &&
-                (ss.GradeID == null || ss.GradeID == assessment.GradeID));
+            // 1. Check if the teacher is allocated to this Subject and Grade
+            var allocation = await _db.StaffSubjects.FirstOrDefaultAsync(ss =>
+                ss.StaffID == staff.StaffID &&
+                ss.SubjectID == assessment.SubjectID &&
+                ss.GradeID == assessment.GradeID);
 
-            if (!isAllocated) throw new UnauthorizedAccessException("You are not allocated to this subject/grade.");
+            if (allocation == null)
+                throw new UnauthorizedAccessException("You are not allocated to this subject/grade.");
+
+            // 2. Check that the students being marked are in the teacher's specific GroupName
+            var requestedStudentIds = dto.Marks.Select(m => m.StudentID).Distinct().ToList();
+            var validStudentIds = await _db.StudentSubjects
+                .Where(ss => ss.SubjectID == assessment.SubjectID
+                          && ss.Student.GradeID == assessment.GradeID
+                          && ss.GroupName == allocation.GroupName
+                          && requestedStudentIds.Contains(ss.StudentID))
+                .Select(ss => ss.StudentID)
+                .ToListAsync();
+
+            var invalidStudents = requestedStudentIds.Except(validStudentIds).ToList();
+            if (invalidStudents.Any())
+                throw new UnauthorizedAccessException("You are trying to enter marks for students outside your class group.");
         }
 
-        if (dto.Marks is null || dto.Marks.Count == 0) throw new InvalidOperationException("No marks were provided.");
-
-        var requestedStudentIds = dto.Marks.Select(m => m.StudentID).Distinct().ToList();
-        var validStudentIds = await _db.Students
-            .Where(s => s.GradeID == assessment.GradeID && requestedStudentIds.Contains(s.StudentID))
-            .Select(s => s.StudentID).ToListAsync();
-
-        var invalid = requestedStudentIds.Except(validStudentIds).ToList();
-        if (invalid.Count > 0) throw new InvalidOperationException($"Some students are not in this grade: {string.Join(", ", invalid)}");
+        if (dto.Marks is null || dto.Marks.Count == 0)
+            throw new InvalidOperationException("No marks were provided.");
 
         foreach (var item in dto.Marks)
         {
             if (item.Mark.HasValue && (item.Mark.Value < 0 || item.Mark.Value > assessment.TotalMarks))
-                throw new InvalidOperationException($"Mark for Student {item.StudentID} is out of bounds.");
+                throw new InvalidOperationException($"Mark for Student {item.StudentID} is out of bounds (0 to {assessment.TotalMarks}).");
         }
 
         await using var tx = await _db.Database.BeginTransactionAsync();
@@ -127,14 +142,23 @@ public class AcademicsService(DBContext db) : IAcademicsService
                     _db.AssessmentResults.Add(new AssessmentResult { AssessmentID = assessmentId, StudentID = item.StudentID, Mark = item.Mark, RecordedAt = DateTime.UtcNow });
                 }
             }
+
+            // Flip status to Marking so the HOD knows it's ready for approval
             assessment.AssessmentStatusID = AssessmentStatusCodes.Marking;
             await _db.SaveChangesAsync();
             await tx.CommitAsync();
         }
-        catch { await tx.RollbackAsync(); throw; }
+        catch
+        {
+            await tx.RollbackAsync();
+            throw;
+        }
         return true;
     }
 
+    // ------------------------------------------------------------
+    // APPROVE MARKS (HOD & ADMIN ONLY)
+    // ------------------------------------------------------------
     public async Task<bool> ApproveMarksAsync(int assessmentId, int staffUserId)
     {
         var staff = await _db.Staff.Include(s => s.User).FirstOrDefaultAsync(s => s.UserID == staffUserId)
@@ -149,7 +173,9 @@ public class AcademicsService(DBContext db) : IAcademicsService
 
             var isHod = await _db.StaffSubjects.AnyAsync(ss =>
                 ss.StaffID == staff.StaffID && ss.SubjectID == assessment.SubjectID && ss.IsHOD);
-            if (!isHod) throw new UnauthorizedAccessException("You are not the HOD of this subject.");
+
+            if (!isHod)
+                throw new UnauthorizedAccessException("You are not the HOD of this subject.");
         }
 
         assessment.AssessmentStatusID = AssessmentStatusCodes.Published;
@@ -157,6 +183,9 @@ public class AcademicsService(DBContext db) : IAcademicsService
         return true;
     }
 
+    // ------------------------------------------------------------
+    // PENDING APPROVALS (HOD Dashboard)
+    // ------------------------------------------------------------
     public async Task<List<AssessmentDto>> GetPendingAssessmentsAsync(int staffUserId)
     {
         var staff = await _db.Staff.Include(s => s.User).FirstOrDefaultAsync(s => s.UserID == staffUserId);
@@ -176,6 +205,9 @@ public class AcademicsService(DBContext db) : IAcademicsService
         return [.. assessments.Select(MapToDto)];
     }
 
+    // ------------------------------------------------------------
+    // TEACHER LIST (My Classes)
+    // ------------------------------------------------------------
     public async Task<List<AssessmentDto>> GetTeacherAssessmentsAsync(int teacherUserId)
     {
         var staff = await _db.Staff.Include(s => s.User).FirstOrDefaultAsync(s => s.UserID == teacherUserId);
@@ -194,6 +226,7 @@ public class AcademicsService(DBContext db) : IAcademicsService
         return [.. assessments.Select(MapToDto)];
     }
 
+    // ------------------------------------------------------------
     private async Task<AssessmentDto> GetAssessmentDtoById(int id)
     {
         var a = await _db.Assessments.AsNoTracking()

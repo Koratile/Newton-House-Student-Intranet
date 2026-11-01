@@ -24,6 +24,7 @@ public partial class DBContext(DbContextOptions<DBContext> options) : DbContext(
     public virtual DbSet<AttendanceStatus> AttendanceStatuses { get; set; }
 
     public virtual DbSet<AuditLog> AuditLogs { get; set; }
+    public virtual DbSet<CalendarEvent> CalendarEvents { get; set; }
 
     public virtual DbSet<ConsentType> ConsentTypes { get; set; }
 
@@ -312,6 +313,29 @@ public partial class DBContext(DbContextOptions<DBContext> options) : DbContext(
             entity.HasOne(d => d.ChangedByNavigation).WithMany(p => p.AuditLogs)
                 .HasForeignKey(d => d.ChangedBy)
                 .HasConstraintName("FK_AuditLog_User");
+        });
+        modelBuilder.Entity<CalendarEvent>(entity =>
+        {
+            entity.HasKey(e => e.EventID);
+
+            entity.ToTable("CalendarEvent");
+
+            entity.Property(e => e.Color).HasMaxLength(20);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysutcdatetime())");
+            entity.Property(e => e.EventType)
+                .IsRequired()
+                .HasMaxLength(30);
+            entity.Property(e => e.IsPublic).HasDefaultValue(true);
+            entity.Property(e => e.Location).HasMaxLength(150);
+            entity.Property(e => e.Subtitle).HasMaxLength(200);
+            entity.Property(e => e.Title)
+                .IsRequired()
+                .HasMaxLength(150);
+
+            entity.HasOne(d => d.CreatedByStaff).WithMany(p => p.CalendarEvents)
+                .HasForeignKey(d => d.CreatedByStaffID)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("FK_CalendarEvent_Staff");
         });
 
         modelBuilder.Entity<ConsentType>(entity =>
@@ -845,6 +869,8 @@ public partial class DBContext(DbContextOptions<DBContext> options) : DbContext(
                 .IsUnique()
                 .HasFilter("([GradeID] IS NOT NULL)");
 
+            entity.Property(e => e.GroupName).HasMaxLength(50);
+
             entity.HasOne(d => d.Grade).WithMany(p => p.StaffSubjects)
                 .HasForeignKey(d => d.GradeID)
                 .HasConstraintName("FK_StaffSubject_Grade");
@@ -859,7 +885,6 @@ public partial class DBContext(DbContextOptions<DBContext> options) : DbContext(
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_StaffSubject_Subject");
         });
-
         modelBuilder.Entity<Student>(entity =>
         {
             entity.ToTable("Student");
@@ -971,6 +996,7 @@ public partial class DBContext(DbContextOptions<DBContext> options) : DbContext(
             entity.HasIndex(e => e.SubjectID, "IX_StudentSubject_Subject");
 
             entity.Property(e => e.EnrolledOn).HasDefaultValueSql("(sysutcdatetime())", "DF_StudentSubject_EnrolledOn");
+            entity.Property(e => e.GroupName).HasMaxLength(50);
 
             entity.HasOne(d => d.Student).WithMany(p => p.StudentSubjects)
                 .HasForeignKey(d => d.StudentID)
@@ -1071,6 +1097,8 @@ public partial class DBContext(DbContextOptions<DBContext> options) : DbContext(
                 .HasFilter("([LocationID] IS NOT NULL)");
 
             entity.HasIndex(e => new { e.StaffID, e.DayOfWeek, e.Period }, "UQ_Timetable_StaffSlot").IsUnique();
+
+            entity.Property(e => e.GroupName).HasMaxLength(50);
 
             entity.HasOne(d => d.Grade).WithMany(p => p.Timetables)
                 .HasForeignKey(d => d.GradeID)

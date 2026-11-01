@@ -77,6 +77,8 @@ public class StudentSubjectDto
     public string SubjectDescription { get; set; }
     public string SubjectType { get; set; }
     public DateTime EnrolledOn { get; set; }              // datetime2 NOT NULL
+    public string GroupName { get; set; }
+
 }
 
 public class EnrollSubjectsRequest

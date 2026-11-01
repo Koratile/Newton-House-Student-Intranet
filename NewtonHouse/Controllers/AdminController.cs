@@ -4,7 +4,6 @@ using Microsoft.AspNetCore.Mvc;
 using NewtonHouse.Core.Clients;
 using NewtonHouse.Core.Dtos.Academic;
 using NewtonHouse.Core.Dtos.People;
-using System.Security.Claims;
 
 namespace NewtonHouse.Controllers;
 
@@ -126,10 +125,10 @@ public class AdminController(ApiClient _api, ILogger<AdminController> logger) : 
     }
 
     // ------------------------------------------------------------
-    // POST /Admin/AllocateTeacher
+    // POST /Admin/AllocateTeacher (Updated with GroupName)
     // ------------------------------------------------------------
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> AllocateTeacher(int staffId, int subjectId, int gradeId, bool isHod)
+    public async Task<IActionResult> AllocateTeacher(int staffId, int subjectId, int gradeId, bool isHod, string groupName)
     {
         try
         {
@@ -138,7 +137,8 @@ public class AdminController(ApiClient _api, ILogger<AdminController> logger) : 
                 staffID = staffId,
                 subjectID = subjectId,
                 gradeID = gradeId,
-                isHOD = isHod
+                isHOD = isHod,
+                groupName = groupName // Pass the group name
             };
             await _api.PostAsync<object, object>("api/admin/allocations/teacher", payload);
             TempData["Success"] = "Teacher allocated.";
@@ -148,6 +148,65 @@ public class AdminController(ApiClient _api, ILogger<AdminController> logger) : 
             TempData["Error"] = "Could not allocate teacher. Please try again.";
         }
         return RedirectToAction(nameof(Index));
+    }
+
+    // ------------------------------------------------------------
+    // GET /Admin/AssignSubjects
+    // ------------------------------------------------------------
+    [HttpGet]
+    public async Task<IActionResult> AssignSubjects(int studentId)
+    {
+        try
+        {
+            var student = await _api.GetAsync<StudentDto>($"api/people/students/{studentId}");
+            var allSubjects = await _api.GetAsync<List<SubjectDto>>("api/academic/subjects");
+
+            // Get the subjects the student is ALREADY enrolled in
+            var enrolledSubjects = await _api.GetAsync<List<StudentSubjectDto>>($"api/academic/student/{studentId}/subjects");
+
+            var enrolledIds = enrolledSubjects?.Select(s => s.SubjectID).ToHashSet() ?? new HashSet<int>();
+            var groups = enrolledSubjects?.ToDictionary(s => s.SubjectID, s => s.GroupName) ?? new Dictionary<int, string>();
+
+            ViewBag.Student = student;
+            ViewBag.AllSubjects = allSubjects ?? new List<SubjectDto>();
+            ViewBag.EnrolledIds = enrolledIds;
+            ViewBag.Groups = groups;
+
+            return View();
+        }
+        catch (HttpRequestException ex)
+        {
+            _logger.LogError(ex, "Could not load AssignSubjects for student {Id}", studentId);
+            TempData["Error"] = "Could not load student details.";
+            return RedirectToAction("Students", "People");
+        }
+    }
+
+    // ------------------------------------------------------------
+    // POST /Admin/AssignSubjects
+    // ------------------------------------------------------------
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> AssignSubjects(int studentId, List<int> subjectIds, Dictionary<int, string> groupNames)
+    {
+        try
+        {
+            var payload = new StudentSubjectSelectionDto
+            {
+                StudentID = studentId,
+                SubjectIDs = subjectIds ?? new List<int>(),
+                GroupNames = groupNames ?? new Dictionary<int, string>()
+            };
+
+            await _api.PostAsync<StudentSubjectSelectionDto, object>("api/admin/allocations/subjects", payload);
+            TempData["Success"] = "Subjects and groups assigned successfully.";
+            return RedirectToAction("Students", "People");
+        }
+        catch (HttpRequestException ex)
+        {
+            _logger.LogError(ex, "Could not assign subjects for student {Id}", studentId);
+            TempData["Error"] = "Could not save subjects. Please try again.";
+            return RedirectToAction(nameof(AssignSubjects), new { studentId });
+        }
     }
 
     // ------------------------------------------------------------
@@ -164,6 +223,6 @@ public class AdminController(ApiClient _api, ILogger<AdminController> logger) : 
         catch (HttpRequestException)
         {
             return Json(new { success = false, message = "Could not find parent for this student." });
-        }//catch    
+        }
     }
 }

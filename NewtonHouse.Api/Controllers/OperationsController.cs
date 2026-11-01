@@ -19,7 +19,34 @@ public class OperationsController(DBContext context, IMapper mapper) : Controlle
 {
     private readonly DBContext _context = context;
     private readonly IMapper _mapper = mapper;
+    // =====================================CALENDAR EVENTS=======================================
+    [HttpGet("events")]
+    public async Task<ActionResult<ApiResponse<IEnumerable<CalendarEvent>>>> GetEvents()
+    {
+        var isStaff = User.IsInRole("Admin") || User.IsInRole("Teacher") || User.IsInRole("HeadOfDepartment");
+        var query = _context.CalendarEvents.Include(e => e.CreatedByStaff).ThenInclude(s => s.User).AsNoTracking();
 
+        if (!isStaff) query = query.Where(e => e.IsPublic);
+
+        var events = await query.OrderBy(e => e.EventDate).ToListAsync();
+        return Ok(ApiResponse<IEnumerable<CalendarEvent>>.Ok(events));
+    }
+
+    [HttpPost("events")]
+    [Authorize(Roles = "Admin")]
+    public async Task<ActionResult<ApiResponse<CalendarEvent>>> CreateEvent([FromBody] CalendarEvent dto)
+    {
+        var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        var staff = await _context.Staff.FirstOrDefaultAsync(s => s.UserID == userId);
+        if (staff == null) return BadRequest(ApiResponse<CalendarEvent>.Fail("Only staff can create events."));
+
+        dto.CreatedByStaffID = staff.StaffID;
+        dto.CreatedAt = DateTime.UtcNow;
+
+        _context.CalendarEvents.Add(dto);
+        await _context.SaveChangesAsync();
+        return Ok(ApiResponse<CalendarEvent>.Ok(dto, "Event created."));
+    }
 
     [HttpGet("notices")]
     public async Task<ActionResult<ApiResponse<IEnumerable<NoticeDto>>>> GetNotices()
@@ -85,7 +112,7 @@ public class OperationsController(DBContext context, IMapper mapper) : Controlle
     }
 
     [HttpPut("notices/{id:int}")]
-    [Authorize(Roles = "Admin,Teacher")]
+    [Authorize(Roles = "Admin,Teacher,HeadOfDepartment")]
     public async Task<ActionResult<ApiResponse<object>>> UpdateNotice(int id, [FromBody] UpdateNoticeDto dto)
     {
         if (id != dto.NoticeID) return BadRequest(ApiResponse<object>.Fail("ID mismatch."));
@@ -103,7 +130,7 @@ public class OperationsController(DBContext context, IMapper mapper) : Controlle
     }
 
     [HttpDelete("notices/{id:int}")]
-    [Authorize(Roles = "Admin,Teacher")]
+    [Authorize(Roles = "Admin,Teacher,HeadOfDepartment")]
     public async Task<ActionResult<ApiResponse<object>>> DeleteNotice(int id)
     {
         var notice = await _context.Notices.FindAsync(id);
@@ -155,7 +182,7 @@ public class OperationsController(DBContext context, IMapper mapper) : Controlle
     }
 
     [HttpPost]
-    [Authorize(Roles = "Admin,Teacher")]
+    [Authorize(Roles = "Admin")]
     public async Task<ActionResult<ApiResponse<MediaDto>>> Create([FromBody] CreateMediaDto dto)
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);
@@ -180,7 +207,7 @@ public class OperationsController(DBContext context, IMapper mapper) : Controlle
     }
 
     [HttpPut("{id:int}")]
-    [Authorize(Roles = "Admin,Teacher")]
+    [Authorize(Roles = "Admin")]
     public async Task<ActionResult<ApiResponse<MediaDto>>> Update(int id, [FromBody] CreateMediaDto dto)
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);

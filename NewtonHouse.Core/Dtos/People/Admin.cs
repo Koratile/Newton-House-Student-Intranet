@@ -3,7 +3,6 @@ using System.ComponentModel.DataAnnotations;
 
 namespace NewtonHouse.Core.Dtos.People;
 
-// Used by AdminController to create a student with a User account and subjects
 public class CreateStudentDto
 {
     [Required, StringLength(100, MinimumLength = 2)]
@@ -92,9 +91,7 @@ public class CreateStudentWithParentDto
     [StringLength(60)]
     public string HomeLanguage { get; set; }
 
-    // ==========================================
-    // --- Sibling & Parent Info ---
-    // ==========================================
+    // ========================================== Sibling & Parent Info ==========================================
 
     // Used by the UI Wizard to look up an existing parent
     public string ExistingSiblingId { get; set; }
@@ -192,6 +189,10 @@ public class TeacherAllocationDto
     public int GradeID { get; set; }
 
     public bool IsHOD { get; set; }
+
+    // NEW: The specific group the teacher is teaching (e.g., "Math G1", "Sci A")
+    [StringLength(50)]
+    public string GroupName { get; set; }
 }
 
 // Used by AdminController to assign subjects to an existing student
@@ -202,4 +203,6 @@ public class StudentSubjectSelectionDto
 
     [MinLength(1, ErrorMessage = "Please select at least one subject.")]
     public List<int> SubjectIDs { get; set; } = [];
+    public Dictionary<int, string> GroupNames { get; set; } = [];
+
 }

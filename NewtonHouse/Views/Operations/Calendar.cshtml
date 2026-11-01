@@ -5,7 +5,6 @@
     var year = (int)ViewBag.Year;
     var month = (int)ViewBag.Month;
 
-    // FIXED: Use the Core.Models namespace
     var events = (List<CalendarEvent>)ViewBag.Events ?? new();
 
     var firstDay = new DateTime(year, month, 1);
@@ -20,10 +19,23 @@
     var dayNames = new[] { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" };
 }
 
-<div class="dash-head">
-    <h1>School Calendar</h1>
-    <p>Events, notices and upcoming assessments at a glance.</p>
+<!-- UPDATED HEADER -->
+<div class="dash-head d-flex justify-content-between align-items-center">
+    <div>
+        <h1>School Calendar</h1>
+        <p>Events, notices and upcoming assessments at a glance.</p>
+    </div>
+
+    @if (User.IsInRole("Admin"))
+    {
+        <a asp-action="CreateEvent" class="btn btn-primary">+ Add Event</a>
+    }
 </div>
+
+@if (TempData["Success"] is string ok)
+{
+    <div class="nh-alert nh-alert-success" role="status">@ok</div>
+}
 
 <div class="dash-card">
     <div class="dash-card-body">
@@ -40,6 +52,7 @@
         <div class="calendar-legend">
             <span><span class="cal-dot" style="background:#0d6efd;"></span> Notice</span>
             <span><span class="cal-dot" style="background:#fd7e14;"></span> Assessment</span>
+            <span><span class="cal-dot" style="background:#198754;"></span> Event</span> 
         </div>
 
         <div class="calendar-grid">
@@ -56,7 +69,7 @@
             @for (int day = 1; day <= daysInMonth; day++)
             {
                 var date = new DateTime(year, month, day);
-                var dayEvents = events.Where(e => e.Date.Date == date.Date).ToList();
+                var dayEvents = events.Where(e => e.EventDate.Date == date.Date).ToList();
                 var isToday = date == today;
                 var isWeekend = date.DayOfWeek == System.DayOfWeek.Saturday || date.DayOfWeek == System.DayOfWeek.Sunday;
 

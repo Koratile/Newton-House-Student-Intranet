@@ -48,7 +48,7 @@ public class ReportCardPdfGenerator
                         });
                         row.ConstantItem(120).AlignRight().Column(col =>
                         {
-                            col.Item().Text("Date Printed").FontSize(9).FontColor(Colors.Grey.Medium);
+                            col.Item().Text("EventDate Printed").FontSize(9).FontColor(Colors.Grey.Medium);
                             col.Item().Text(DateTime.Now.ToString("dd MMM yyyy")).FontSize(11).Bold();
                         });
                     });

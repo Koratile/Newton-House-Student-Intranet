@@ -25,6 +25,8 @@ public partial class Timetable
 
     public TimeOnly EndTime { get; set; }
 
+    public string GroupName { get; set; }
+
     public virtual Grade Grade { get; set; }
 
     public virtual Location Location { get; set; }

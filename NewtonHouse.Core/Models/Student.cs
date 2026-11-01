@@ -12,7 +12,7 @@ public partial class Student
     // FORMAT: 'ST' + DOB(yyMMdd) + StudentID (safty 4-digit padding)
     // EXAMPLE: ST0401010001 ======== Extreme: ST9912319999
     // Grows to 13 chars past StudentID 9999 — no error, only a length change.
-    public string StudentNumber => $"ST{DOB:yyMMdd}{StudentID:D4}";
+    public string StudentNumber => $"ST{StudentID:D4}";
     public int UserID { get; set; }
 
     public int GradeID { get; set; }

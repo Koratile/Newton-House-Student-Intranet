@@ -7,7 +7,7 @@ using NewtonHouse.Core.Dtos.Academic;
 using NewtonHouse.Core.Dtos.People;
 using NewtonHouse.Core.Models;
 using System.Security.Claims;
-using DayOfWeek = NewtonHouse.Core.Data.DayOfWeek; // Explicit alias to avoid System.DayOfWeek clash
+using DayOfWeek = NewtonHouse.Core.Data.DayOfWeek;
 
 namespace NewtonHouse.Controllers;
 
@@ -16,12 +16,12 @@ public class AcademicController(ApiClient _api, ILogger<AcademicController> logg
 {
     private readonly ApiClient _api = _api;
     private readonly ILogger<AcademicController> _logger = logger;
-    private readonly IConfiguration _configuration = configuration; // Injected for ApiBaseUrl
+    private readonly IConfiguration _configuration = configuration;
 
     private async Task<int?> ResolveIdAsync(int? requested)
     {
         if (User.IsInRole("Admin") || User.IsInRole("HeadOfDepartment")) return requested;
-        if (User.IsInRole("Teacher")) return requested; // Teachers can only view students if they pass an ID
+        if (User.IsInRole("Teacher")) return requested;
 
         var userIdStr = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         if (!int.TryParse(userIdStr, out var userId)) return null;
@@ -37,12 +37,12 @@ public class AcademicController(ApiClient _api, ILogger<AcademicController> logg
 
     private IActionResult RedirectIfNoStudent(int? id)
     {
-        if(id is null || id.Value == 0)
+        if (id is null || id.Value == 0)
         {
             if (User.IsInRole("Admin") || User.IsInRole("Teacher") || User.IsInRole("HeadOfDepartment"))
             {
                 TempData["Error"] = "Please select a student.";
-                return RedirectToAction("Index"); // Redirect back to the teacher dashboard
+                return RedirectToAction("Index");
             }
             return Forbid();
         }
@@ -115,7 +115,6 @@ public class AcademicController(ApiClient _api, ILogger<AcademicController> logg
 
         await LoadHeaderAsync(id.Value);
 
-        // Pass the API Base URL to the view so the Download button can hit the API directly
         ViewBag.ApiBaseUrl = _configuration["ApiBaseUrl"]?.TrimEnd('/');
 
         var data = await _api.GetAsync<List<ReportCardSummaryDto>>($"api/academic/student/{id}/report-cards");
@@ -148,11 +147,9 @@ public class AcademicController(ApiClient _api, ILogger<AcademicController> logg
 
         await LoadHeaderAsync(id.Value);
 
-        // 1. Get the student's grade
         var student = await _api.GetAsync<StudentDto>($"api/people/students/{id.Value}");
         if (student == null) return NotFound();
 
-        // 2. Fetch the timetable for that grade
         var data = await _api.GetAsync<List<TimetableDto>>($"api/academic/timetables/grade/{student.GradeID}");
         ViewBag.GradeName = $"{student.GradeLevel} {student.ClassSymbol}";
 
@@ -195,8 +192,9 @@ public class AcademicController(ApiClient _api, ILogger<AcademicController> logg
         }
     }
 
-    // --- RESTRICTED ACCESS (Only Staff can view these actions) ---
-    [Authorize(Roles = "Admin,Teacher,HeadOfDepartment")]
+    // --- RESTRICTED ACCESS (Only Teachers and HODs can view these actions) ---
+
+    [Authorize(Roles = "Teacher,HeadOfDepartment")]
     public async Task<IActionResult> MarkEntryList()
     {
         var allAssessments = await _api.GetAsync<List<AssessmentDto>>("api/academic/assessments");
@@ -204,7 +202,7 @@ public class AcademicController(ApiClient _api, ILogger<AcademicController> logg
         return View("AllAssessments", allAssessments ?? new List<AssessmentDto>());
     }
 
-    [Authorize(Roles = "Admin,Teacher,HeadOfDepartment")]
+    [Authorize(Roles = "Teacher,HeadOfDepartment")]
     public async Task<IActionResult> EnterMarks(int assessmentId)
     {
         if (assessmentId <= 0)
@@ -225,7 +223,7 @@ public class AcademicController(ApiClient _api, ILogger<AcademicController> logg
         }
     }
 
-    [HttpPost, Authorize(Roles = "Admin,Teacher,HeadOfDepartment")]
+    [HttpPost, Authorize(Roles = "Teacher,HeadOfDepartment")]
     public async Task<IActionResult> SaveMarks(int assessmentId, [FromForm] string marksJson)
     {
         if (string.IsNullOrWhiteSpace(marksJson)) return Json(new { success = false, error = "No marks provided." });
@@ -241,14 +239,15 @@ public class AcademicController(ApiClient _api, ILogger<AcademicController> logg
         catch (HttpRequestException) { return Json(new { success = false, error = "Could not save marks." }); }
     }
 
-    [HttpGet, Authorize(Roles = "Admin,Teacher,HeadOfDepartment")]
+    // ONLY HOD CAN CREATE ASSESSMENTS
+    [HttpGet, Authorize(Roles = "HeadOfDepartment")]
     public async Task<IActionResult> CreateAssessment(int? studentId)
     {
         await PopulateAssessmentDropdownsAsync();
         return View(new CreateAssessmentDto { AssessmentDate = DateOnly.FromDateTime(DateTime.Today) });
     }
 
-    [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = "Admin,Teacher,HeadOfDepartment")]
+    [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = "HeadOfDepartment")]
     public async Task<IActionResult> CreateAssessment(CreateAssessmentDto dto, int? studentId)
     {
         if (!ModelState.IsValid) { await PopulateAssessmentDropdownsAsync(); return View(dto); }

@@ -27,7 +27,7 @@ public class ConsentPdfGenerator
                         {
                             col.Item().Text("Newton House School").FontSize(20).Bold().FontColor(Colors.Teal.Darken2);
                             col.Item().Text("Digital Consent Certificate").FontSize(16).SemiBold();
-                            col.Item().Text($"Date: {signedAt:yyyy-MM-dd HH:mm}").FontSize(10).FontColor(Colors.Grey.Medium);
+                            col.Item().Text($"EventDate: {signedAt:yyyy-MM-dd HH:mm}").FontSize(10).FontColor(Colors.Grey.Medium);
                         });
                     });
                 });
@@ -43,7 +43,7 @@ public class ConsentPdfGenerator
                     col.Item().Border(1).BorderColor(Colors.Grey.Lighten2).Padding(15).Column(box =>
                     {
                         box.Spacing(5);
-                        box.Item().Text($"Consent Type: {consent.ConsentName}").Bold();
+                        box.Item().Text($"Consent EventType: {consent.ConsentName}").Bold();
                         box.Item().Text($"Form Version: {consent.CurrentFormVersion}");
                         box.Item().Text($"Student Name: {studentName}");
                         box.Item().Text($"Signed By: {parentName}");

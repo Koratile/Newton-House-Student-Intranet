@@ -13,6 +13,8 @@ public partial class StudentSubject
 
     public DateTime EnrolledOn { get; set; }
 
+    public string GroupName { get; set; }
+
     public virtual Student Student { get; set; }
 
     public virtual Subject Subject { get; set; }

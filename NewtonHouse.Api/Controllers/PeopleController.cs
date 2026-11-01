@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using NewtonHouse.Core.Data;
 using NewtonHouse.Core.Dtos.Common;
 using NewtonHouse.Core.Dtos.People;
+using NewtonHouse.Core.Models;
 
 namespace NewtonHouse.Api.Controllers;
 
@@ -24,7 +25,7 @@ public class PeopleController(DBContext context, IMapper mapper) : ControllerBas
             .Select(s => new StudentDto
             {
                 StudentID = s.StudentID,
-                StudentNumber = $"ST{s.StudentID:D5}", // Computed 7-digit format
+                StudentNumber = $"ST{s.DOB:yyMMdd}{s.StudentID:D4}",
                 UserID = s.UserID,
                 Fullname = s.User.FullName,
                 IDNumber = s.IDNumber,
@@ -64,7 +65,7 @@ public class PeopleController(DBContext context, IMapper mapper) : ControllerBas
             .Select(s => new StudentDto
             {
                 StudentID = s.StudentID,
-                StudentNumber = $"ST{s.StudentID:D5}",
+                StudentNumber = $"ST{s.DOB:yyMMdd}{s.StudentID:D4}",
                 UserID = s.UserID,
                 Fullname = s.User.FullName,
                 IDNumber = s.IDNumber,

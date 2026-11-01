@@ -51,6 +51,10 @@
          "ObjectType": 0
       },
       {
+         "Name": "[dbo].[CalendarEvent]",
+         "ObjectType": 0
+      },
+      {
          "Name": "[dbo].[ConsentType]",
          "ObjectType": 0
       },
