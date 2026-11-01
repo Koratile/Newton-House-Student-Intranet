@@ -1,69 +1,333 @@
 ﻿@model IEnumerable<NewtonHouse.ViewModels.TeacherContactViewModel>
+
 @{
     ViewData["Title"] = "Staff Directory";
+
+    var allContacts = Model?.ToList() ?? new List<NewtonHouse.ViewModels.TeacherContactViewModel>();
+
+    // Find Reception separately.
+    var receptionContact = allContacts.FirstOrDefault(c =>
+        (c.UserRole ?? "").Equals("Reception", StringComparison.OrdinalIgnoreCase) ||
+        (c.Fullname ?? "").Contains("Reception", StringComparison.OrdinalIgnoreCase));
+
+    // Exclude Reception from the normal staff cards.
+    var staffContacts = allContacts
+        .Where(c => c != receptionContact)
+        .ToList();
 }
 
-<div class="container py-4">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h1 class="h3 mb-0">Staff Directory</h1>
-        <span class="text-muted">@Model.Count() contact@(Model.Count() == 1 ? "" : "s")</span>
+<style>
+    .contacts-page {
+        width: 100%;
+        padding: 8px 12px 30px;
+        color: #263746;
+    }
+
+    /* Page heading */
+    .contacts-page .contacts-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 28px;
+    }
+
+    .contacts-page .contacts-header h1 {
+        font-size: 1.9rem;
+        font-weight: 700;
+        margin: 0 0 6px;
+        color: #263746;
+    }
+
+    .contacts-page .contacts-header p {
+        margin: 0;
+        color: #647780;
+        font-size: 1rem;
+    }
+
+    .contacts-page .contact-count {
+        background: #e2f5f6;
+        color: #007d89;
+        border: 1px solid #c8e9ec;
+        border-radius: 20px;
+        padding: 7px 14px;
+        font-size: 0.9rem;
+        font-weight: 600;
+    }
+
+    /* Section headings */
+    .contacts-page .section-heading {
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: #263746;
+        margin: 0 0 16px;
+    }
+
+    .contacts-page .reception-section {
+        margin-bottom: 30px;
+    }
+
+    /* Reception card */
+    .contacts-page .reception-card {
+        background: #ffffff;
+        border: 1px solid #dcebed;
+        border-top: 4px solid #00a9b7;
+        border-radius: 10px;
+        padding: 22px 25px;
+        box-shadow: 0 2px 7px rgba(25, 65, 75, 0.07);
+    }
+
+    .contacts-page .reception-card-content {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 20px;
+    }
+
+    .contacts-page .reception-name {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .contacts-page .reception-name h3 {
+        font-size: 1.2rem;
+        font-weight: 700;
+        margin: 0;
+        color: #263746;
+    }
+
+    .contacts-page .reception-details {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 14px 28px;
+    }
+
+    /* Staff card grid */
+    .contacts-page .staff-contact-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 18px;
+    }
+
+    /* Individual staff cards */
+    .contacts-page .staff-contact-card {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 18px;
+        min-width: 0;
+        min-height: 145px;
+        padding: 20px;
+        background: #ffffff;
+        border: 1px solid #dcebed;
+        border-top: 3px solid #00a9b7;
+        border-radius: 10px;
+        box-shadow: 0 2px 7px rgba(25, 65, 75, 0.07);
+        transition: box-shadow 0.2s ease, transform 0.2s ease;
+    }
+
+    .contacts-page .staff-contact-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 12px rgba(25, 65, 75, 0.12);
+    }
+
+    /* Name and role badge */
+    .contacts-page .contact-name-group {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 9px;
+    }
+
+    .contacts-page .contact-name-group h3 {
+        font-size: 1.1rem;
+        font-weight: 700;
+        line-height: 1.35;
+        margin: 0;
+        color: #263746;
+    }
+
+    .contacts-page .contact-role-badge {
+        display: inline-block;
+        background: #c9eff2;
+        color: #007d89;
+        border: 1px solid #b4e4e8;
+        border-radius: 5px;
+        padding: 4px 9px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        line-height: 1.2;
+        white-space: nowrap;
+    }
+
+    /* Email and phone links */
+    .contacts-page .contact-detail {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        min-width: 0;
+        color: #008b9c;
+        font-size: 0.9rem;
+        text-decoration: none;
+        overflow-wrap: anywhere;
+    }
+
+    .contacts-page .contact-detail:hover {
+        color: #006d7a;
+        text-decoration: underline;
+    }
+
+    .contacts-page .contact-detail i {
+        flex-shrink: 0;
+        font-size: 1rem;
+    }
+
+    .contacts-page .no-contacts {
+        background: #ffffff;
+        border: 1px solid #dcebed;
+        border-radius: 10px;
+        padding: 25px;
+        color: #647780;
+    }
+
+    /* Responsive layout */
+    @@media (max-width: 1100px) {
+        .contacts-page .staff-contact-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @@media (max-width: 650px) {
+        .contacts-page .staff-contact-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .contacts-page .contacts-header {
+            align-items: flex-start;
+        }
+
+        .contacts-page .contacts-header h1 {
+            font-size: 1.6rem;
+        }
+
+        .contacts-page .staff-contact-card {
+            min-height: 125px;
+        }
+
+        .contacts-page .reception-details {
+            align-items: flex-start;
+            flex-direction: column;
+            gap: 12px;
+        }
+    }
+</style>
+
+<div class="container-fluid contacts-page">
+
+    <!-- Page Heading -->
+    <div class="contacts-header">
+        <div>
+            <h1>Staff Directory</h1>
+            <p>Find contact details for Newton House School staff.</p>
+        </div>
+
+        <span class="contact-count">
+            @allContacts.Count contact@(allContacts.Count == 1 ? "" : "s")
+        </span>
     </div>
 
-    @if (!Model.Any())
+    @if (!allContacts.Any())
     {
-        <div class="alert alert-info">No staff contacts found.</div>
+        <div class="no-contacts">
+            No staff contacts found.
+        </div>
     }
     else
     {
-        <div class="row g-3">
-            @foreach (var contact in Model)
-            {
-                <div class="col-md-6 col-lg-4">
-                    <div class="card h-100 shadow-sm">
-                        <div class="card-body">
-                            <h5 class="card-title mb-1">@contact.Fullname</h5>
-                            <p class="text-muted small mb-2">
-                                <span class="badge bg-secondary">@contact.UserRole</span>
-                            </p>
+        <!-- Reception -->
+        @if (receptionContact != null)
+        {
+            <section class="reception-section">
 
-                            @if (!string.IsNullOrWhiteSpace(contact.Email))
+                <h2 class="section-heading">Reception</h2>
+
+                <div class="reception-card">
+                    <div class="reception-card-content">
+
+                        <div class="reception-name">
+                            <h3>@receptionContact.Fullname</h3>
+
+                            <span class="contact-role-badge">
+                                Reception
+                            </span>
+                        </div>
+
+                        <div class="reception-details">
+
+                            @if (!string.IsNullOrWhiteSpace(receptionContact.Email))
                             {
-                                <p class="mb-1 small">
+                                <a href="mailto:@receptionContact.Email" class="contact-detail">
                                     <i class="bi bi-envelope"></i>
-                                    <a href="mailto:@contact.Email">@contact.Email</a>
-                                </p>
+                                    <span>@receptionContact.Email</span>
+                                </a>
                             }
 
-                            @if (!string.IsNullOrWhiteSpace(contact.ContactNumber))
+                            @if (!string.IsNullOrWhiteSpace(receptionContact.ContactNumber))
                             {
-                                <p class="mb-1 small">
+                                <a href="tel:@receptionContact.ContactNumber" class="contact-detail">
                                     <i class="bi bi-telephone"></i>
-                                    <a href="tel:@contact.ContactNumber">@contact.ContactNumber</a>
-                                </p>
+                                    <span>@receptionContact.ContactNumber</span>
+                                </a>
                             }
 
-                            @if (contact.ClassTeacherOf.Any())
-                            {
-                                <hr class="my-2" />
-                                <p class="small mb-1"><strong>Class teacher of:</strong></p>
-                                <ul class="list-unstyled small mb-0">
-                                    @foreach (var cls in contact.ClassTeacherOf)
-                                    {
-                                        <li>• @cls</li>
-                                    }
-                                </ul>
-                            }
-
-                            @if (contact.SubjectsTaught.Any())
-                            {
-                                <hr class="my-2" />
-                                <p class="small mb-1"><strong>Subjects:</strong></p>
-                                <p class="small mb-0">@string.Join(", ", contact.SubjectsTaught)</p>
-                            }
                         </div>
                     </div>
                 </div>
-            }
-        </div>
+
+            </section>
+        }
+
+        <!-- Staff Contacts -->
+        @if (staffContacts.Any())
+        {
+            <section class="staff-contacts-section">
+
+                <h2 class="section-heading">Staff Contacts</h2>
+
+                <div class="staff-contact-grid">
+
+                    @foreach (var contact in staffContacts)
+                    {
+                        <div class="staff-contact-card">
+
+                            <div class="contact-name-group">
+                                <h3>@contact.Fullname</h3>
+
+                                <span class="contact-role-badge">
+                                    @contact.UserRole
+                                </span>
+                            </div>
+
+                            @if (!string.IsNullOrWhiteSpace(contact.Email))
+                            {
+                                <a href="mailto:@contact.Email" class="contact-detail">
+                                    <i class="bi bi-envelope"></i>
+                                    <span>@contact.Email</span>
+                                </a>
+                            }
+
+                        </div>
+                    }
+
+                </div>
+
+            </section>
+        }
     }
+
 </div>
