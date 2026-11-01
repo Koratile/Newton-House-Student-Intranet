@@ -5,6 +5,7 @@ using NewtonHouse.Core.Clients;
 using NewtonHouse.Core.Data;
 using NewtonHouse.Core.Dtos.Academic;
 using NewtonHouse.Core.Dtos.People;
+using NewtonHouse.Core.Models;
 using System.Security.Claims;
 using DayOfWeek = NewtonHouse.Core.Data.DayOfWeek; // Explicit alias to avoid System.DayOfWeek clash
 
@@ -19,7 +20,8 @@ public class AcademicController(ApiClient _api, ILogger<AcademicController> logg
 
     private async Task<int?> ResolveIdAsync(int? requested)
     {
-        if (User.IsInRole("Admin") || User.IsInRole("Teacher") || User.IsInRole("HeadOfDepartment")) return requested;
+        if (User.IsInRole("Admin") || User.IsInRole("HeadOfDepartment")) return requested;
+        if (User.IsInRole("Teacher")) return requested; // Teachers can only view students if they pass an ID
 
         var userIdStr = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         if (!int.TryParse(userIdStr, out var userId)) return null;
@@ -35,9 +37,13 @@ public class AcademicController(ApiClient _api, ILogger<AcademicController> logg
 
     private IActionResult RedirectIfNoStudent(int? id)
     {
-        if (id is null)
+        if(id is null || id.Value == 0)
         {
-            if (User.IsInRole("Admin") || User.IsInRole("Teacher")) { TempData["Error"] = "Please select a student."; return RedirectToAction("Students", "People"); }
+            if (User.IsInRole("Admin") || User.IsInRole("Teacher") || User.IsInRole("HeadOfDepartment"))
+            {
+                TempData["Error"] = "Please select a student.";
+                return RedirectToAction("Index"); // Redirect back to the teacher dashboard
+            }
             return Forbid();
         }
         return null;
@@ -57,14 +63,14 @@ public class AcademicController(ApiClient _api, ILogger<AcademicController> logg
 
     public async Task<IActionResult> Index(int? studentId)
     {
-        // 1. ADMIN: Show global assessments list
+        // 1.ADMIN: Show global assessments list
         if (User.IsInRole("Admin") && !studentId.HasValue)
         {
             var allAssessments = await _api.GetAsync<List<AssessmentDto>>("api/academic/assessments");
             return View("AllAssessments", allAssessments ?? new List<AssessmentDto>());
         }
 
-        // 2. TEACHER: Show dashboard of their subjects and students
+        // 2. TEACHER: If no student is selected, show the "My Students" list
         if ((User.IsInRole("Teacher") || User.IsInRole("HeadOfDepartment")) && !studentId.HasValue)
         {
             var userIdStr = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
@@ -190,18 +196,20 @@ public class AcademicController(ApiClient _api, ILogger<AcademicController> logg
     }
 
     // --- RESTRICTED ACCESS (Only Staff can view these actions) ---
+    [Authorize(Roles = "Admin,Teacher,HeadOfDepartment")]
+    public async Task<IActionResult> MarkEntryList()
+    {
+        var allAssessments = await _api.GetAsync<List<AssessmentDto>>("api/academic/assessments");
+        ViewBag.IsMarkEntryList = true;
+        return View("AllAssessments", allAssessments ?? new List<AssessmentDto>());
+    }
 
     [Authorize(Roles = "Admin,Teacher,HeadOfDepartment")]
     public async Task<IActionResult> EnterMarks(int assessmentId)
     {
         if (assessmentId <= 0)
         {
-            if (User.IsInRole("Admin") || User.IsInRole("HeadOfDepartment"))
-            {
-                var allAssessments = await _api.GetAsync<List<AssessmentDto>>("api/academic/assessments");
-                return View("AllAssessments", allAssessments ?? new List<AssessmentDto>());
-            }
-            TempData["Error"] = "Invalid assessment ID."; return RedirectToAction(nameof(Index));
+            return RedirectToAction(nameof(MarkEntryList));
         }
 
         try
@@ -209,7 +217,12 @@ public class AcademicController(ApiClient _api, ILogger<AcademicController> logg
             var data = await _api.GetAsync<System.Text.Json.JsonElement>($"api/academic/assessments/{assessmentId}/mark-entry");
             ViewBag.AssessmentID = assessmentId; ViewBag.Data = data; return View();
         }
-        catch (HttpRequestException ex) { _logger.LogWarning(ex, "Assessment {Id} not found", assessmentId); TempData["Error"] = "Assessment not found."; return RedirectToAction(nameof(Index)); }
+        catch (HttpRequestException ex)
+        {
+            _logger.LogWarning(ex, "Assessment {Id} not found", assessmentId);
+            TempData["Error"] = "Assessment not found.";
+            return RedirectToAction(nameof(MarkEntryList));
+        }
     }
 
     [HttpPost, Authorize(Roles = "Admin,Teacher,HeadOfDepartment")]

@@ -1,7 +1,7 @@
 @using System.Text.Json
 @{
     var data = ViewBag.Data as JsonElement?;
-    var totalMarks = data?.GetProperty("totalMarks").GetInt32() ?? 100;
+    var totalMarks = data?.GetProperty("totalMarks").GetDecimal() ?? 100; // FIXED: Use GetDecimal() instead of GetInt32()
     ViewData["Title"] = "Enter Marks";
 }
 
@@ -71,7 +71,7 @@
 
             document.getElementById('saveStatus').textContent = 'Saving...';
 
-            const res = await fetch(`/MarkEntry/SaveMarks?assessmentId=@ViewBag.AssessmentID`, {
+            const res = await fetch(`/Academic/SaveMarks?assessmentId=@ViewBag.AssessmentID`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
                 body: `marksJson=${encodeURIComponent(JSON.stringify(marks))}`

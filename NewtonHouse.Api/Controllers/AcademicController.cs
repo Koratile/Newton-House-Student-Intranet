@@ -78,14 +78,12 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
         var staff = await _context.Staff.FirstOrDefaultAsync(s => s.UserID == teacherUserId);
         if (staff == null) return NotFound(ApiResponse<IEnumerable<TeacherStudentDto>>.NotFound("Staff not found."));
 
-        // Get subjects this teacher is allocated to
         var allocatedSubjectIds = await _context.StaffSubjects
             .Where(ss => ss.StaffID == staff.StaffID)
             .Select(ss => ss.SubjectID)
             .Distinct()
             .ToListAsync();
 
-        // Get all students enrolled in those subjects, along with their marks
         var students = await _context.StudentSubjects
             .AsNoTracking()
             .Where(ss => allocatedSubjectIds.Contains(ss.SubjectID))
@@ -231,6 +229,163 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
         return Ok(ApiResponse<IEnumerable<MarkRecordDto>>.Ok(marks));
     }
 
+    // ============================================================
+    // RESTORED STUDENT ACADEMIC TAB ENDPOINTS
+    // ============================================================
+
+    [HttpGet("student/{studentId:int}/subjects")]
+    public async Task<ActionResult<ApiResponse<IEnumerable<SubjectSummaryDto>>>> GetStudentSubjects(int studentId)
+    {
+        if (!await CallerMayAccessStudentAsync(studentId)) return Forbid();
+
+        var subjects = await _context.StudentSubjects.AsNoTracking()
+            .Where(ss => ss.StudentID == studentId)
+            .Select(ss => new SubjectSummaryDto
+            {
+                SubjectID = ss.SubjectID,
+                SubjectName = ss.Subject.Description,
+                Description = ss.Subject.SubjectType,
+                TeacherName = _context.StaffSubjects
+                    .Where(st => st.SubjectID == ss.SubjectID && st.GradeID == ss.Student.GradeID)
+                    .Select(st => st.Staff.User.FullName)
+                    .FirstOrDefault() ?? "Unassigned",
+                CurrentMark = _context.AssessmentResults
+                    .Where(r => r.StudentID == studentId && r.Assessment.SubjectID == ss.SubjectID && r.Mark != null)
+                    .Average(r => (double?)r.Mark) ?? 0
+            })
+            .ToListAsync();
+
+        return Ok(ApiResponse<IEnumerable<SubjectSummaryDto>>.Ok(subjects));
+    }
+
+    [HttpGet("student/{studentId:int}/teachers")]
+    public async Task<ActionResult<ApiResponse<IEnumerable<TeacherSummaryDto>>>> GetStudentTeachers(int studentId)
+    {
+        if (!await CallerMayAccessStudentAsync(studentId)) return Forbid();
+
+        var teachers = await _context.StaffSubjects
+            .AsNoTracking()
+            .Where(ss => _context.StudentSubjects.Any(s => s.StudentID == studentId && s.SubjectID == ss.SubjectID))
+            .Select(ss => new TeacherSummaryDto
+            {
+                StaffID = ss.StaffID,
+                FullName = ss.Staff.User.FullName,
+                Subject = ss.Subject.Description,
+                Email = ss.Staff.User.Email,
+                Phone = ss.Staff.ContactNumber,
+                Office = "—",
+                ConsultationHours = "By appointment"
+            })
+            .Distinct()
+            .ToListAsync();
+
+        return Ok(ApiResponse<IEnumerable<TeacherSummaryDto>>.Ok(teachers));
+    }
+
+    [HttpGet("student/{studentId:int}/trends")]
+    public async Task<ActionResult<ApiResponse<IEnumerable<AcademicTrendPointDto>>>> GetStudentTrends(int studentId)
+    {
+        if (!await CallerMayAccessStudentAsync(studentId)) return Forbid();
+
+        var results = await _context.AssessmentResults.AsNoTracking()
+            .Where(r => r.StudentID == studentId && r.Mark != null)
+            .Select(r => new
+            {
+                r.Assessment.AssessmentDate,
+                Mark = r.Mark.Value,
+                Total = r.Assessment.TotalMarks
+            })
+            .ToListAsync();
+
+        var trend = results
+            .GroupBy(x => GetTermFromDate(x.AssessmentDate))
+            .Select(g => new AcademicTrendPointDto
+            {
+                Term = g.Key,
+                OverallAverage = g.Sum(x => x.Mark) / g.Sum(x => x.Total) * 100
+            })
+            .ToList();
+
+        foreach (var t in TermPeriods.All)
+        {
+            if (!trend.Any(x => x.Term == t))
+                trend.Add(new AcademicTrendPointDto { Term = t, OverallAverage = 0 });
+        }
+
+        return Ok(ApiResponse<IEnumerable<AcademicTrendPointDto>>.Ok(trend.OrderBy(t => t.Term).ToList()));
+    }
+
+    [HttpGet("student/{studentId:int}/report-cards")]
+    public async Task<ActionResult<ApiResponse<IEnumerable<ReportCardSummaryDto>>>> GetStudentReportCards(int studentId)
+    {
+        if (!await CallerMayAccessStudentAsync(studentId)) return Forbid();
+
+        var cards = await _context.vw_ReportCardSummaries.AsNoTracking()
+            .Where(r => r.StudentID == studentId)
+            .OrderByDescending(r => r.AcademicYear).ThenByDescending(r => r.Term)
+            .Select(r => new ReportCardSummaryDto
+            {
+                ReportCardID = r.ReportCardID,
+                StudentID = r.StudentID,
+                Term = r.Term,
+                AcademicYear = r.AcademicYear,
+                GradeName = r.GradeName,
+                OverallAverage = r.OverallAverage,
+                StatusCode = r.StatusCode,
+                PublishedAt = r.PublishedAt
+            })
+            .ToListAsync();
+
+        return Ok(ApiResponse<IEnumerable<ReportCardSummaryDto>>.Ok(cards));
+    }
+
+    [HttpGet("student/{studentId:int}/comments")]
+    public async Task<ActionResult<ApiResponse<IEnumerable<TeacherCommentSummaryDto>>>> GetStudentComments(int studentId)
+    {
+        if (!await CallerMayAccessStudentAsync(studentId)) return Forbid();
+
+        var comments = await _context.TeacherComments.AsNoTracking()
+            .Where(c => c.StudentID == studentId)
+            .OrderByDescending(c => c.CommentDate)
+            .Select(c => new TeacherCommentSummaryDto
+            {
+                CommentID = c.CommentID,
+                CommentText = c.CommentText,
+                CommentDate = c.CommentDate,
+                StaffName = c.Staff.User.FullName
+            })
+            .ToListAsync();
+
+        return Ok(ApiResponse<IEnumerable<TeacherCommentSummaryDto>>.Ok(comments));
+    }
+
+    [HttpGet("student/{studentId:int}/support")]
+    public async Task<ActionResult<ApiResponse<IEnumerable<LearningSupportUpdateDto>>>> GetStudentSupport(int studentId)
+    {
+        if (!await CallerMayAccessStudentAsync(studentId)) return Forbid();
+
+        var notes = await _context.SupportNotes.AsNoTracking()
+            .Where(n => n.StudentID == studentId)
+            .OrderByDescending(n => n.CreatedAt)
+            .Select(n => new LearningSupportUpdateDto
+            {
+                UpdateID = n.SupportNoteID,
+                StudentID = n.StudentID,
+                Title = n.Category != null ? n.Category.DisplayName : "Support Note",
+                CategoryID = n.CategoryID ?? 0,
+                Update = n.NoteText,
+                SupportStaff = n.AuthorStaff.User.FullName,
+                DatePosted = n.CreatedAt
+            })
+            .ToListAsync();
+
+        return Ok(ApiResponse<IEnumerable<LearningSupportUpdateDto>>.Ok(notes));
+    }
+
+    // ============================================================
+    // TIMETABLES & REPORTS
+    // ============================================================
+
     [HttpGet("report-cards/{reportCardId:int}/download")]
     [Authorize]
     public async Task<IActionResult> DownloadReportCardPdf(int reportCardId)
@@ -274,9 +429,6 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
         return File(pdfBytes, "application/pdf", fileName);
     }
 
-    // ==========================================
-    // TIMETABLES (NEW)
-    // ==========================================
     [HttpGet("timetables/grade/{gradeId:int}")]
     public async Task<ActionResult<ApiResponse<IEnumerable<TimetableDto>>>> GetTimetable(int gradeId)
     {
@@ -312,7 +464,6 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
 
         try
         {
-            // Check if a slot already exists for this grade/day/period
             var existing = await _context.Timetables
                 .AnyAsync(t => t.GradeID == dto.GradeID && t.DayOfWeek == (byte)dto.DayOfWeek && t.Period == (byte)dto.Period);
 
@@ -342,4 +493,12 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
             return StatusCode(500, ApiResponse<object>.Fail("An error occurred."));
         }
     }
+
+    private static string GetTermFromDate(DateOnly date) => date.Month switch
+    {
+        >= 1 and <= 3 => TermPeriods.Term1,
+        >= 4 and <= 6 => TermPeriods.Term2,
+        >= 7 and <= 9 => TermPeriods.Term3,
+        _ => TermPeriods.Term4
+    };
 }

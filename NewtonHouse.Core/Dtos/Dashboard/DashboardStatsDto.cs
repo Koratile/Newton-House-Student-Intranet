@@ -17,6 +17,9 @@ public class DashboardStatsDto
     // Academic Stats (Student/Parent)
     public double AttendanceRate { get; set; }
     public List<UpcomingAssessmentDto> UpcomingAssessments { get; set; } = [];
+    public List<DashboardNoticeDto> Notices { get; set; } = [];
+    public List<DashboardTimetableDto> Timetable { get; set; } = [];
+    public List<DashboardEventDto> Events { get; set; } = [];
 
     // Teacher Stats
     public int ClassesToday { get; set; }
@@ -35,4 +38,23 @@ public class UpcomingAssessmentDto
     public string Name { get; set; }
     public string Subject { get; set; }
     public DateOnly? DueDate { get; set; }
+}
+
+public class DashboardNoticeDto
+{
+    public string Title { get; set; }
+    public DateTime Date { get; set; }
+}
+
+public class DashboardTimetableDto
+{
+    public string Time { get; set; }
+    public string Subject { get; set; }
+    public string Teacher { get; set; }
+}
+
+public class DashboardEventDto
+{
+    public string Title { get; set; }
+    public DateTime Date { get; set; }
 }

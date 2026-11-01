@@ -29,7 +29,7 @@ public class DashboardController(DBContext context, ILogger<DashboardController>
         var dto = new DashboardStatsDto
         {
             UserRole = role,
-            Staff = new StaffStatsDto()     // critical: avoid NRE on dto.Staff.X
+            Staff = new StaffStatsDto()
         };
 
         var user = await _context.AppUsers.AsNoTracking().FirstOrDefaultAsync(u => u.UserID == userId);
@@ -41,7 +41,6 @@ public class DashboardController(DBContext context, ILogger<DashboardController>
             dto.Students = await _context.AppUsers.CountAsync(u => u.UserRole == UserRoles.Student);
             dto.Parents = await _context.AppUsers.CountAsync(u => u.UserRole == UserRoles.Parent);
 
-            // Pending = unpaid invoices (not inactive users)
             dto.PendingApprovals = await _context.Invoices
                 .CountAsync(i => i.AmountPaid < i.Amount && i.StatusID != 5);
 
@@ -57,16 +56,12 @@ public class DashboardController(DBContext context, ILogger<DashboardController>
             var staff = await _context.Staff.AsNoTracking().FirstOrDefaultAsync(s => s.UserID == userId);
             if (staff != null)
             {
-                // Assessments in 'Marking' status = awaiting HOD approval
                 dto.PendingMarking = await _context.Assessments
                     .CountAsync(a => a.CreatedByStaffID == staff.StaffID
                                  && a.AssessmentStatusID == AssessmentStatusCodes.Marking);
 
-                // Classes scheduled for today
-                var todayDow = DateTime.Today.DayOfWeek;              // System.DayOfWeek
-                byte nhDow = todayDow == DayOfWeek.Sunday
-                    ? (byte)7
-                    : (byte)((int)todayDow);                          // Mon=1…Sat=6, Sun=7
+                var todayDow = DateTime.Today.DayOfWeek;
+                byte nhDow = todayDow == DayOfWeek.Sunday ? (byte)7 : (byte)((int)todayDow);
 
                 dto.ClassesToday = await _context.Timetables
                     .CountAsync(t => t.StaffID == staff.StaffID && t.DayOfWeek == nhDow);
@@ -75,43 +70,41 @@ public class DashboardController(DBContext context, ILogger<DashboardController>
         else if (role == UserRoles.Student || role == UserRoles.Parent)
         {
             var studentId = role == UserRoles.Student
-                ? await _context.Students
-                    .Where(s => s.UserID == userId)
-                    .Select(s => s.StudentID)
-                    .FirstOrDefaultAsync()
-                : await _context.Students
-                    .Where(s => s.Parents.Any(p => p.User.UserID == userId))
-                    .Select(s => s.StudentID)
-                    .FirstOrDefaultAsync();
+                ? await _context.Students.Where(s => s.UserID == userId).Select(s => s.StudentID).FirstOrDefaultAsync()
+                : await _context.Students.Where(s => s.Parents.Any(p => p.User.UserID == userId)).Select(s => s.StudentID).FirstOrDefaultAsync();
 
             if (studentId != 0)
             {
-                var student = await _context.Students
-                    .AsNoTracking()
-                    .Where(s => s.StudentID == studentId)
-                    .Select(s => new { s.StudentID, s.GradeID })
-                    .FirstOrDefaultAsync();
-
+                var student = await _context.Students.AsNoTracking().Where(s => s.StudentID == studentId).Select(s => new { s.StudentID, s.GradeID }).FirstOrDefaultAsync();
                 if (student != null)
                 {
-                    dto.AttendanceRate = await _context.vw_StudentAttendanceRates
-                        .Where(v => v.StudentID == student.StudentID)
-                        .Select(v => (double?)v.AttendanceRate)
-                        .FirstOrDefaultAsync() ?? 0;
+                    dto.AttendanceRate = await _context.vw_StudentAttendanceRates.Where(v => v.StudentID == student.StudentID).Select(v => (double?)v.AttendanceRate).FirstOrDefaultAsync() ?? 0;
 
                     var today = DateOnly.FromDateTime(DateTime.Today);
                     dto.UpcomingAssessments = await _context.Assessments
-                        .Where(a => a.GradeID == student.GradeID
-                                 && a.DueDate.HasValue
-                                 && a.DueDate.Value >= today)
-                        .OrderBy(a => a.DueDate)
-                        .Take(3)
-                        .Select(a => new UpcomingAssessmentDto
-                        {
-                            Name = a.AssessmentName,
-                            Subject = a.Subject.Description,
-                            DueDate = a.DueDate
-                        })
+                        .Where(a => a.GradeID == student.GradeID && a.DueDate.HasValue && a.DueDate.Value >= today)
+                        .OrderBy(a => a.DueDate).Take(3)
+                        .Select(a => new UpcomingAssessmentDto { Name = a.AssessmentName, Subject = a.Subject.Description, DueDate = a.DueDate })
+                        .ToListAsync();
+
+                    dto.Notices = await _context.Notices.AsNoTracking()
+                        .OrderByDescending(n => n.DatePosted).Take(3)
+                        .Select(n => new DashboardNoticeDto { Title = n.NoticeName, Date = n.DatePosted })
+                        .ToListAsync();
+
+                    var todayDow = DateTime.Today.DayOfWeek;
+                    byte nhDow = todayDow == DayOfWeek.Sunday ? (byte)7 : (byte)((int)todayDow);
+
+                    dto.Timetable = await _context.Timetables.AsNoTracking()
+                        .Where(t => t.GradeID == student.GradeID && t.DayOfWeek == nhDow)
+                        .OrderBy(t => t.Period)
+                        .Select(t => new DashboardTimetableDto { Time = t.StartTime.ToString("HH:mm"), Subject = t.Subject.Description, Teacher = t.Staff.User.FullName })
+                        .ToListAsync();
+
+                    dto.Events = await _context.Notices.AsNoTracking()
+                        .Where(n => n.NoticeType == "Event" && n.DatePosted >= DateTime.UtcNow)
+                        .OrderBy(n => n.DatePosted).Take(3)
+                        .Select(n => new DashboardEventDto { Title = n.NoticeName, Date = n.DatePosted })
                         .ToListAsync();
                 }
             }

@@ -1,18 +1,20 @@
+@using NewtonHouse.Core.Security
 @{
     var action = ViewContext.RouteData.Values["action"]?.ToString();
     var studentId = Context.Request.Query["studentId"].ToString();
     string Active(string a) => action == a ? "active" : "";
 
-    // Only show the tabs if a specific student is selected
-    var showTabs = !string.IsNullOrEmpty(studentId) || User.IsInRole("Student") || User.IsInRole("Parent");
-    var routeValues = string.IsNullOrEmpty(studentId) ? null : new Dictionary<string, string> { { "studentId", studentId } };
+    // A studentId is only present when viewing a specific student profile
+    var hasStudent = !string.IsNullOrEmpty(studentId);
+    var routeValues = hasStudent ? new Dictionary<string, string> { { "studentId", studentId } } : null;
 }
 
-@if (showTabs)
-{
-    <div class="academic-tabs">
-        <a asp-controller="Academic" asp-action="Index" asp-all-route-data="routeValues" class="@Active("Index")">Overview</a>
-        <a asp-controller="Academic" asp-action="Timetable" class="@Active("Timetable")">Timetable</a>
+<div class="academic-tabs">
+    <a asp-controller="Academic" asp-action="Index" asp-all-route-data="routeValues" class="@Active("Index")">Overview</a>
+    <a asp-controller="Academic" asp-action="Timetable" class="@Active("Timetable")">Timetable</a>
+
+    @if (hasStudent || User.IsInRole("Student") || User.IsInRole("Parent"))
+    {
         <a asp-controller="Academic" asp-action="Subjects" asp-all-route-data="routeValues" class="@Active("Subjects")">Subjects</a>
         <a asp-controller="Academic" asp-action="Marks" asp-all-route-data="routeValues" class="@Active("Marks")">Marks</a>
         <a asp-controller="Academic" asp-action="Teachers" asp-all-route-data="routeValues" class="@Active("Teachers")">Teachers</a>
@@ -21,5 +23,5 @@
         <a asp-controller="Academic" asp-action="ReportCards" asp-all-route-data="routeValues" class="@Active("ReportCards")">Report Cards</a>
         <a asp-controller="Academic" asp-action="Comments" asp-all-route-data="routeValues" class="@Active("Comments")">Teacher Comments</a>
         <a asp-controller="Academic" asp-action="LearningSupport" asp-all-route-data="routeValues" class="@Active("LearningSupport")">Learning Support</a>
-    </div>
-}
+    }
+</div>
