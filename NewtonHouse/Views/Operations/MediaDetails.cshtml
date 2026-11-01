@@ -1,65 +1,37 @@
 @model NewtonHouse.Core.Dtos.Media.MediaDto
-@using NewtonHouse.Core.Dtos.Media
 @{
-    ViewData["Title"] = Model.Description ?? "Gallery item";
-
-    var area = GallerySections.For(Model);
-    var url = Uri.TryCreate(Model.FileURL, UriKind.Absolute, out var u) && u.Scheme == Uri.UriSchemeHttps ? u.ToString() : null;
-    var type = Model.MediaType ?? string.Empty;
-    var date = Model.EventDate?.ToDateTime(TimeOnly.MinValue) ?? Model.UploadedAt;
+    ViewData["Title"] = Model.Description;
+    var isImage = string.Equals(Model.MediaType, "Image", StringComparison.OrdinalIgnoreCase)
+                  && !string.IsNullOrWhiteSpace(Model.FileURL)
+                  && (Model.FileURL.StartsWith("http") || Model.FileURL.StartsWith("/"));
 }
 
 <div class="dash-head">
-    <h1>@Model.Description</h1>
-    <p>@area.Title &middot; @date.ToString("dd MMMM yyyy")</p>
+    <a asp-action="Gallery" asp-route-section="photos" class="dash-btn">‹ Back to Gallery</a>
 </div>
 
-<p><a class="dash-btn" asp-action="Gallery" asp-route-section="@area.Key">&lsaquo; Back to @area.Title</a></p>
-
-<div class="dash-card">
+<div class="dash-card" style="max-width: 800px; margin: 0 auto;">
     <div class="dash-card-body">
-        @if (url is null)
+        <h1 style="margin-top:0;">@Model.Description</h1>
+        <p class="text-muted">@Model.MediaType &middot; @Model.UploadedAt.ToString("dd MMM yyyy")</p>
+
+        <hr />
+
+        @if (isImage)
         {
-            <p class="ac-muted">This item cannot be displayed because its link is missing or not secure (https).</p>
+            <img src="@Model.FileURL" alt="@Model.Description" style="width: 100%; border-radius: var(--nh-radius); box-shadow: var(--nh-shadow-sm);" />
         }
-        else if (type.Equals("Image", StringComparison.OrdinalIgnoreCase))
+        else if (Model.MediaType == "Video" || Model.MediaType == "Audio")
         {
-            <img src="@url" alt="@Model.Description" style="display:block;max-width:100%;max-height:70vh;margin:0 auto;border-radius:var(--nh-radius-sm);" />
-        }
-        else if (type.Equals("Video", StringComparison.OrdinalIgnoreCase))
-        {
-            <video src="@url" controls preload="metadata" style="display:block;width:100%;max-height:70vh;border-radius:var(--nh-radius-sm);">
-                Your browser cannot play this video. <a href="@url" target="_blank" rel="noopener">Open it in a new tab</a>.
-            </video>
-        }
-        else if (type.Equals("Audio", StringComparison.OrdinalIgnoreCase))
-        {
-            <audio src="@url" controls preload="metadata" style="width:100%;">
-                Your browser cannot play this audio. <a href="@url" target="_blank" rel="noopener">Open it in a new tab</a>.
-            </audio>
+            <div style="padding: 2rem; text-align: center; background: var(--nh-teal-50); border-radius: var(--nh-radius);">
+                <p class="ac-muted">Media player would appear here.</p>
+                <a href="@Model.FileURL" target="_blank" class="dash-btn">Open Original File</a>
+            </div>
         }
         else
         {
-            <p><a class="dash-btn" href="@url" target="_blank" rel="noopener">Open file &rsaquo;</a></p>
-        }
-
-        <ul class="list-plain" style="margin-top:var(--nh-space-4);">
-            <li><span class="item-label">Type</span><span>@(string.IsNullOrWhiteSpace(type) ? "—" : type)</span></li>
-            @if (!string.IsNullOrWhiteSpace(Model.GradeName))
-            {
-                <li><span class="item-label">Grade</span><span>@Model.GradeName</span></li>
-            }
-            @if (!string.IsNullOrWhiteSpace(Model.UploadedByStaffName))
-            {
-                <li><span class="item-label">Uploaded by</span><span>@Model.UploadedByStaffName</span></li>
-            }
-            <li><span class="item-label">Added</span><span>@Model.UploadedAt.ToString("dd MMM yyyy")</span></li>
-        </ul>
-
-        @if (url is not null)
-        {
-            <div class="card-actions">
-                <a class="dash-btn" href="@url" target="_blank" rel="noopener">Open original &rsaquo;</a>
+            <div class="alert alert-warning">
+                This item cannot be displayed because its link is missing or invalid.
             </div>
         }
     </div>
