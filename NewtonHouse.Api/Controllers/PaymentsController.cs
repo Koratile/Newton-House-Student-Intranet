@@ -12,12 +12,10 @@ namespace NewtonHouse.Api.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
-public class PaymentsController : ControllerBase
+public class PaymentsController(DBContext context, IWebHostEnvironment env) : ControllerBase
 {
-    private readonly DBContext _context;
-    private readonly IWebHostEnvironment _env;
-
-    public PaymentsController(DBContext context, IWebHostEnvironment env) { _context = context; _env = env; }
+    private readonly DBContext _context = context;
+    private readonly IWebHostEnvironment _env = env;
 
     [HttpGet("invoices")]
     [Authorize(Roles = "Admin,HeadOfDepartment")]
