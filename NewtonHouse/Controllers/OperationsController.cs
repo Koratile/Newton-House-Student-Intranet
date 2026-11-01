@@ -152,9 +152,6 @@ public class OperationsController(ApiClient _api, ILogger<OperationsController> 
     [HttpGet]
     public IActionResult Consents() => View(ConsentForms.All);
 
-    // ==========================================
-    // SIGN FORM (GET)
-    // ==========================================
     [HttpGet]
     [Authorize(Roles = "Parent")]
     public async Task<IActionResult> SignForm(string slug)
@@ -184,9 +181,6 @@ public class OperationsController(ApiClient _api, ILogger<OperationsController> 
         return View(form);
     }
 
-    // ==========================================
-    // SUBMIT CONSENT (POST)
-    // ==========================================
     [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = "Parent")]
     public async Task<IActionResult> SubmitConsent(string slug, int studentId, Dictionary<string, string> fields, string parentSignature)
     {
@@ -267,14 +261,40 @@ public class OperationsController(ApiClient _api, ILogger<OperationsController> 
     }
 
     [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = "Admin,Teacher,HeadOfDepartment")]
-    public async Task<IActionResult> UploadMedia(CreateMediaDto dto)
+    public async Task<IActionResult> UploadMedia(IFormFile file, string mediaType, string description, DateOnly? eventDate)
     {
-        if (string.IsNullOrWhiteSpace(dto.FileURL) || string.IsNullOrWhiteSpace(dto.Description))
+        if (file == null || file.Length == 0)
         {
-            TempData["Error"] = "Please enter a description and a file URL.";
+            TempData["Error"] = "Please select a file to upload.";
             return RedirectToAction(nameof(Gallery));
         }
 
+        // 1. Save the file locally in the "upload" folder
+        var uploadFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "upload", "gallery");
+        if (!Directory.Exists(uploadFolder))
+        {
+            Directory.CreateDirectory(uploadFolder);
+        }
+
+        // Keep the original extension, but generate a unique name
+        var uniqueFileName = $"{Guid.NewGuid()}_{Path.GetFileName(file.FileName)}";
+        var filePath = Path.Combine(uploadFolder, uniqueFileName);
+
+        using (var stream = new FileStream(filePath, FileMode.Create))
+        {
+            await file.CopyToAsync(stream);
+        }
+
+        // 2. Create the DTO with the relative URL (matching the "upload" folder name)
+        var dto = new CreateMediaDto
+        {
+            FileURL = $"/upload/gallery/{uniqueFileName}",
+            MediaType = mediaType,
+            Description = description,
+            EventDate = eventDate
+        };
+
+        // 3. Resolve the staff ID
         var userIdStr = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         if (int.TryParse(userIdStr, out var userId))
         {
@@ -290,6 +310,7 @@ public class OperationsController(ApiClient _api, ILogger<OperationsController> 
             }
         }
 
+        // 4. Send the DTO to the API
         try
         {
             await _api.PostAsync<CreateMediaDto, MediaDto>("api/operations", dto);
@@ -303,6 +324,39 @@ public class OperationsController(ApiClient _api, ILogger<OperationsController> 
         return RedirectToAction(nameof(Gallery));
     }
 
+    // ==========================================
+    // DELETE MEDIA
+    // ==========================================
+    [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = "Admin,Teacher,HeadOfDepartment")]
+    public async Task<IActionResult> DeleteMedia(int id, string fileUrl)
+    {
+        try
+        {
+            // 1. Delete from API Database
+            await _api.DeleteAsync($"api/operations/{id}");
+
+            // 2. Delete the physical file from wwwroot/upload/gallery
+            if (!string.IsNullOrWhiteSpace(fileUrl) && fileUrl.StartsWith("/upload/gallery/"))
+            {
+                var fileName = Path.GetFileName(fileUrl);
+                var filePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "upload", "gallery", fileName);
+
+                if (System.IO.File.Exists(filePath))
+                {
+                    System.IO.File.Delete(filePath);
+                }
+            }
+
+            TempData["Success"] = "Media deleted successfully.";
+        }
+        catch (HttpRequestException ex)
+        {
+            _logger.LogError(ex, "Delete media {Id} failed", id);
+            TempData["Error"] = "Could not delete the media. Please try again.";
+        }
+
+        return RedirectToAction(nameof(Gallery));
+    }
     public async Task<IActionResult> MediaDetails(int id)
     {
         try
@@ -331,7 +385,6 @@ public class OperationsController(ApiClient _api, ILogger<OperationsController> 
         ViewBag.Year = currentYear;
         ViewBag.Month = currentMonth;
 
-        // Fetch notices
         var notices = new List<NoticeDto>();
         try
         {
@@ -342,7 +395,6 @@ public class OperationsController(ApiClient _api, ILogger<OperationsController> 
             _logger.LogWarning(ex, "Calendar: notices could not be loaded");
         }
 
-        // Fetch assessments
         var assessments = new List<AssessmentItemDto>();
         var role = User.FindFirst(ClaimTypes.Role)?.Value;
         var userIdStr = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
@@ -388,7 +440,6 @@ public class OperationsController(ApiClient _api, ILogger<OperationsController> 
             }
         }
 
-        // Build events
         var events = new List<CalendarEvent>();
         foreach (var n in notices)
         {

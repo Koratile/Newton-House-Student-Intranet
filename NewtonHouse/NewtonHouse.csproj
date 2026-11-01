@@ -32,4 +32,8 @@
     <ProjectReference Include="..\NewtonHouse.Core\NewtonHouse.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="wwwroot\upload\gallery\" />
+  </ItemGroup>
+
 </Project>
