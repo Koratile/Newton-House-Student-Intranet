@@ -16,7 +16,7 @@
     @if (Model == null || !Model.Any())
     {
         <div class="ac-card">
-            <div class="ac-card-body">
+            <div class="dash-card-body">
                 <p class="ac-muted">Updates from the learning support and wellbeing team will appear here.</p>
             </div>
         </div>
@@ -25,7 +25,7 @@
     {
         foreach (var u in Model.OrderByDescending(x => x.DatePosted))
         {
-            <div class="ac-card">
+            <div class="ac-card" style="margin-bottom: 1rem;">
                 <div class="ac-card-header">
                     <h2>@u.Title</h2>
                     <span class="badge-ac badge-blue">@u.CategoryName</span>

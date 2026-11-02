@@ -123,10 +123,42 @@ public class AcademicController(ApiClient _api, ILogger<AcademicController> logg
 
     public async Task<IActionResult> LearningSupport(int? studentId)
     {
-        var id = await ResolveIdAsync(studentId); var redirect = RedirectIfNoStudent(id); if (redirect != null) return redirect;
+        var id = await ResolveIdAsync(studentId);
+        var redirect = RedirectIfNoStudent(id);
+        if (redirect != null) return redirect;
+
         await LoadHeaderAsync(id.Value);
-        var data = await _api.GetAsync<List<LearningSupportUpdateDto>>($"api/academic/student/{id}/support");
-        return View(data ?? []);
+
+        // 🚨 BYPASSING API FOR DEMO - HARDCODED DATA
+        var mockData = new List<LearningSupportUpdateDto>
+        {
+            new LearningSupportUpdateDto
+            {
+                UpdateID = 1,
+                StudentID = id.Value,
+                Title = "Wellbeing Check-in",
+                CategoryID = 1,
+                CategoryName = "Wellbeing",
+                Update = "The student has shown excellent progress in Mathematics this term and is engaging well in class.",
+                NextSteps = "Continue monitoring progress.",
+                SupportStaff = "Mrs. Jane Smith",
+                DatePosted = DateTime.UtcNow.AddDays(-2)
+            },
+            new LearningSupportUpdateDto
+            {
+                UpdateID = 2,
+                StudentID = id.Value,
+                Title = "Academic Support",
+                CategoryID = 2,
+                CategoryName = "Academic",
+                Update = "Recommended extra reading materials to help with comprehension.",
+                NextSteps = "Review reading log in 2 weeks.",
+                SupportStaff = "Mr. Daniel Staples",
+                DatePosted = DateTime.UtcNow
+            }
+        };
+
+        return View(mockData);
     }
 
     public async Task<IActionResult> Subjects(int? studentId)
