@@ -4,16 +4,28 @@ using NewtonHouse.Core.Models;
 using System.ComponentModel.DataAnnotations;
 
 namespace NewtonHouse.Core.Dtos.Academic;
-
-// =========== SECTION 1 — GRADE ===================
-public class GradeDto
+public class ClassDto
 {
+    public int ClassID { get; set; }
     public int GradeID { get; set; }
     public string GradeLevel { get; set; }
     public string ClassSymbol { get; set; }
     public int? ClassTeacherStaffID { get; set; }
     public string ClassTeacherName { get; set; }
     public int StudentCount { get; set; }
+}
+
+public class CreateClassDto
+{
+    public int GradeID { get; set; }
+    public string ClassSymbol { get; set; }
+    public int? ClassTeacherStaffID { get; set; }
+}
+
+public class UpdateClassDto
+{
+    public string ClassSymbol { get; set; }
+    public int? ClassTeacherStaffID { get; set; }
 }
 
 public class CreateGradeDto

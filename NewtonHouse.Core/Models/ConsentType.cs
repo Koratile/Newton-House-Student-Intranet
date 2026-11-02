@@ -1,5 +1,4 @@
-﻿
-#nullable disable
+﻿#nullable disable
 using System;
 using System.Collections.Generic;
 
@@ -18,8 +17,6 @@ public partial class ConsentType
     public int Version { get; set; }
 
     public short SortOrder { get; set; }
-
-    public virtual ICollection<ConsentType> ConsentTypes { get; set; } = [];
 
     public virtual ICollection<StudentConsent> StudentConsents { get; set; } = new List<StudentConsent>();
 }

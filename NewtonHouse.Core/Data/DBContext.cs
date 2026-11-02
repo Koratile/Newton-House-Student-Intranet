@@ -24,6 +24,7 @@ public partial class DBContext(DbContextOptions<DBContext> options) : DbContext(
     public virtual DbSet<AttendanceStatus> AttendanceStatuses { get; set; }
 
     public virtual DbSet<Class> Classes { get; set; }
+    public virtual DbSet<ConsentType> ConsentTypes { get; set; }
 
     public virtual DbSet<FeeType> FeeTypes { get; set; }
 
