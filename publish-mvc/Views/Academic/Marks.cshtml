@@ -1,4 +1,5 @@
-@model IEnumerable<NewtonHouse.ViewModels.MarkRecord>
+@using NewtonHouse.Core.Dtos.Academic
+@model List<MarkRecordDto>
 @{
     ViewData["Title"] = "Marks";
     string PctClass(double p) => p >= 80 ? "badge-green" : p >= 60 ? "badge-blue" : p >= 50 ? "badge-gold" : "badge-red";

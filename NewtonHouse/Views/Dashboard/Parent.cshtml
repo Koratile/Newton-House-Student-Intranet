@@ -3,37 +3,7 @@
 @{
     ViewData["Title"] = "Parent Dashboard";
 
-    // ------------------------------------------------------------------
-    // Sample content shown in the user manual (Figures 5.4 / 5.5).
-    // Attendance and upcoming assessments come from the API; the rest are
-    // placeholders until DashboardStatsDto carries them.
-    // Set emergencyAlert to null to hide the banner.
-    // ------------------------------------------------------------------
     string? emergencyAlert = "Weather warning – heavy rain expected. Please arrange safe transport for collection.";
-
-    var children = new[]
-    {
-        (Initials: "SJ", Name: "Sarah Johnson", Grade: "Grade 10", Status: "Present"),
-        (Initials: "JJ", Name: "John Johnson Jr", Grade: "Grade 8", Status: "Present")
-    };
-
-    var timetable = new[]
-    {
-        (Time: "08:00", Text: "English – Mr. Smith"),
-        (Time: "08:30", Text: "Mathematics – Mrs. Johnson"),
-        (Time: "09:00", Text: "Natural Sciences – Mrs. Adams")
-    };
-
-    var notices = new[] { "Power Outage Tomorrow", "Cross Country Event Info", "Parent Meeting Reminder" };
-
-    var events = new[]
-    {
-        (Month: "Nov", Day: "27", Title: "Cultural Evening", Detail: "6:00 PM – School Hall"),
-        (Month: "Dec", Day: "2", Title: "Cross Country Meet", Detail: "8:00 AM – Sports Fields")
-    };
-
-    const int pendingForms = 3;
-    const int messages = 5;
 
     var present = Math.Clamp(Model.AttendanceRate, 0, 100);
     var absent = 100 - present;
@@ -64,10 +34,10 @@
 }
 
 <div class="stat-row">
-    <div class="stat-tile"><div class="n">@children.Length</div><div class="l">My children</div></div>
+    <div class="stat-tile"><div class="n">2</div><div class="l">My children</div></div>
     <div class="stat-tile"><div class="n">@present.ToString("0.#")%</div><div class="l">Attendance</div></div>
-    <div class="stat-tile"><div class="n">@pendingForms</div><div class="l">Pending forms</div></div>
-    <div class="stat-tile"><div class="n">@messages</div><div class="l">Messages</div></div>
+    <div class="stat-tile"><div class="n">3</div><div class="l">Pending forms</div></div>
+    <div class="stat-tile"><div class="n">5</div><div class="l">Messages</div></div>
 </div>
 
 <div class="dash-grid">
@@ -90,17 +60,22 @@
     <section class="dash-card" aria-labelledby="children-h">
         <h2 id="children-h">My Children</h2>
         <div class="dash-card-body">
-            @foreach (var c in children)
-            {
-                <div class="child-row">
-                    <span class="child-avatar" aria-hidden="true">@c.Initials</span>
-                    <span class="child-info">
-                        <span class="t">@c.Name</span>
-                        <span class="s">@c.Grade</span>
-                    </span>
-                    <span class="status-pill @c.Status.ToLowerInvariant()">@c.Status</span>
-                </div>
-            }
+            <div class="child-row">
+                <span class="child-avatar" aria-hidden="true">SJ</span>
+                <span class="child-info">
+                    <span class="t">Sarah Johnson</span>
+                    <span class="s">Grade 10</span>
+                </span>
+                <span class="status-pill present">Present</span>
+            </div>
+            <div class="child-row">
+                <span class="child-avatar" aria-hidden="true">JJ</span>
+                <span class="child-info">
+                    <span class="t">John Johnson Jr</span>
+                    <span class="s">Grade 8</span>
+                </span>
+                <span class="status-pill present">Present</span>
+            </div>
         </div>
     </section>
 
@@ -108,23 +83,28 @@
     <section class="dash-card" aria-labelledby="timetable-h">
         <h2 id="timetable-h">Today's Timetable</h2>
         <div class="dash-card-body">
-            @foreach (var t in timetable)
+            @if (Model.Timetable != null && Model.Timetable.Any())
             {
-                <div class="tt-row">
-                    <span class="tt-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2" /><path d="M8 10 H16" /></svg>
-                    </span>
-                    <span class="tt-text"><strong>@t.Time</strong>@t.Text</span>
-                </div>
+                foreach (var t in Model.Timetable)
+                {
+                    <div class="tt-row">
+                        <span class="tt-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2" /><path d="M8 10 H16" /></svg></span>
+                        <span class="tt-text"><strong>@t.Time</strong>@t.Subject – @t.Teacher</span>
+                    </div>
+                }
+            }
+            else
+            {
+                <p class="ac-muted">No classes today.</p>
             }
         </div>
     </section>
 
-    <!-- Upcoming assessments (live data) -->
+    <!-- Upcoming assessments -->
     <section class="dash-card" aria-labelledby="assessments-h">
         <h2 id="assessments-h">Upcoming Assessments</h2>
         <div class="dash-card-body">
-            @if (Model.UpcomingAssessments.Any())
+            @if (Model.UpcomingAssessments != null && Model.UpcomingAssessments.Any())
             {
                 <ul class="list-plain">
                     @foreach (var a in Model.UpcomingAssessments)
@@ -150,9 +130,16 @@
     <section class="dash-card" aria-labelledby="notices-h">
         <h2 id="notices-h">Latest Notices</h2>
         <div class="dash-card-body">
-            @foreach (var n in notices)
+            @if (Model.Notices != null && Model.Notices.Any())
             {
-                <div class="notice-item"><span class="sq-gold"></span>@n</div>
+                foreach (var n in Model.Notices)
+                {
+                    <div class="notice-item"><span class="sq-gold"></span>@n.Title</div>
+                }
+            }
+            else
+            {
+                <p class="ac-muted">No notices available.</p>
             }
             <div class="card-actions">
                 <a class="dash-btn" asp-controller="Operations" asp-action="Notices">Read More &rsaquo;</a>
@@ -164,18 +151,25 @@
     <section class="dash-card" aria-labelledby="events-h">
         <h2 id="events-h">Upcoming Events</h2>
         <div class="dash-card-body">
-            @foreach (var e in events)
+            @if (Model.Events != null && Model.Events.Any())
             {
-                <div class="event-row">
-                    <span class="event-badge" aria-hidden="true"><span class="m">@e.Month</span><span class="d">@e.Day</span></span>
-                    <span class="event-info">
-                        <span class="t">@e.Title</span>
-                        <span class="s">@e.Detail</span>
-                    </span>
-                </div>
+                foreach (var e in Model.Events)
+                {
+                    <div class="event-row">
+                        <span class="event-badge" aria-hidden="true"><span class="m">@e.Date.ToString("MMM")</span><span class="d">@e.Date.ToString("dd")</span></span>
+                        <span class="event-info">
+                            <span class="t">@e.Title</span>
+                            <span class="s">School Event</span>
+                        </span>
+                    </div>
+                }
+            }
+            else
+            {
+                <p class="ac-muted">No events scheduled.</p>
             }
             <div class="card-actions">
-                <a class="dash-btn" asp-controller="Operations" asp-action="Notices">View Calendar &rsaquo;</a>
+                <a class="dash-btn" asp-controller="Operations" asp-action="Calendar">View Calendar &rsaquo;</a>
             </div>
         </div>
     </section>

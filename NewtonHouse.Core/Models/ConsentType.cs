@@ -7,7 +7,7 @@ namespace NewtonHouse.Core.Models;
 
 public partial class ConsentType
 {
-    public byte ConsentTypeID { get; set; }
+    public int ConsentTypeID { get; set; }
 
     public string Code { get; set; }
 

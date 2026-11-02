@@ -11,8 +11,6 @@ public interface IConsentService
     Task<List<ConsentCurrentDto>> GetStudentConsentsAsync(int studentId, int callerUserId);
     Task<ConsentReceiptDto> SignConsentAsync(SignConsentRequest request, int parentUserId, string ipAddress);
     Task<ConsentDto> GetConsentByIdAsync(int consentId, int callerUserId);
-
-    // NEW: Used by the dynamic form to resolve the DB ID from the hardcoded code (e.g. "Media")
     Task<int> GetConsentTypeIdByCodeAsync(string code);
 }
 
@@ -30,7 +28,7 @@ public class ConsentService(DBContext db) : IConsentService
             .Select(v => new ConsentCurrentDto
             {
                 StudentID = v.StudentID,
-                ConsentTypeID = v.ConsentTypeID,
+                ConsentTypeID = (byte)v.ConsentTypeID,   // view column is int; DTO is byte
                 ConsentCode = v.ConsentCode,
                 ConsentName = v.ConsentName,
                 IsRequired = v.IsRequired,
@@ -59,7 +57,7 @@ public class ConsentService(DBContext db) : IConsentService
             .FirstOrDefaultAsync(p => p.UserID == parentUserId)
             ?? throw new InvalidOperationException("Parent profile not found.");
 
-        // 3. Parent must be linked to this student — CRITICAL security check
+        // 3. Parent must be linked to this student
         var isLinked = await _db.Parents
             .Where(p => p.ParentID == parent.ParentID)
             .SelectMany(p => p.Students)
@@ -73,15 +71,18 @@ public class ConsentService(DBContext db) : IConsentService
             ?? throw new InvalidOperationException("Consent type not found.");
 
         // 5. No duplicate consent in the same year for the same type
+        //    SignedAt is DateTime? → compare via .Value.Year (was 'SignedAt. == year' bug)
         var year = DateTime.UtcNow.Year;
         var alreadySigned = await _db.StudentConsents
-            .AnyAsync(sc => sc.StudentID == request.StudentID &&
-                            sc.ConsentTypeID == request.ConsentTypeID &&
-                            sc.RevokedAt == null &&
-                            sc.SignedAt.Year == year);
+            .AnyAsync(sc => sc.StudentID == request.StudentID
+                         && sc.ConsentTypeID == request.ConsentTypeID
+                         && sc.RevokedAt == null
+                         && sc.SignedAt.HasValue
+                         && sc.SignedAt.Value.Year == year);
 
         if (alreadySigned)
-            throw new InvalidOperationException("This consent has already been signed this year. Revoke the existing one before re-signing.");
+            throw new InvalidOperationException(
+                "This consent has already been signed this year. Revoke the existing one before re-signing.");
 
         // 6. Persist
         var newConsent = new StudentConsent
@@ -90,6 +91,7 @@ public class ConsentService(DBContext db) : IConsentService
             ConsentTypeID = request.ConsentTypeID,
             ConsentVersion = consentType.Version,
             SignedAt = DateTime.UtcNow,
+            SignedYear = (short)year,
             SignedByParentID = parent.ParentID,
             IpAddress = ipAddress,
             Notes = request.Notes
@@ -102,8 +104,7 @@ public class ConsentService(DBContext db) : IConsentService
         {
             ConsentID = newConsent.ConsentID,
             ConsentTypeName = consentType.DisplayName,
-            SignedAt = newConsent.SignedAt,
-            IpAddress = newConsent.IpAddress,
+            SignedAt = newConsent.SignedAt.Value,
             StudentName = student.User.FullName,
             ParentName = parent.User.FullName
         };
@@ -113,7 +114,7 @@ public class ConsentService(DBContext db) : IConsentService
     {
         var consent = await _db.StudentConsents
             .AsNoTracking()
-            .Include(c => c.ConsentType)
+            .Include(c => c.ConsentType)               // ← was .Include(c => c.ConsentTypeID) — bug
             .Include(c => c.Student).ThenInclude(s => s.User)
             .Include(c => c.SignedByParent).ThenInclude(p => p.User)
             .FirstOrDefaultAsync(c => c.ConsentID == consentId)
@@ -125,11 +126,11 @@ public class ConsentService(DBContext db) : IConsentService
         {
             ConsentID = consent.ConsentID,
             StudentID = consent.StudentID,
-            ConsentTypeID = consent.ConsentTypeID,
-            ConsentCode = consent.ConsentType.Code,
+            ConsentTypeID = (byte)consent.ConsentTypeID,  // model is int; DTO is byte
+            ConsentCode = consent.ConsentType.Code,       // ← was consent.ConsentTypeID.Code
             ConsentName = consent.ConsentType.DisplayName,
-            ConsentVersion = consent.ConsentVersion,
-            SignedAt = consent.SignedAt,
+            ConsentVersion = consent.ConsentVersion ?? 0,
+            SignedAt = consent.SignedAt ?? DateTime.UtcNow,
             SignedByParentID = consent.SignedByParentID,
             SignedByParentName = consent.SignedByParent?.User?.FullName,
             IpAddress = consent.IpAddress,
@@ -137,9 +138,6 @@ public class ConsentService(DBContext db) : IConsentService
         };
     }
 
-    // ------------------------------------------------------------
-    // NEW: Resolve the ConsentTypeID from the hardcoded code
-    // ------------------------------------------------------------
     public async Task<int> GetConsentTypeIdByCodeAsync(string code)
     {
         var consentType = await _db.ConsentTypes
@@ -149,13 +147,6 @@ public class ConsentService(DBContext db) : IConsentService
         return consentType?.ConsentTypeID ?? 0;
     }
 
-    // ------------------------------------------------------------
-    // Authorization helper — who can read a student's consents?
-    //   Admin / HeadOfDepartment → any student
-    //   Parent → only their linked students
-    //   Student → only themselves
-    //   Teacher → deny (consents are private)
-    // ------------------------------------------------------------
     private async Task EnsureCallerMayAccessStudentAsync(int studentId, int callerUserId)
     {
         var caller = await _db.AppUsers

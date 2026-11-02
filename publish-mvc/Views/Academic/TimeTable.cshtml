@@ -1,0 +1,64 @@
+﻿@using NewtonHouse.Core.Dtos.Academic
+@using DayOfWeek = NewtonHouse.Core.Data.DayOfWeek
+@model List<TimetableDto>
+@{
+    ViewData["Title"] = "Timetable";
+    // Now DayOfWeek refers to the custom enum, not System.DayOfWeek
+    var days = new[] { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday };
+    var periods = Enumerable.Range(1, 8).ToList();
+}
+
+<div class="academic-page">
+    <div class="academic-header">
+        <h1>Timetable</h1>
+        <p>Weekly schedule for @ViewBag.StudentName (@ViewBag.GradeName).</p>
+    </div>
+
+    <partial name="_AcademicHeader" />
+    <partial name="_AcademicNav" />
+
+    <div class="ac-card" style="overflow-x: auto;">
+        <div class="ac-card-header">
+            <h2>Weekly Schedule</h2>
+        </div>
+        <div class="ac-card-body p-0">
+            <table class="table table-bordered mb-0 text-center" style="min-width: 800px;">
+                <thead class="bg-light">
+                    <tr>
+                        <th style="width: 80px;">Period</th>
+                        @foreach (var d in days)
+                        {
+                            <th>@d.ToString()</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in periods)
+                    {
+                        <tr>
+                            <td class="fw-bold align-middle bg-light">P@p</td>
+                            @foreach (var d in days)
+                            {
+                                var slot = Model.FirstOrDefault(t => t.DayOfWeek == d && (int)t.Period == p);
+                                <td class="align-middle" style="padding: 10px;">
+                                    @if (slot != null)
+                                    {
+                                        <div class="p-2 rounded" style="background: var(--nh-teal-50); border-left: 4px solid var(--nh-teal-500); text-align: left;">
+                                            <strong style="color: var(--nh-teal-800);">@slot.SubjectName</strong>
+                                            <div class="small text-muted">@slot.StaffName</div>
+                                            <div class="small text-muted">@slot.StartTime.ToString("HH:mm") - @slot.EndTime.ToString("HH:mm")</div>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted opacity-50">&mdash;</span>
+                                    }
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

@@ -39,14 +39,14 @@
                             <td class="fw-bold align-middle bg-light">P@p</td>
                             @foreach (var d in days)
                             {
-                                var slot = Model.FirstOrDefault(t => t.DayOfWeek == d && (int)t.Period == p);
+                var slot = Model.FirstOrDefault(t => t.DayOfWeek == (byte)d && (int)t.Period == p);
                                 <td class="align-middle" style="padding: 10px;">
                                     @if (slot != null)
                                     {
                                         <div class="p-2 rounded" style="background: var(--nh-teal-50); border-left: 4px solid var(--nh-teal-500); text-align: left;">
                                             <strong style="color: var(--nh-teal-800);">@slot.SubjectName</strong>
                                             <div class="small text-muted">@slot.StaffName</div>
-                                            <div class="small text-muted">@slot.StartTime.ToString("HH:mm") - @slot.EndTime.ToString("HH:mm")</div>
+                                            <div class="small text-muted">@slot.StartTime - @slot.EndTime</div>
                                         </div>
                                     }
                                     else

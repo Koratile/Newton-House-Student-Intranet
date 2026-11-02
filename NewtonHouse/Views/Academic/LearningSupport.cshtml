@@ -1,23 +1,10 @@
-@using NewtonHouse.ViewModels
-@model List<LearningSupportUpdate>
+@using NewtonHouse.Core.Dtos.Academic
+@model List<LearningSupportUpdateDto>
 @{
     ViewData["Title"] = "Learning Support";
-
-    string Pretty(byte categoryId) => categoryId switch
-    {
-        WellnessCategoryCodes.Wellbeing => "Wellbeing",
-        WellnessCategoryCodes.Academic => "Academic",
-        WellnessCategoryCodes.Social => "Social",
-        WellnessCategoryCodes.Bullying => "Bullying",
-        WellnessCategoryCodes.Medical => "Medical",
-        WellnessCategoryCodes.Attendance => "Attendance",
-        WellnessCategoryCodes.Behaviour => "Behaviour",
-        _ => "Other"
-    };
 }
 
 <div class="academic-page">
-
     <div class="academic-header">
         <h1>Learning Support</h1>
         <p>Updates from the learning-support and well-being team for @ViewBag.StudentName.</p>
@@ -26,18 +13,22 @@
     <partial name="_AcademicHeader" />
     <partial name="_AcademicNav" />
 
-    @if (!Model.Any())
+    @if (Model == null || !Model.Any())
     {
-        <partial name="_EmptyState" model="@(new NewtonHouse.ViewModels.EmptyStateViewModel { Icon = "chat", Title = "No learning support updates", Message = "Updates from the learning support and wellbeing team will appear here." })" />
+        <div class="ac-card">
+            <div class="dash-card-body">
+                <p class="ac-muted">Updates from the learning support and wellbeing team will appear here.</p>
+            </div>
+        </div>
     }
     else
     {
         foreach (var u in Model.OrderByDescending(x => x.DatePosted))
         {
-            <div class="ac-card">
+            <div class="ac-card" style="margin-bottom: 1rem;">
                 <div class="ac-card-header">
                     <h2>@u.Title</h2>
-                    <span class="badge-ac badge-blue">@Pretty(u.Category)</span>
+                    <span class="badge-ac badge-blue">@u.CategoryName</span>
                 </div>
                 <div class="ac-card-body">
                     <div class="when">@u.SupportStaff &nbsp;|&nbsp; @u.DatePosted.ToString("dd MMM yyyy")</div>

@@ -1,14 +1,7 @@
 namespace NewtonHouse.Core.Dtos.Media;
 
-/// <summary>
-/// One of the four areas of the Multimedia Gallery described in the user manual.
-/// </summary>
 public record GallerySectionDto(string Key, string Title, string Caption, string Icon, string Tint);
 
-/// <summary>
-/// Sorts gallery media into sections. The Media table has no category column,
-/// so items are sorted by media type and by keywords in their description.
-/// </summary>
 public static class GallerySections
 {
     public static readonly GallerySectionDto Photos = new("photos", "Photo & Video Galleries", "School and campus moments", "📸", "nh-tint-1");

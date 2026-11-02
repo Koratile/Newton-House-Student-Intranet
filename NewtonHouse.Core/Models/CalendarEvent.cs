@@ -1,11 +1,31 @@
-﻿#nullable disable
+﻿
+#nullable disable
+using System;
+using System.Collections.Generic;
+
 namespace NewtonHouse.Core.Models;
 
-public class CalendarEvent
+public partial class CalendarEvent
 {
-    public DateTime Date { get; set; }
+    public int EventID { get; set; }
+
+    public DateTime EventDate { get; set; }
+
     public string Title { get; set; }
-    public string Type { get; set; }     // "Notice" or "Assessment"
+
+    public string EventType { get; set; }
+
     public string Subtitle { get; set; }
+
     public string Color { get; set; }
+
+    public bool IsPublic { get; set; }
+
+    public string Location { get; set; }
+
+    public int? CreatedByStaffID { get; set; }
+
+    public DateTime CreatedAt { get; set; }
+
+    public virtual Staff CreatedByStaff { get; set; }
 }

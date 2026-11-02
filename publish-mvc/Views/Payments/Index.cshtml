@@ -3,7 +3,7 @@
     ViewData["Title"] = "Invoices";
 }
 
-<div class="dash-head">
+<div class="dash-head d-flex justify-content-between align-items-center">
     <h1>Invoices</h1>
     <a class="dash-btn" asp-action="CreateInvoice">+ Create Invoice</a>
 </div>
@@ -30,21 +30,41 @@
                     <th>Balance</th>
                     <th>Status</th>
                     <th>Due</th>
+                    <th>Actions</th> <!-- NEW COLUMN -->
                 </tr>
             </thead>
             <tbody>
-                @foreach (var i in Model)
+                @if (!Model.Any())
                 {
                     <tr>
-                        <td>@i.InvoiceNumber</td>
-                        <td>@i.StudentName</td>
-                        <td>@i.FeeTypeName</td>
-                        <td>R @i.Amount.ToString("N2")</td>
-                        <td>R @i.AmountPaid.ToString("N2")</td>
-                        <td>R @i.Balance.ToString("N2")</td>
-                        <td><span class="badge-ac badge-blue">@i.StatusName</span></td>
-                        <td>@i.DueDate.ToString("dd MMM yyyy")</td>
+                        <td colspan="9" class="text-center text-muted">No invoices found.</td>
                     </tr>
+                }
+                else
+                {
+                    @foreach (var i in Model)
+                    {
+                        <tr>
+                            <td>@i.InvoiceNumber</td>
+                            <td>@i.StudentName</td>
+                            <td>@i.FeeTypeName</td>
+                            <td>R @i.Amount.ToString("N2")</td>
+                            <td>R @i.AmountPaid.ToString("N2")</td>
+                            <td>R @i.Balance.ToString("N2")</td>
+                            <td>
+                                <span class="badge-ac @(i.StatusName == "Paid" ? "badge-green" : i.StatusName == "Overdue" ? "badge-red" : "badge-blue")">
+                                    @i.StatusName
+                                </span>
+                            </td>
+                            <td>@i.DueDate.ToString("dd MMM yyyy")</td>
+                            <td>
+                                <!-- NEW BUTTON -->
+                                <a asp-action="VerifyProofs" asp-route-invoiceId="@i.InvoiceID" class="btn btn-sm btn-outline-primary">
+                                    Verify Proof
+                                </a>
+                            </td>
+                        </tr>
+                    }
                 }
             </tbody>
         </table>

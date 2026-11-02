@@ -1,27 +1,104 @@
 @model NewtonHouse.Core.Dtos.Dashboard.DashboardStatsDto
+@using NewtonHouse.ViewModels
 @{
     ViewData["Title"] = "Admin Dashboard";
-   
 
+    // Staff overview bars are scaled against the largest staff group so the
+    // longest bar always fills the track (matches Figure 5.1 in the user manual).
+    var staff = Model.Staff ?? new NewtonHouse.Core.Dtos.Dashboard.StaffStatsDto();
+    var staffMax = Math.Max(1, Math.Max(staff.Teachers, Math.Max(staff.Support, staff.Leadership)));
+    int Pct(int value) => (int)Math.Round(value * 100.0 / staffMax * 0.8);
+
+    // Enrolment trend — sample figures until the API returns enrolment history.
+    var enrolLabels = new[] { "2023", "2024", "2025", "2026" };
+    var enrolSeries = new List<ChartSeries>
+    {
+        new ChartSeries { Name = "Students", Color = "#00a8b9", Values = new double[] { 610, 640, 668, 690 } }
+    };
 }
 
-<div class="dash-head"><h1>Dashboard</h1><p>Welcome back, @Model.FullName</p></div>
+<div class="dash-head">
+    <h1>Dashboard</h1>
+    <p>School-wide overview and system management.</p>
+</div>
 
 <div class="stat-row">
-    <div class="stat-tile"><div class="n">@Model.TotalUsers</div><div class="l">Total Users</div></div>
+    <div class="stat-tile"><div class="n">@Model.TotalUsers</div><div class="l">Total users</div></div>
     <div class="stat-tile"><div class="n">@Model.Students</div><div class="l">Students</div></div>
     <div class="stat-tile"><div class="n">@Model.Parents</div><div class="l">Parents</div></div>
-    <div class="stat-tile"><div class="n">@Model.PendingApprovals</div><div class="l">Pending Approvals</div></div>
+    <div class="stat-tile"><div class="n">@Model.PendingApprovals</div><div class="l">Pending approvals</div></div>
 </div>
 
 <div class="dash-grid">
-    <div class="dash-card">
-        <h2>Staff Overview</h2>
+    <!-- Staff overview -->
+    <section class="dash-card" aria-labelledby="staff-overview-h">
+        <h2 id="staff-overview-h">Staff Overview</h2>
         <div class="dash-card-body">
             <div class="class-bar-row">
-                <div class="top"><span>Teachers</span><span>@Model.Staff.Teachers</span></div>
-                <div class="bar-track"><span style="width:@(Model.Staff.Teachers * 10)%;"></span></div>
+                <div class="top"><span>Teachers</span><span>@staff.Teachers</span></div>
+                <div class="bar-track"><span style="width:@(Pct(staff.Teachers))%;"></span></div>
+            </div>
+            <div class="class-bar-row">
+                <div class="top"><span>Support</span><span>@staff.Support</span></div>
+                <div class="bar-track"><span style="width:@(Pct(staff.Support))%;"></span></div>
+            </div>
+            <div class="class-bar-row">
+                <div class="top"><span>Leadership</span><span>@staff.Leadership</span></div>
+                <div class="bar-track"><span style="width:@(Pct(staff.Leadership))%;"></span></div>
             </div>
         </div>
-    </div>
+    </section>
+
+    <!-- Notices -->
+    <section class="dash-card" aria-labelledby="notices-h">
+        <h2 id="notices-h">Notices</h2>
+        <div class="dash-card-body">
+            <ul class="list-plain">
+                <li><span><span class="gold-bar"></span><span class="item-label">Draft notices</span></span><span class="date-pill">&mdash;</span></li>
+                <li><span><span class="gold-bar"></span><span class="item-label">Published notices</span></span><span class="date-pill">&mdash;</span></li>
+            </ul>
+            <div class="card-actions">
+                <a class="dash-btn" asp-controller="Operations" asp-action="Notices">Manage &rsaquo;</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Admin actions -->
+    <section class="dash-card" aria-labelledby="admin-actions-h">
+        <h2 id="admin-actions-h">Admin Actions</h2>
+        <div class="dash-card-body">
+            <a class="notice-item" asp-controller="Operations" asp-action="CreateNotice"><span class="sq-gold"></span>Create Notice</a>
+            <a class="notice-item" asp-controller="People" asp-action="Students"><span class="sq-gold"></span>Manage Users</a>
+            <a class="notice-item" asp-controller="Admin" asp-action="Index"><span class="sq-gold"></span>Staff Allocations</a>
+            <a class="notice-item" asp-controller="Operations" asp-action="Notices"><span class="sq-gold"></span>Manage Events</a>
+            <a class="notice-item" asp-controller="Operations" asp-action="CreateNotice"><span class="sq-gold"></span>Send Emergency Alert</a>
+        </div>
+    </section>
+
+    <!-- System overview -->
+    <section class="dash-card" aria-labelledby="system-overview-h">
+        <h2 id="system-overview-h">System Overview</h2>
+        <div class="dash-card-body">
+            <ul class="list-plain">
+                <li><span class="item-label">Attendance rate</span><span>@(Model.AttendanceRate > 0 ? Model.AttendanceRate.ToString("0.#") + "%" : "—")</span></li>
+                <li><span class="item-label">Active accounts</span><span>@(Model.TotalUsers - Model.PendingApprovals)</span></li>
+                <li><span class="item-label">Inactive accounts</span><span>@Model.PendingApprovals</span></li>
+                <li><span class="item-label">Total staff</span><span>@(staff.Teachers + staff.Support + staff.Leadership)</span></li>
+            </ul>
+        </div>
+    </section>
+
+    <!-- Enrolment trends -->
+    <section class="dash-card wide" aria-labelledby="enrolment-h">
+        <h2 id="enrolment-h">Enrolment Trends</h2>
+        <div class="dash-card-body">
+            @Html.Raw(Charts.LineChart(enrolLabels, enrolSeries, 500, 800))
+            <div class="trend-legend">
+                @foreach (var s in enrolSeries)
+                {
+                    <span><span class="tl-line" style="background:@s.Color"></span>@s.Name</span>
+                }
+            </div>
+        </div>
+    </section>
 </div>

@@ -71,8 +71,10 @@ public class LoginController(
             return LoginFailed(model);
         }
 
+        // ✅ Handles Identity PBKDF2, BCrypt ($2a$/$2b$/$2y$) and SHA256 hex.
+        // Legacy hashes are silently upgraded to Identity PBKDF2 on success.
         var passwordValid = user is not null
-            ? await _userManager.CheckPasswordAsync(user, model.Password)
+            ? await VerifyPasswordAsync(user, model.Password)
             : RunTimingGuard(model.Password);
 
         if (!passwordValid || user is null)
@@ -123,7 +125,7 @@ public class LoginController(
         }
 
         TempData["StatusMessage"] = "You have been signed out.";
-        return RedirectToAction(nameof(Index));
+        return RedirectToAction("Index", "Login");
     }
 
     [HttpGet]
@@ -134,6 +136,99 @@ public class LoginController(
         ViewData["ReturnUrl"] = Url.IsLocalUrl(returnUrl) ? returnUrl : null;
         return View();
     }
+
+    // ----------------------------------------------------------------
+    // PASSWORD VERIFICATION — three formats
+    // ----------------------------------------------------------------
+
+    /// <summary>
+    /// Verifies a password against the current user's stored hash, supporting
+    /// three formats that may coexist in dbo.AppUser.PasswordHash:
+    ///   1. ASP.NET Identity PBKDF2 (v3)   — base64 string starting "AQAAAA…"
+    ///   2. BCrypt                         — starts with "$2a$", "$2b$", "$2y$"
+    ///   3. Plain SHA256 hex (seed data)   — 64 hex chars
+    /// On successful legacy match, the stored hash is upgraded to Identity PBKDF2.
+    /// </summary>
+    private async Task<bool> VerifyPasswordAsync(AppUser user, string password)
+    {
+        var hash = user.PasswordHash;
+        if (string.IsNullOrEmpty(hash)) return false;
+
+        // 1. Identity PBKDF2 — the normal path
+        if (hash.StartsWith("AQAAAA", StringComparison.Ordinal))
+        {
+            return await _userManager.CheckPasswordAsync(user, password);
+        }
+
+        // 2. BCrypt — legacy staff/admin accounts
+        if (hash.StartsWith("$2a$", StringComparison.Ordinal)
+            || hash.StartsWith("$2b$", StringComparison.Ordinal)
+            || hash.StartsWith("$2y$", StringComparison.Ordinal))
+        {
+            bool bcryptOk;
+            try
+            {
+                bcryptOk = BCrypt.Net.BCrypt.Verify(password, hash);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "BCrypt verify failed for {Username}.", user.Username);
+                return false;
+            }
+
+            if (bcryptOk)
+            {
+                await UpgradePasswordHashAsync(user, password);
+                return true;
+            }
+            return false;
+        }
+
+        // 3. Plain SHA256 hex — SQL-seeded parents/students
+        if (hash.Length == 64 && hash.All(IsHex))
+        {
+            var sha = Convert.ToHexString(
+                System.Security.Cryptography.SHA256.HashData(
+                    System.Text.Encoding.UTF8.GetBytes(password)));
+
+            if (string.Equals(sha, hash, StringComparison.OrdinalIgnoreCase))
+            {
+                await UpgradePasswordHashAsync(user, password);
+                return true;
+            }
+            return false;
+        }
+
+        // Unknown hash format — fail closed
+        _logger.LogWarning("Unknown password hash format for {Username}: {Prefix}",
+            user.Username, hash[..Math.Min(8, hash.Length)]);
+        return false;
+    }
+
+    /// <summary>
+    /// Rewrites PasswordHash to a fresh ASP.NET Identity PBKDF2 hash.
+    /// Called after a successful legacy-format login so subsequent logins
+    /// go through <see cref="UserManager{TUser}.CheckPasswordAsync"/> only.
+    /// </summary>
+    private async Task UpgradePasswordHashAsync(AppUser user, string password)
+    {
+        try
+        {
+            user.PasswordHash = _userManager.PasswordHasher.HashPassword(user, password);
+            await _userManager.UpdateAsync(user);
+            _logger.LogInformation(
+                "Upgraded legacy password hash to Identity PBKDF2 for {Username}.", user.Username);
+        }
+        catch (Exception ex)
+        {
+            // Non-fatal — the login already succeeded. Log and continue.
+            _logger.LogWarning(ex, "Could not upgrade password hash for {Username}.", user.Username);
+        }
+    }
+
+    // ----------------------------------------------------------------
+    // HELPERS
+    // ----------------------------------------------------------------
 
     private ViewResult LoginFailed(LoginViewModel model)
     {
@@ -164,6 +259,12 @@ public class LoginController(
         var minutes = Math.Max(1, (int)Math.Ceiling(remaining.TotalMinutes));
         return $"Too many failed sign-in attempts. Please wait {minutes} minute{(minutes == 1 ? "" : "s")} and try again.";
     }
+
+    // ✅ Helper for hex detection — char.IsHexDigit does not exist in the BCL.
+    private static bool IsHex(char c) =>
+        (c >= '0' && c <= '9') ||
+        (c >= 'a' && c <= 'f') ||
+        (c >= 'A' && c <= 'F');
 
     [HttpGet]
     [AllowAnonymous]

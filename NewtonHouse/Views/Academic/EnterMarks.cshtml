@@ -1,8 +1,11 @@
 @using System.Text.Json
 @{
     var data = ViewBag.Data as JsonElement?;
-    var totalMarks = data?.GetProperty("totalMarks").GetInt32() ?? 100;
+    var totalMarks = data?.GetProperty("totalMarks").GetDecimal() ?? 100;
     ViewData["Title"] = "Enter Marks";
+
+    // Only Teachers and HODs can actually save marks
+    var canEditMarks = User.IsInRole("Teacher") || User.IsInRole("HeadOfDepartment");
 }
 
 <div class="academic-page">
@@ -47,15 +50,23 @@
                                            min="0"
                                            max="@totalMarks"
                                            step="0.5"
-                                           style="max-width:120px" />
+                                           style="max-width:120px"
+                                    @(canEditMarks ? "" : "disabled") /> <!-- Disabled for Admin -->
                                 </td>
                             </tr>
                         }
                     </tbody>
                 </table>
 
-                <button type="button" onclick="saveMarks()" class="btn btn-primary mt-3">Save All Marks</button>
-                <span id="saveStatus" class="text-muted ms-3"></span>
+                @if (canEditMarks)
+                {
+                    <button type="button" onclick="saveMarks()" class="btn btn-primary mt-3">Save All Marks</button>
+                    <span id="saveStatus" class="text-muted ms-3"></span>
+                }
+                else
+                {
+                    <p class="text-muted mt-3"><em>You are viewing this in read-only mode. Only Teachers and HODs can edit marks.</em></p>
+                }
             }
         </div>
     </div>
@@ -64,6 +75,7 @@
 @section Scripts {
     <script>
         async function saveMarks() {
+            // 1. Gather the marks from the table
             const marks = [...document.querySelectorAll('.mark-input')].map(input => ({
                 studentID: parseInt(input.dataset.studentid),
                 mark: input.value ? parseFloat(input.value) : null
@@ -71,14 +83,27 @@
 
             document.getElementById('saveStatus').textContent = 'Saving...';
 
-            const res = await fetch(`/MarkEntry/SaveMarks?assessmentId=@ViewBag.AssessmentID`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                body: `marksJson=${encodeURIComponent(JSON.stringify(marks))}`
-            });
+            try {
+                // 2. Send to MVC Controller (which will forward to API)
+                const res = await fetch(`/Academic/SaveMarks?assessmentId=@ViewBag.AssessmentID`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: `marksJson=${encodeURIComponent(JSON.stringify(marks))}`
+                });
 
-            const data = await res.json();
-            document.getElementById('saveStatus').textContent = data.success ? '✅ Saved' : ('❌ ' + (data.error || 'Error'));
+                const data = await res.json();
+
+                if (data.success) {
+                    document.getElementById('saveStatus').textContent = '✅ Saved';
+                    document.getElementById('saveStatus').style.color = 'green';
+                } else {
+                    document.getElementById('saveStatus').textContent = '❌ ' + (data.error || 'Error');
+                    document.getElementById('saveStatus').style.color = 'red';
+                }
+            } catch (err) {
+                document.getElementById('saveStatus').textContent = '❌ Network Error';
+                document.getElementById('saveStatus').style.color = 'red';
+            }
         }
     </script>
 }

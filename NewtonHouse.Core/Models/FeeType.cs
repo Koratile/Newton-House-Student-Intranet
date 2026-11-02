@@ -12,10 +12,4 @@ public partial class FeeType
     public string Code { get; set; }
 
     public string DisplayName { get; set; }
-
-    public bool IsRecurring { get; set; }
-
-    public short SortOrder { get; set; }
-
-    public virtual ICollection<Invoice> Invoices { get; set; } = new List<Invoice>();
 }

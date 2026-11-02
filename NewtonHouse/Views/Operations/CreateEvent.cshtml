@@ -1,0 +1,42 @@
+﻿@using NewtonHouse.Core.Models
+@model CalendarEvent
+@{
+    ViewData["Title"] = "Add Event";
+}
+
+<div class="dash-head">
+    <h1>Add Event to Calendar</h1>
+</div>
+
+<div class="dash-card" style="max-width: 600px;">
+    <div class="dash-card-body">
+        <form asp-action="CreateEvent" method="post">
+            <div asp-validation-summary="ModelOnly" class="nh-alert nh-alert-danger"></div>
+
+            <div class="nh-field">
+                <label class="nh-label" asp-for="Title">Event Title</label>
+                <input asp-for="Title" class="nh-input" required />
+            </div>
+
+            <div class="nh-field">
+                <label class="nh-label" asp-for="EventDate">Date & Time</label>
+                <input asp-for="EventDate" type="datetime-local" class="nh-input" required />
+            </div>
+
+            <div class="nh-field">
+                <label class="nh-label" asp-for="Location">Location</label>
+                <input asp-for="Location" class="nh-input" />
+            </div>
+
+            <div class="nh-field">
+                <label class="nh-label" asp-for="Subtitle">Description</label>
+                <textarea asp-for="Subtitle" class="nh-input" rows="4"></textarea>
+            </div>
+
+            <div class="mt-4">
+                <button type="submit" class="nh-btn nh-btn-primary">Save Event</button>
+                <a asp-action="Calendar" class="nh-btn nh-btn-outline">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>

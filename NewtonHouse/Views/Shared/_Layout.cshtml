@@ -18,11 +18,15 @@
     var onForms = At("Operations", "Consents", "SignForm");
     var onGallery = At("Operations", "Gallery", "MediaDetails");
     var onMaps = At("Operations", "Maps");
-    var onMarkEntry = At("Academic", "EnterMarks");
+
+    // FIXED: Mark Entry link now checks for both EnterMarks and MarkEntryList
+    var onMarkEntry = At("Academic", "EnterMarks", "MarkEntryList");
     var onAcademic = At("Academic") && !onMarkEntry;
+
     var onContacts = At("People", "Contacts", "Details");
     var onStudents = At("People", "Students");
-    var onAdmin = At("Admin");
+    var onStaff = At("Admin", "Staff");
+    var onAdmin = At("Admin") && !onStaff && !At("Admin", "Forms");
     var onAdminForms = At("Admin", "Forms");
 
     // ============================================ USER & ROLE INFO ============================================
@@ -129,12 +133,24 @@
                         <span>Dashboard</span>
                     </a>
 
-                    <!-- ============================================ ADMIN: ADMIN TOOLS ============================================ -->
+                    <!-- ============================================ ADMIN: ADMIN TOOLS & STAFF ============================================ -->
                     @if (isAdmin)
                     {
                         <a asp-controller="Admin" asp-action="Index" class="@ActiveAt(onAdmin)" aria-current="@CurrentAt(onAdmin)">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2 L2 7 L12 12 L22 7 L12 2 Z" /><path d="M2 17 L12 22 L22 17" /><path d="M2 12 L12 17 L22 12" /></svg>
                             <span>Admin Tools</span>
+                        </a>
+                        <a asp-controller="Admin" asp-action="Staff" class="@ActiveAt(onStaff)" aria-current="@CurrentAt(onStaff)">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                            <span>Staff Directory</span>
+                        </a>
+                        <a asp-controller="People" asp-action="Students" class="@ActiveAt(onStudents)" aria-current="@CurrentAt(onStudents)">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20 C2.5 15.5 5.5 14 9 14 C12.5 14 15.5 15.5 15.5 20" /><circle cx="17" cy="9" r="2.5" /><path d="M16 14.2 C19 14.2 21.5 15.5 21.5 19" /></svg>
+                            <span>Students</span>
+                        </a>
+                        <a asp-controller="Admin" asp-action="Forms" class="@ActiveAt(onAdminForms)" aria-current="@CurrentAt(onAdminForms)">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 2 H14 L19 7 V22 H6 Z" /><path d="M14 2 V7 H19" /><path d="M9 15 L11 17 L15 13" /></svg>
+                            <span>Manage Forms</span>
                         </a>
                     }
 
@@ -151,9 +167,9 @@
                     </a>
 
                     <!-- ============================================ TEACHERS & ADMIN: MARK ENTRY ============================================ -->
-                    @if (isTeacher || isAdmin)
+                    @if (isTeacher)
                     {
-                        <a asp-controller="Academic" asp-action="EnterMarks" class="@ActiveAt(onMarkEntry)" aria-current="@CurrentAt(onMarkEntry)">
+                        <a asp-controller="Academic" asp-action="MarkEntryList" class="@ActiveAt(onMarkEntry)" aria-current="@CurrentAt(onMarkEntry)">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" /></svg>
                             <span>Mark Entry</span>
                         </a>
@@ -184,20 +200,6 @@
                         <a asp-controller="Payments" asp-action="Index" class="@Active("Payments")" aria-current="@Current("Payments")">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2" /><path d="M2 10 H22" /></svg>
                             <span>Invoices</span>
-                        </a>
-                    }
-
-                    <!-- ============================================ ADMIN: STUDENTS & FORMS ============================================ -->
-                    @if (isAdmin)
-                    {
-                        <a asp-controller="People" asp-action="Students" class="@ActiveAt(onStudents)" aria-current="@CurrentAt(onStudents)">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20 C2.5 15.5 5.5 14 9 14 C12.5 14 15.5 15.5 15.5 20" /><circle cx="17" cy="9" r="2.5" /><path d="M16 14.2 C19 14.2 21.5 15.5 21.5 19" /></svg>
-                            <span>Students</span>
-                        </a>
-
-                        <a asp-controller="Admin" asp-action="Forms" class="@ActiveAt(onAdminForms)" aria-current="@CurrentAt(onAdminForms)">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 2 H14 L19 7 V22 H6 Z" /><path d="M14 2 V7 H19" /><path d="M9 15 L11 17 L15 13" /></svg>
-                            <span>Manage Forms</span>
                         </a>
                     }
 
@@ -274,12 +276,12 @@
                             listData.data.forEach(n => {
                                 const notifId = n.notificationID ?? n.notificationId ?? n.NotificationId;
                                 list.innerHTML += `
-                                                        <li>
-                                                            <a class="dropdown-item ${n.isRead ? 'text-muted' : 'fw-bold'}" href="#" onclick="markAsRead(${notifId})">
-                                                                <div class="small text-wrap">${n.message}</div>
-                                                                <div class="text-muted" style="font-size:0.7rem;">${new Date(n.createdAt).toLocaleDateString()}</div>
-                                                            </a>
-                                                        </li>`;
+                                                                                <li>
+                                                                                    <a class="dropdown-item ${n.isRead ? 'text-muted' : 'fw-bold'}" href="#" onclick="markAsRead(${notifId})">
+                                                                                        <div class="small text-wrap">${n.message}</div>
+                                                                                        <div class="text-muted" style="font-size:0.7rem;">${new Date(n.createdAt).toLocaleDateString()}</div>
+                                                                                    </a>
+                                                                                </li>`;
                             });
                         }
                     }

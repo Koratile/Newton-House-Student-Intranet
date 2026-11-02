@@ -15,14 +15,6 @@ public partial class Parent
 
     public string ContactNumber { get; set; }
 
-    public DateTime CreatedAt { get; set; }
-
-    public DateTime? ModifiedAt { get; set; }
-
-    public bool IsActive { get; set; }
-
-    public DateTime? DeletedAt { get; set; }
-
     public string IDNumber { get; set; }
 
     public string Gender { get; set; }
@@ -31,7 +23,15 @@ public partial class Parent
 
     public string HomeLanguage { get; set; }
 
-    public virtual ParentAddress ParentAddress { get; set; }
+    public bool IsActive { get; set; }
+
+    public DateTime CreatedAt { get; set; }
+
+    public DateTime? ModifiedAt { get; set; }
+
+    public DateTime? DeletedAt { get; set; }
+
+    public virtual ICollection<ParentAddress> ParentAddresses { get; set; } = new List<ParentAddress>();
 
     public virtual ICollection<StudentConsent> StudentConsents { get; set; } = new List<StudentConsent>();
 

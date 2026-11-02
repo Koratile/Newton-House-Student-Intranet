@@ -1,0 +1,92 @@
+﻿@using System.Globalization
+@using NewtonHouse.Core.Models
+@{
+    ViewData["Title"] = "Calendar";
+    var year = (int)ViewBag.Year;
+    var month = (int)ViewBag.Month;
+
+    var events = (List<CalendarEvent>)ViewBag.Events ?? new();
+
+    var firstDay = new DateTime(year, month, 1);
+    var daysInMonth = DateTime.DaysInMonth(year, month);
+    var startOffset = (int)firstDay.DayOfWeek; // 0 = Sunday
+    var today = DateTime.Today;
+
+    var monthName = firstDay.ToString("MMMM yyyy", CultureInfo.InvariantCulture);
+    var prevMonth = firstDay.AddMonths(-1);
+    var nextMonth = firstDay.AddMonths(1);
+
+    var dayNames = new[] { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" };
+}
+
+<!-- UPDATED HEADER -->
+<div class="dash-head d-flex justify-content-between align-items-center">
+    <div>
+        <h1>School Calendar</h1>
+        <p>Events, notices and upcoming assessments at a glance.</p>
+    </div>
+
+    @if (User.IsInRole("Admin"))
+    {
+        <a asp-action="CreateEvent" class="btn btn-primary">+ Add Event</a>
+    }
+</div>
+
+@if (TempData["Success"] is string ok)
+{
+    <div class="nh-alert nh-alert-success" role="status">@ok</div>
+}
+
+<div class="dash-card">
+    <div class="dash-card-body">
+        <div class="calendar-toolbar">
+            <a class="dash-btn" asp-action="Calendar" asp-route-year="@prevMonth.Year" asp-route-month="@prevMonth.Month">
+                ‹ @prevMonth.ToString("MMM", CultureInfo.InvariantCulture)
+            </a>
+            <h2 class="calendar-month">@monthName</h2>
+            <a class="dash-btn" asp-action="Calendar" asp-route-year="@nextMonth.Year" asp-route-month="@nextMonth.Month">
+                @nextMonth.ToString("MMM", CultureInfo.InvariantCulture) ›
+            </a>
+        </div>
+
+        <div class="calendar-legend">
+            <span><span class="cal-dot" style="background:#0d6efd;"></span> Notice</span>
+            <span><span class="cal-dot" style="background:#fd7e14;"></span> Assessment</span>
+            <span><span class="cal-dot" style="background:#198754;"></span> Event</span> 
+        </div>
+
+        <div class="calendar-grid">
+            @foreach (var d in dayNames)
+            {
+                <div class="calendar-header">@d</div>
+            }
+
+            @for (int i = 0; i < startOffset; i++)
+            {
+                <div class="calendar-cell empty"></div>
+            }
+
+            @for (int day = 1; day <= daysInMonth; day++)
+            {
+                var date = new DateTime(year, month, day);
+                var dayEvents = events.Where(e => e.EventDate.Date == date.Date).ToList();
+                var isToday = date == today;
+                var isWeekend = date.DayOfWeek == System.DayOfWeek.Saturday || date.DayOfWeek == System.DayOfWeek.Sunday;
+
+                <div class="calendar-cell @(isToday ? "today" : "") @(isWeekend ? "weekend" : "")">
+                    <div class="calendar-day">@day</div>
+                    @foreach (var ev in dayEvents.Take(3))
+                    {
+                        <div class="calendar-event" style="border-left-color:@ev.Color;" title="@ev.Title — @ev.Subtitle">
+                            @ev.Title
+                        </div>
+                    }
+                    @if (dayEvents.Count > 3)
+                    {
+                        <div class="calendar-more">+ @(dayEvents.Count - 3) more</div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>

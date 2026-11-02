@@ -1,16 +1,36 @@
-@model IEnumerable<NewtonHouse.ViewModels.AssessmentItem>
+@using NewtonHouse.Core.Dtos.Academic
+@model List<AssessmentItemDto>
 @{
     ViewData["Title"] = "Assessments";
-    var upcoming = Model.Where(a => !a.IsCompleted).OrderBy(a => a.DueDate).ToList();
-    var completed = Model.Where(a => a.IsCompleted).OrderByDescending(a => a.DueDate).ToList();
-    var today = new DateTime(2026, 8, 17);
+
+    var today = DateOnly.FromDateTime(DateTime.Today);
+
+    var upcoming = Model
+        .Where(a => !a.IsCompleted)
+        .OrderBy(a => a.DueDate ?? DateOnly.MaxValue)
+        .ToList();
+
+    var completed = Model
+        .Where(a => a.IsCompleted)
+        .OrderByDescending(a => a.DueDate ?? DateOnly.MinValue)
+        .ToList();
+
+    var canManageAssessments = User.IsInRole("Teacher")
+                            || User.IsInRole("Admin")
+                            || User.IsInRole("HeadOfDepartment");
 }
 
 <div class="academic-page">
 
-    <div class="academic-header">
-        <h1>Assessments</h1>
-        <p>Upcoming and completed assessments across all subjects.</p>
+    <div class="academic-header d-flex justify-content-between align-items-center">
+        <div>
+            <h1>Assessments</h1>
+            <p>Upcoming and completed assessments across all subjects.</p>
+        </div>
+        @if (canManageAssessments)
+        {
+            <a asp-action="CreateAssessment" class="btn btn-primary">+ Create Assessment</a>
+        }
     </div>
 
     <partial name="_AcademicHeader" />
@@ -33,24 +53,42 @@
                             <th>Total</th>
                             <th>Due date</th>
                             <th>Countdown</th>
+                            @if (canManageAssessments)
+                            {
+                                <th>Actions</th>
+                            }
                         </tr>
                     </thead>
                     <tbody>
                         @foreach (var a in upcoming)
                         {
-                            var days = (a.DueDate.Date - today.Date).Days;
+                            var days = a.DueDate.HasValue ? a.DueDate.Value.DayNumber - today.DayNumber : (int?)null;
                             <tr>
                                 <td>@a.AssessmentName</td>
                                 <td>@a.Subject</td>
                                 <td>@a.Type</td>
                                 <td>@a.TotalMarks</td>
-                                <td>@a.Weighting.ToString("0.#")%</td>
-                                <td>@a.DueDate.ToString("dd MMM yyyy")</td>
+                                <td>@(a.DueDate?.ToString("dd MMM yyyy") ?? "—")</td>
                                 <td>
-                                    <span class="badge-ac @(days <= 7 ? "badge-red" : "badge-blue")">
-                                        @(days == 0 ? "Today" : days > 0 ? $"in {days} days" : "Overdue")
-                                    </span>
+                                    @if (days is null)
+                                    {
+                                        <span class="badge-ac badge-blue">No due date</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge-ac @(days <= 7 ? "badge-red" : "badge-blue")">
+                                            @(days == 0 ? "Today" : days > 0 ? $"in {days} days" : "Overdue")
+                                        </span>
+                                    }
                                 </td>
+                                @if (canManageAssessments)
+                                {
+                                    <td>
+                                        <a asp-action="EnterMarks" asp-route-assessmentId="@a.AssessmentID" class="btn btn-sm btn-primary">
+                                            Enter Marks
+                                        </a>
+                                    </td>
+                                }
                             </tr>
                         }
                     </tbody>
@@ -79,6 +117,10 @@
                             <th>Type</th>
                             <th>Total</th>
                             <th>Date</th>
+                            @if (canManageAssessments)
+                            {
+                                <th>Actions</th>
+                            }
                         </tr>
                     </thead>
                     <tbody>
@@ -89,7 +131,15 @@
                                 <td>@a.Subject</td>
                                 <td>@a.Type</td>
                                 <td>@a.TotalMarks</td>
-                                <td>@a.DueDate.ToString("dd MMM yyyy")</td>
+                                <td>@(a.DueDate?.ToString("dd MMM yyyy") ?? "—")</td>
+                                @if (canManageAssessments)
+                                {
+                                    <td>
+                                        <a asp-action="EnterMarks" asp-route-assessmentId="@a.AssessmentID" class="btn btn-sm btn-outline-secondary">
+                                            View / Edit Marks
+                                        </a>
+                                    </td>
+                                }
                             </tr>
                         }
                     </tbody>

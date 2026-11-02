@@ -1,0 +1,62 @@
+﻿@using NewtonHouse.Core.Dtos.Academic
+@model List<AssessmentDto>
+@{
+    ViewData["Title"] = "All Assessments";
+}
+
+<div class="academic-page">
+    <div class="academic-header d-flex justify-content-between align-items-center">
+        <div>
+            <h1>All Assessments</h1>
+            <p>System-wide view of all assessments.</p>
+        </div>
+        <a asp-action="CreateAssessment" class="btn btn-primary">+ Create Assessment</a>
+    </div>
+
+    <div class="ac-card">
+        <div class="ac-card-body">
+            <table class="ac-table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Assessment</th>
+                        <th>Subject</th>
+                        <th>Grade</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Any())
+                    {
+                        <tr>
+                            <td colspan="6" class="text-center ac-muted">No assessments have been created yet.</td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var a in Model.OrderByDescending(x => x.AssessmentDate))
+                        {
+                            <tr>
+                                <td>@a.AssessmentDate.ToString("dd MMM yyyy")</td>
+                                <td>@a.AssessmentName</td>
+                                <td>@a.SubjectName</td>
+                                <td>@a.GradeName</td>
+                                <td>
+                                    <span class="badge-ac @(a.AssessmentStatusCode == "Published" ? "badge-green" : "badge-blue")">
+                                        @a.AssessmentStatusName
+                                    </span>
+                                </td>
+                                <td>
+                                    <a asp-action="EnterMarks" asp-route-assessmentId="@a.AssessmentID" class="btn btn-sm btn-outline-primary">
+                                        Enter Marks
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

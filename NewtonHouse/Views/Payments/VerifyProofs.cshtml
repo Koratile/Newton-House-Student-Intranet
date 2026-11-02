@@ -1,0 +1,93 @@
+﻿@using NewtonHouse.Core.Dtos.Payments
+@model List<PaymentHistoryDto>
+@{
+    ViewData["Title"] = "Verify Proof of Payment";
+    var invoiceId = ViewBag.InvoiceID;
+}
+
+<div class="dash-head d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1>Verify Payment</h1>
+        <p>Review the uploaded proof of payment for Invoice #@invoiceId.</p>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary">Back to Invoices</a>
+</div>
+
+@if (TempData["Success"] is string ok)
+{
+    <div class="nh-alert nh-alert-success" role="status">@ok</div>
+}
+@if (TempData["Error"] is string err)
+{
+    <div class="nh-alert nh-alert-danger" role="alert">@err</div>
+}
+
+<div class="dash-card">
+    <div class="dash-card-body">
+        @if (!Model.Any())
+        {
+            <p class="ac-muted">No payment records or proofs uploaded for this invoice yet.</p>
+        }
+        else
+        {
+            <table class="ac-table">
+                <thead>
+                    <tr>
+                        <th>Reference</th>
+                        <th>Date Paid</th>
+                        <th>Amount</th>
+                        <th>Method</th>
+                        <th>Status</th>
+                        <th>Proof</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in Model)
+                    {
+                        <tr>
+                            <td><strong>@p.PaymentReference</strong></td>
+                            <td>@p.PaidOn.ToString("dd MMM yyyy")</td>
+                            <td>@p.Amount.ToString("C")</td>
+                            <td>@p.MethodName</td>
+                            <td>
+                                <span class="badge-ac @(p.StatusCode == "Paid" ? "badge-green" : p.StatusCode == "Rejected" ? "badge-red" : "badge-gold")">
+                                    @p.StatusName
+                                </span>
+                            </td>
+                            <td>
+                                @if (!string.IsNullOrEmpty(p.ProofFilePath))
+                                {
+                                    <a href="@p.ProofFilePath" target="_blank" class="btn btn-sm btn-outline-primary">
+                                        View PDF
+                                    </a>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">None</span>
+                                }
+                            </td>
+                            <td>
+                                @if (p.StatusCode != "Paid" && p.StatusCode != "Rejected")
+                                {
+                                    <form asp-action="VerifyPayment" method="post" style="display:inline;">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="paymentId" value="@p.PaymentID" />
+                                        <input type="hidden" name="invoiceId" value="@invoiceId" />
+                                        <button type="submit" class="btn btn-sm btn-success" onclick="return confirm('Approve this payment and update the invoice balance?');">
+                                            Approve
+                                        </button>
+                                    </form>
+                                }
+                                else if (p.StatusCode == "Paid")
+                                {
+                                    <span class="text-success"><i class="bi bi-check-circle"></i> Verified</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+</div>

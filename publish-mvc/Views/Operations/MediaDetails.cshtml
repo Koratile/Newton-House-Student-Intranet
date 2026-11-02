@@ -1,2 +1,38 @@
+@model NewtonHouse.Core.Dtos.Media.MediaDto
 @{
+    ViewData["Title"] = Model.Description;
+    var isImage = string.Equals(Model.MediaType, "Image", StringComparison.OrdinalIgnoreCase)
+                  && !string.IsNullOrWhiteSpace(Model.FileURL)
+                  && (Model.FileURL.StartsWith("http") || Model.FileURL.StartsWith("/"));
 }
+
+<div class="dash-head">
+    <a asp-action="Gallery" asp-route-section="photos" class="dash-btn">‹ Back to Gallery</a>
+</div>
+
+<div class="dash-card" style="max-width: 800px; margin: 0 auto;">
+    <div class="dash-card-body">
+        <h1 style="margin-top:0;">@Model.Description</h1>
+        <p class="text-muted">@Model.MediaType &middot; @Model.UploadedAt.ToString("dd MMM yyyy")</p>
+
+        <hr />
+
+        @if (isImage)
+        {
+            <img src="@Model.FileURL" alt="@Model.Description" style="width: 100%; border-radius: var(--nh-radius); box-shadow: var(--nh-shadow-sm);" />
+        }
+        else if (Model.MediaType == "Video" || Model.MediaType == "Audio")
+        {
+            <div style="padding: 2rem; text-align: center; background: var(--nh-teal-50); border-radius: var(--nh-radius);">
+                <p class="ac-muted">Media player would appear here.</p>
+                <a href="@Model.FileURL" target="_blank" class="dash-btn">Open Original File</a>
+            </div>
+        }
+        else
+        {
+            <div class="alert alert-warning">
+                This item cannot be displayed because its link is missing or invalid.
+            </div>
+        }
+    </div>
+</div>

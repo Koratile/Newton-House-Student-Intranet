@@ -15,6 +15,8 @@ public partial class StaffSubject
 
     public int? GradeID { get; set; }
 
+    public string GroupName { get; set; }
+
     public bool IsHOD { get; set; }
 
     public virtual Grade Grade { get; set; }

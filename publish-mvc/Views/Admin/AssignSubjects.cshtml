@@ -1,0 +1,48 @@
+﻿@{
+    ViewData["Title"] = "Assign Subjects";
+    var student     = ViewBag.Student as NewtonHouse.Core.Dtos.People.StudentDto;
+    var subjects    = ViewBag.AllSubjects as List<NewtonHouse.Core.Dtos.Academic.SubjectDto> ?? new();
+    var enrolledIds = ViewBag.EnrolledIds as HashSet<int> ?? new HashSet<int>();
+}
+
+<div class="dash-head">
+    <h1>Assign Subjects</h1>
+    <p>@student?.Fullname (@student?.GradeLevel @student?.ClassSymbol)</p>
+</div>
+
+@if (TempData["Success"] is string ok) { <div class="nh-alert nh-alert-success">@ok</div> }
+@if (TempData["Error"] is string err) { <div class="nh-alert nh-alert-danger">@err</div> }
+
+<div class="dash-card">
+    <div class="dash-card-body">
+        <form asp-action="AssignSubjects" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="studentId" value="@student?.StudentID" />
+
+            <h3 style="margin-bottom:1rem;">Select Subjects</h3>
+
+            <div class="row g-3">
+                @foreach (var s in subjects)
+                {
+                    var isChecked = enrolledIds.Contains(s.SubjectID);
+                    <div class="col-md-4">
+                        <label class="form-check-label d-flex align-items-center gap-2 p-3 border rounded"
+                               style="cursor:pointer;">
+                            <input type="checkbox" name="subjectIds" value="@s.SubjectID"
+                                   class="form-check-input" @(isChecked ? "checked" : "") />
+                            <span>
+                                <strong>@s.Description</strong><br />
+                                <small class="text-muted">@s.SubjectType</small>
+                            </span>
+                        </label>
+                    </div>
+                }
+            </div>
+
+            <div class="card-actions" style="margin-top:1.5rem;">
+                <button type="submit" class="btn btn-primary">Save Subjects</button>
+                <a asp-action="Students" class="btn btn-outline-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>

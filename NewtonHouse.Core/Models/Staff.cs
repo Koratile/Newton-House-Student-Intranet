@@ -13,11 +13,11 @@ public partial class Staff
 
     public string ContactNumber { get; set; }
 
+    public bool IsActive { get; set; }
+
     public DateTime CreatedAt { get; set; }
 
     public DateTime? ModifiedAt { get; set; }
-
-    public bool IsActive { get; set; }
 
     public DateTime? DeletedAt { get; set; }
 
@@ -25,7 +25,7 @@ public partial class Staff
 
     public virtual ICollection<AttendanceRecord> AttendanceRecords { get; set; } = new List<AttendanceRecord>();
 
-    public virtual ICollection<Grade> Grades { get; set; } = new List<Grade>();
+    public virtual ICollection<Class> Classes { get; set; } = new List<Class>();
 
     public virtual ICollection<Homework> Homeworks { get; set; } = new List<Homework>();
 
@@ -46,6 +46,4 @@ public partial class Staff
     public virtual ICollection<Timetable> Timetables { get; set; } = new List<Timetable>();
 
     public virtual AppUser User { get; set; }
-
-    public virtual ICollection<WellnessCheckin> WellnessCheckins { get; set; } = new List<WellnessCheckin>();
 }

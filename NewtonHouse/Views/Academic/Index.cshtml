@@ -111,7 +111,7 @@
                             @foreach (var a in Model.UpcomingAssessments)
                             {
                                 <tr>
-                                    <td>@a.AssessmentName</td>
+                                    <td>@a.Title</td>
                                     <td>@a.Subject</td>
                                     <td>@(a.DueDate?.ToString("dd MMM yyyy") ?? "—")</td>
                                 </tr>
@@ -137,7 +137,7 @@
                     <div class="comment-item" style="padding-top:0;">
                         <span class="who">@Model.LatestComment.StaffName</span>
                         <div class="when">@Model.LatestComment.CommentDate.ToString("dd MMM yyyy")</div>
-                        <p class="text">@Model.LatestComment.CommentText</p>
+                        <p class="text">@Model.LatestComment.Comment</p>
                     </div>
                 }
                 else

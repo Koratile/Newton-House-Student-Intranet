@@ -36,6 +36,6 @@ public class LearningSupportUpdate
     [Display(Name = "Support Staff")]
     public string SupportStaff { get; set; }
 
-    [Display(Name = "Date Posted")]
+    [Display(Name = "EventDate Posted")]
     public DateTime DatePosted { get; set; }
 }

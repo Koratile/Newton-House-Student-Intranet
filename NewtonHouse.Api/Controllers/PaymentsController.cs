@@ -12,12 +12,10 @@ namespace NewtonHouse.Api.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
-public class PaymentsController : ControllerBase
+public class PaymentsController(DBContext context, IWebHostEnvironment env) : ControllerBase
 {
-    private readonly DBContext _context;
-    private readonly IWebHostEnvironment _env;
-
-    public PaymentsController(DBContext context, IWebHostEnvironment env) { _context = context; _env = env; }
+    private readonly DBContext _context = context;
+    private readonly IWebHostEnvironment _env = env;
 
     [HttpGet("invoices")]
     [Authorize(Roles = "Admin,HeadOfDepartment")]
@@ -40,27 +38,25 @@ public class PaymentsController : ControllerBase
     [Authorize(Roles = "Admin")]
     public async Task<ActionResult<ApiResponse<object>>> CreateInvoice([FromBody] CreateInvoiceDto dto)
     {
-        if (!await _context.Students.AnyAsync(s => s.StudentID == dto.StudentID)) return BadRequest(ApiResponse<object>.Fail("Student not found."));
-        if (!await _context.FeeTypes.AnyAsync(f => f.FeeTypeID == dto.FeeTypeID)) return BadRequest(ApiResponse<object>.Fail("Fee type not found."));
+        if (!await _context.Students.AnyAsync(s => s.StudentID == dto.StudentID))
+            return BadRequest(ApiResponse<object>.Fail("Student not found."));
 
-        var count = await _context.Invoices.CountAsync();
+        // ✅ FIXED: Invoice entity only persists StudentID, IssueDate, DueDate, Amount, AmountPaid, StatusID, Description
         var invoice = new Invoice
         {
-            InvoiceNumber = $"INV-{DateTime.UtcNow.Year}-{count + 1:D4}",
             StudentID = dto.StudentID,
-            FeeTypeID = dto.FeeTypeID,
-            Description = dto.Description,
-            Amount = dto.Amount,
-            AmountPaid = 0,
-            IssueDate = DateOnly.FromDateTime(DateTime.UtcNow),
+            IssueDate = dto.IssueDate == default ? DateOnly.FromDateTime(DateTime.UtcNow) : dto.IssueDate,
             DueDate = dto.DueDate,
-            AcademicYear = (short)DateTime.UtcNow.Year,
-            Term = dto.Term,
-            StatusID = 1,
-            CreatedAt = DateTime.UtcNow
+            Amount = dto.Amount,
+            AmountPaid = 0m,
+            StatusID = 1,   // Pending / Unpaid — adjust per your status codes
+            Description = dto.Description
         };
-        _context.Invoices.Add(invoice); await _context.SaveChangesAsync();
-        return Ok(ApiResponse<object>.Ok(new { invoice.InvoiceID, invoice.InvoiceNumber }, "Invoice created."));
+
+        _context.Invoices.Add(invoice);
+        await _context.SaveChangesAsync();
+
+        return Ok(ApiResponse<object>.Ok(new { invoice.InvoiceID }, "Invoice created."));
     }
 
     [HttpPost("upload")]
@@ -138,6 +134,31 @@ public class PaymentsController : ControllerBase
         if (proof != null) proof.IsVerified = true;
         await _context.SaveChangesAsync();
         return Ok(ApiResponse<object>.Ok(null, "Payment verified."));
+    }
+
+    [HttpGet("history/{invoiceId:int}")]
+    [Authorize(Roles = "Admin")]
+    public async Task<ActionResult<ApiResponse<List<PaymentHistoryDto>>>> GetPaymentHistory(int invoiceId)
+    {
+        var payments = await _context.Payments
+            .Include(p => p.Status)
+            .Include(p => p.Method)
+            .Include(p => p.ProofOfPayments)
+            .Where(p => p.InvoiceID == invoiceId)
+            .Select(p => new PaymentHistoryDto
+            {
+                PaymentID = p.PaymentID,
+                PaymentReference = p.PaymentReference,
+                PaidOn = p.PaidOn,
+                Amount = p.Amount,
+                MethodName = p.Method.DisplayName,
+                StatusCode = p.Status.Code,
+                StatusName = p.Status.DisplayName,
+                ProofFilePath = p.ProofOfPayments.Select(proof => proof.FilePath).FirstOrDefault()
+            })
+            .ToListAsync();
+
+        return Ok(ApiResponse<List<PaymentHistoryDto>>.Ok(payments));
     }
 }
 

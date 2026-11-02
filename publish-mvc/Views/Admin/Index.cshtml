@@ -1,0 +1,178 @@
+@using NewtonHouse.Core.Dtos.Academic
+@using NewtonHouse.Core.Dtos.People
+@{
+    ViewData["Title"] = "Admin Tools";
+
+    var staff = (ViewBag.Staff as List<StaffDto> ?? new List<StaffDto>())
+        .OrderBy(s => s.Fullname)
+        .ToList();
+
+    var teachers = staff
+        .Where(s => s.UserRole == "Teacher" || s.UserRole == "HeadOfDepartment" || s.UserRole == "Admin")
+        .ToList();
+
+    var subjects = (ViewBag.Subjects as List<SubjectDto> ?? new List<SubjectDto>())
+        .OrderBy(s => s.Description).ToList();
+
+    var grades = (ViewBag.Grades as List<GradeDto> ?? new List<GradeDto>())
+        .OrderBy(g => g.GradeLevel).ThenBy(g => g.ClassSymbol).ToList();
+
+    string GradeName(GradeDto g) => $"{g.GradeLevel} {g.ClassSymbol}".Trim();
+    string StaffName(StaffDto s) => s.Fullname;
+}
+
+<div class="dash-head">
+    <h1>Admin Tools</h1>
+    <p>Manage staff allocations, learners, and system administration.</p>
+</div>
+
+@if (TempData["Success"] is string ok)
+{
+    <div class="nh-alert nh-alert-success" role="status">@ok</div>
+}
+@if (TempData["Error"] is string err)
+{
+    <div class="nh-alert nh-alert-danger" role="alert">@err</div>
+}
+
+<div class="stat-row">
+    <div class="stat-tile"><div class="n">@teachers.Count</div><div class="l">Teaching staff</div></div>
+    <div class="stat-tile"><div class="n">@grades.Count</div><div class="l">Classes</div></div>
+    <div class="stat-tile"><div class="n">@grades.Count(g => g.ClassTeacherStaffID is null)</div><div class="l">Classes without a teacher</div></div>
+    <div class="stat-tile"><div class="n">@subjects.Count</div><div class="l">Subjects</div></div>
+</div>
+
+<div class="dash-grid">
+    <!-- 1. Staff Allocations -->
+    <section class="dash-card" aria-labelledby="class-teacher-h">
+        <h2 id="class-teacher-h">Assign Class Teacher</h2>
+        <div class="dash-card-body">
+            <form asp-action="AssignClassTeacher" method="post">
+                <div class="nh-field">
+                    <label class="nh-label" for="ct-grade">Class</label>
+                    <select id="ct-grade" name="gradeId" class="nh-input" required>
+                        <option value="">Select a class&hellip;</option>
+                        @foreach (var g in grades)
+                        {
+                            <option value="@g.GradeID">@GradeName(g)@(string.IsNullOrWhiteSpace(g.ClassTeacherName) ? "" : $" (currently {g.ClassTeacherName})")</option>
+                        }
+                    </select>
+                </div>
+                <div class="nh-field">
+                    <label class="nh-label" for="ct-staff">Teacher</label>
+                    <select id="ct-staff" name="staffId" class="nh-input" required>
+                        <option value="">Select a teacher&hellip;</option>
+                        @foreach (var s in teachers)
+                        {
+                            <option value="@s.StaffID">@StaffName(s)</option>
+                        }
+                    </select>
+                </div>
+                <div class="card-actions">
+                    <button type="submit" class="nh-btn nh-btn-primary" data-loading-text="Saving&hellip;">Assign</button>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <!-- 2. Teacher Allocations -->
+    <section class="dash-card" aria-labelledby="allocate-h">
+        <h2 id="allocate-h">Allocate Teacher to Subject</h2>
+        <div class="dash-card-body">
+            <form asp-action="AllocateTeacher" method="post">
+                <div class="nh-field">
+                    <label class="nh-label" for="al-staff">Teacher</label>
+                    <select id="al-staff" name="staffId" class="nh-input" required>
+                        <option value="">Select a teacher&hellip;</option>
+                        @foreach (var s in teachers)
+                        {
+                            <option value="@s.StaffID">@StaffName(s)</option>
+                        }
+                    </select>
+                </div>
+                <div class="nh-field">
+                    <label class="nh-label" for="al-subject">Subject</label>
+                    <select id="al-subject" name="subjectId" class="nh-input" required>
+                        <option value="">Select a subject&hellip;</option>
+                        @foreach (var sub in subjects)
+                        {
+                            <option value="@sub.SubjectID">@sub.Description</option>
+                        }
+                    </select>
+                </div>
+                <div class="nh-field">
+                    <label class="nh-label" for="al-grade">Class</label>
+                    <select id="al-grade" name="gradeId" class="nh-input" required>
+                        <option value="">Select a class&hellip;</option>
+                        @foreach (var g in grades)
+                        {
+                            <option value="@g.GradeID">@GradeName(g)</option>
+                        }
+                    </select>
+                </div>
+                <label class="nh-checkbox">
+                    <input type="checkbox" name="isHod" value="true" />
+                    <span>Head of Department for this subject</span>
+                </label>
+                <input type="hidden" name="isHod" value="false" />
+                <div class="card-actions">
+                    <button type="submit" class="nh-btn nh-btn-primary" data-loading-text="Saving&hellip;">Allocate</button>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <!-- 3. System Administration -->
+    <section class="dash-card" aria-labelledby="admin-actions-h">
+        <h2 id="admin-actions-h">System Administration</h2>
+        <div class="dash-card-body">
+            <a class="notice-item" asp-controller="Admin" asp-action="Staff"><span class="sq-gold"></span>View Staff Directory</a>
+            <a class="notice-item" asp-controller="Admin" asp-action="CreateStudent"><span class="sq-gold"></span>Enrol a new student</a>
+            <a class="notice-item" asp-controller="People" asp-action="Students"><span class="sq-gold"></span>Manage Student Subjects</a>
+            <a class="notice-item" asp-controller="Payments" asp-action="CreateInvoice"><span class="sq-gold"></span>Create an invoice</a>
+            <a class="notice-item" asp-controller="Operations" asp-action="CreateNotice"><span class="sq-gold"></span>Post a notice</a>
+        </div>
+    </section>
+
+    <!-- 4. Class Overview -->
+    <section class="dash-card" aria-labelledby="classes-h">
+        <h2 id="classes-h">Class Overview</h2>
+        <div class="dash-card-body" style="max-height: 400px; overflow-y: auto;">
+            @if (!grades.Any())
+            {
+                <p class="ac-muted">No classes have been set up yet.</p>
+            }
+            else
+            {
+                <table class="ac-table">
+                    <thead>
+                        <tr>
+                            <th>Class</th>
+                            <th>Class teacher</th>
+                            <th>Learners</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var g in grades)
+                        {
+                            <tr>
+                                <td>@GradeName(g)</td>
+                                <td>
+                                    @if (string.IsNullOrWhiteSpace(g.ClassTeacherName))
+                                    {
+                                        <span class="badge-ac badge-gold">Not assigned</span>
+                                    }
+                                    else
+                                    {
+                                        @g.ClassTeacherName
+                                    }
+                                </td>
+                                <td>@g.StudentCount</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </div>
+    </section>
+</div>
