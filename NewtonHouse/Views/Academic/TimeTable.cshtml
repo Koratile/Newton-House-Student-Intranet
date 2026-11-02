@@ -36,7 +36,7 @@
                     @foreach (var p in periods)
                     {
                         <tr>
-                            <td class="fw-bold align-middle bg-light">P@p</td>
+                            <td class="fw-bold align-middle bg-light">P@(p)</td>
                             @foreach (var d in days)
                             {
                                 var slot = Model.FirstOrDefault(t => t.DayOfWeek == d && (int)t.Period == p);
