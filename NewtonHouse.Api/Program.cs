@@ -17,8 +17,8 @@ builder.Services.AddHttpClient("GeminiClient");
 builder.Services.AddDbContext<DBContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DBConnection")));
 
-var blobConnectionString = builder.Configuration["DataProtectionBlob"];
-
+var blobConnectionString = builder.Configuration["DataProtectionBlob"]
+                           ?? builder.Configuration.GetConnectionString("DataProtectionBlob");
 if (!string.IsNullOrEmpty(blobConnectionString))
 {
     // Use Azure Blob Storage (Production/Azure)

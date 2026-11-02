@@ -106,53 +106,54 @@
                         </div>
                 }
             </div>
+        }
 
-            @if (canUpload)
-            {
-                <!-- FIXED: Removed <details> and made it a permanent card with a clear form layout -->
-                <section class="ac-card" style="margin-top:var(--nh-space-5);">
-                    <div class="ac-card-header">
-                        <h2>Add to the Gallery</h2>
-                    </div>
-                    <div class="ac-card-body">
-                        <form asp-action="UploadMedia" method="post" enctype="multipart/form-data" class="nh-form" style="margin-top:0;">
-                            <div class="row">
-                                <div class="col-md-6">
-                                    <div class="nh-field">
-                                        <label class="nh-label" for="MediaType">Media Type</label>
-                                        <select id="MediaType" name="mediaType" class="nh-input" required>
-                                            <option value="Image">Photo (Image)</option>
-                                            <option value="Video">Video</option>
-                                            <option value="Audio">Podcast / Audio</option>
-                                        </select>
-                                    </div>
-                                </div>
-                                <div class="col-md-6">
-                                    <div class="nh-field">
-                                        <label class="nh-label" for="EventDate">Event Date (Optional)</label>
-                                        <input id="EventDate" name="eventDate" type="date" class="nh-input" />
-                                    </div>
+        @if (canUpload)
+        {
+            <!-- FIXED: Removed <details> and made it a permanent card with a clear form layout -->
+            <section class="ac-card" style="margin-top:var(--nh-space-5);">
+                <div class="ac-card-header">
+                    <h2>Add to the Gallery</h2>
+                </div>
+                <div class="ac-card-body">
+                    <form asp-action="UploadMedia" method="post" enctype="multipart/form-data" class="nh-form" style="margin-top:0;">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="nh-field">
+                                    <label class="nh-label" for="MediaType">Media Type</label>
+                                    <select id="MediaType" name="mediaType" class="nh-input" required>
+                                        <option value="Image">Photo (Image)</option>
+                                        <option value="Video">Video</option>
+                                        <option value="Audio">Podcast / Audio</option>
+                                    </select>
                                 </div>
                             </div>
-
-                            <div class="nh-field">
-                                <label class="nh-label" for="Description">Description</label>
-                                <input id="Description" name="description" class="nh-input" maxlength="200" required
-                                placeholder="e.g. Netball vs St. Mary's, Grease production trailer" />
+                            <div class="col-md-6">
+                                <div class="nh-field">
+                                    <label class="nh-label" for="EventDate">Event Date (Optional)</label>
+                                    <input id="EventDate" name="eventDate" type="date" class="nh-input" />
+                                </div>
                             </div>
+                        </div>
 
-                            <div class="nh-field">
-                                <label class="nh-label" for="File">Upload File</label>
-                                <input id="File" name="file" type="file" class="nh-input" accept="image/*,video/*,audio/*" required />
-                                <p class="ac-muted" style="margin:4px 0 0;font-size:var(--nh-text-sm);">Select a photo or video from your computer.</p>
-                            </div>
+                        <div class="nh-field">
+                            <label class="nh-label" for="Description">Description</label>
+                            <input id="Description" name="description" class="nh-input" maxlength="200" required
+                                   placeholder="e.g. Netball vs St. Mary's, Grease production trailer" />
+                        </div>
 
-                            <div class="nh-form-actions" style="margin-top: var(--nh-space-4);">
-                                <button type="submit" class="nh-btn nh-btn-primary" data-loading-text="Uploading&hellip;">Upload Media</button>
-                            </div>
-                        </form>
-                    </div>
-                </section>
-            }
+                        <div class="nh-field">
+                            <label class="nh-label" for="File">Upload File</label>
+                            <input id="File" name="file" type="file" class="nh-input" accept="image/*,video/*,audio/*" required />
+                            <p class="ac-muted" style="margin:4px 0 0;font-size:var(--nh-text-sm);">Select a photo or video from your computer.</p>
+                        </div>
 
-       }
+                        <div class="nh-form-actions" style="margin-top: var(--nh-space-4);">
+                            <button type="submit" class="nh-btn nh-btn-primary" data-loading-text="Uploading&hellip;">Upload Media</button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+        }
+    </div>
+</section>
