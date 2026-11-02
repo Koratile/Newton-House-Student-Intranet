@@ -26,4 +26,7 @@ public partial class Timetable
     public virtual Staff Staff { get; set; }
 
     public virtual Subject Subject { get; set; }
+    public virtual Location Location { get; set; }
+
+
 }

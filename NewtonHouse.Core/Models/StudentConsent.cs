@@ -30,4 +30,5 @@ public partial class StudentConsent
     public virtual Parent SignedByParent { get; set; }
 
     public virtual Student Student { get; set; }
+    public virtual ConsentType ConsentType { get; set; }
 }

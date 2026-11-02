@@ -12,4 +12,5 @@ public partial class Location
     public string Name { get; set; }
 
     public string Description { get; set; }
+    public virtual ICollection<Timetable> Timetables { get; set; } = new List<Timetable>();
 }

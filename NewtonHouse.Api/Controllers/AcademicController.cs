@@ -411,7 +411,7 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
             .Select(c => new TeacherCommentSummaryDto
             {
                 CommentID = c.CommentID,
-                CommentText = c.CommentText,
+                CommentText = c.Comment,
                 CommentDate = c.CommentDate,
                 StaffName = c.Staff.User.FullName
             })
@@ -430,13 +430,12 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
             .OrderByDescending(n => n.CreatedAt)
             .Select(n => new LearningSupportUpdateDto
             {
-                UpdateID = n.SupportNoteID,
+                UpdateID = n.NoteID,
                 StudentID = n.StudentID,
-                Title = n.Category != null ? n.Category.DisplayName : "Support Note",
-                CategoryID = n.CategoryID ?? 0,
-                CategoryName = n.Category != null ? n.Category.DisplayName : "General",
-                Update = n.NoteText,
-                SupportStaff = n.AuthorStaff.User.FullName,
+                Title = n.Category != null ? n.Category : "G`eneral",
+                CategoryName = n.Category != null ? n.Category : "General",
+                Update = n.Note,
+                SupportStaff = n.Staff.User.FullName,
                 DatePosted = n.CreatedAt
             })
             .ToListAsync();
@@ -497,17 +496,15 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
             {
                 TimetableID = t.TimetableID,
                 GradeID = t.GradeID,
-                GradeName = t.Grade.GradeLevel + " " + t.Grade.ClassSymbol,
+                GradeName = t.Grade.GradeLevel + " ",
                 SubjectID = t.SubjectID,
                 SubjectName = t.Subject.Description,
-                StaffID = t.StaffID,
+                StaffID = (int)t.StaffID,
                 StaffName = t.Staff.User.FullName,
                 LocationID = t.LocationID,
-                LocationName = t.Location != null ? t.Location.LocationName : null,
                 DayOfWeek = (Core.Data.DayOfWeek)t.DayOfWeek,
-                Period = (Period)t.Period,
-                StartTime = t.StartTime,
-                EndTime = t.EndTime
+                Period = (Period)t.Period
+
             })
             .ToListAsync();
 

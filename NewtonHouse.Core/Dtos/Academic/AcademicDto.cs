@@ -21,7 +21,13 @@ public class CreateClassDto
     public string ClassSymbol { get; set; }
     public int? ClassTeacherStaffID { get; set; }
 }
-
+public class GradeDto
+{
+    public int GradeID { get; set; }
+    public string GradeLevel { get; set; }
+    public int StudentCount { get; set; }
+    public List<ClassDto> Classes { get; set; } = [];
+}
 public class UpdateClassDto
 {
     public string ClassSymbol { get; set; }
@@ -455,7 +461,7 @@ public class TeacherCommentSummaryDto
 {
     public int CommentID { get; set; }
     public string CommentText { get; set; }
-    public DateOnly CommentDate { get; set; }             // date NOT NULL
+    public DateTime CommentDate { get; set; }             // date NOT NULL
     public string StaffName { get; set; }
 }
 // =========== SECTION 12 — SUBJECT TRENDS (PER TERM) ===================

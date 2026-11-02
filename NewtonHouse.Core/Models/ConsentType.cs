@@ -18,5 +18,5 @@ public partial class ConsentType
 
     public short SortOrder { get; set; }
 
-    public virtual ICollection<StudentConsent> StudentConsents { get; set; } = new List<StudentConsent>();
+    public virtual ICollection<StudentConsent> StudentConsents { get; set; } = [];
 }

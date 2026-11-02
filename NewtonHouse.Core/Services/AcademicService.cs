@@ -105,7 +105,7 @@ public class AcademicsService(DBContext db) : IAcademicsService
             var requestedStudentIds = dto.Marks.Select(m => m.StudentID).Distinct().ToList();
             var validStudentIds = await _db.StudentSubjects
                 .Where(ss => ss.SubjectID == assessment.SubjectID
-                          && ss.Student.GradeID == assessment.GradeID
+                          && ss.Student.ClassID == assessment.GradeID
                           && ss.GroupName == allocation.GroupName
                           && requestedStudentIds.Contains(ss.StudentID))
                 .Select(ss => ss.StudentID)
@@ -134,11 +134,11 @@ public class AcademicsService(DBContext db) : IAcademicsService
                 if (existing is not null)
                 {
                     existing.Mark = item.Mark;
-                    existing.RecordedAt = DateTime.UtcNow;
+                   
                 }
                 else
                 {
-                    _db.AssessmentResults.Add(new AssessmentResult { AssessmentID = assessmentId, StudentID = item.StudentID, Mark = item.Mark, RecordedAt = DateTime.UtcNow });
+                    _db.AssessmentResults.Add(new AssessmentResult { AssessmentID = assessmentId, StudentID = item.StudentID, Mark = item.Mark });
                 }
             }
 
@@ -248,7 +248,7 @@ public class AcademicsService(DBContext db) : IAcademicsService
         DueDate = a.DueDate,
         TotalMarks = (decimal)a.TotalMark,
         GradeID = a.GradeID,
-        GradeName = $"{a.Grade?.GradeLevel} {a.Grade?.ClassSymbol}".Trim(),
+        GradeName = $"{a.Grade?.GradeLevel}",
         SubjectID = a.SubjectID,
         SubjectName = a.Subject?.Description ?? "Unknown Subject",
         CreatedByStaffID = a.CreatedByStaffID,
