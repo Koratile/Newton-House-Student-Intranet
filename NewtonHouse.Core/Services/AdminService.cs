@@ -13,6 +13,7 @@ public interface IAdminService
     Task AssignClassTeacherAsync(ClassTeacherAssignmentDto dto);
     Task AssignSubjectsToStudentAsync(StudentSubjectSelectionDto dto);
     Task CreateStudentWithParentAsync(CreateStudentWithParentDto dto);
+    Task CreateTeacherAsync(CreateTeacherDto dto);
 }
 
 public class AdminService(DBContext context) : IAdminService
@@ -411,5 +412,178 @@ public class AdminService(DBContext context) : IAdminService
 
         grade.ClassTeacherStaffID = dto.StaffID;
         await _context.SaveChangesAsync();
+    }
+
+    // ------------------------------------------------------------
+    // CREATE TEACHER (Staff + AppUser + Subject allocation)
+    // ------------------------------------------------------------
+    public async Task CreateTeacherAsync(CreateTeacherDto dto)
+    {
+        // ---- Basic validation ----
+        if (dto is null)
+            throw new InvalidOperationException("Request body is required.");
+        if (string.IsNullOrWhiteSpace(dto.Email))
+            throw new InvalidOperationException("Email is required.");
+        if (string.IsNullOrWhiteSpace(dto.Password))
+            throw new InvalidOperationException("Password is required.");
+        if (string.IsNullOrWhiteSpace(dto.Firstname) || string.IsNullOrWhiteSpace(dto.Lastname))
+            throw new InvalidOperationException("First name and last name are required.");
+
+        var allowedRoles = new[]
+        {
+            UserRoles.Teacher,
+            UserRoles.HeadOfDepartment,
+            UserRoles.Principal,
+            UserRoles.VicePrincipal,
+            UserRoles.Support
+        };
+        if (!allowedRoles.Contains(dto.UserRole))
+            throw new InvalidOperationException($"'{dto.UserRole}' is not a valid staff role.");
+
+        if (await _context.AppUsers.AnyAsync(u => u.Email == dto.Email.Trim()))
+            throw new InvalidOperationException("A user with this email already exists.");
+
+        // ---- Defensive: make sure the list is never null ----
+        var assignments = dto.Subjects ?? new List<TeacherSubjectAssignmentDto>();
+
+        // ---- Validate subjects exist ----
+        var requestedSubjectIds = assignments.Select(s => s.SubjectID).Distinct().ToList();
+        if (requestedSubjectIds.Count > 0)
+        {
+            var foundSubjectIds = await _context.Subjects
+                .Where(s => requestedSubjectIds.Contains(s.SubjectID))
+                .Select(s => s.SubjectID)
+                .ToListAsync();
+
+            var missing = requestedSubjectIds.Except(foundSubjectIds).ToList();
+            if (missing.Count > 0)
+                throw new InvalidOperationException($"Unknown subject ID(s): {string.Join(", ", missing)}");
+        }
+
+        // ---- Validate grades exist ----
+        var requestedGradeIds = assignments
+            .Where(s => s.GradeID.HasValue)
+            .Select(s => s.GradeID!.Value)
+            .Distinct()
+            .ToList();
+        if (requestedGradeIds.Count > 0)
+        {
+            var foundGradeIds = await _context.Grades
+                .Where(g => requestedGradeIds.Contains(g.GradeID))
+                .Select(g => g.GradeID)
+                .ToListAsync();
+
+            var missing = requestedGradeIds.Except(foundGradeIds).ToList();
+            if (missing.Count > 0)
+                throw new InvalidOperationException($"Unknown grade ID(s): {string.Join(", ", missing)}");
+        }
+
+        // ---- Reject duplicate (Subject, Grade, Group) tuples in the same request ----
+        var duplicateTuples = assignments
+            .GroupBy(a => new
+            {
+                a.SubjectID,
+                GradeID = a.GradeID ?? 0,
+                Group = (a.GroupName ?? string.Empty).Trim().ToLowerInvariant()
+            })
+            .Where(g => g.Count() > 1)
+            .Select(g => $"Subject {g.Key.SubjectID} / Grade {g.Key.GradeID} / Group '{g.Key.Group}'")
+            .ToList();
+
+        if (duplicateTuples.Count > 0)
+            throw new InvalidOperationException(
+                $"Duplicate subject allocations in request: {string.Join("; ", duplicateTuples)}");
+
+        // ---- HOD uniqueness: one HOD per subject ----
+        var hodSubjectIds = assignments
+            .Where(s => s.IsHOD)
+            .Select(s => s.SubjectID)
+            .Distinct()
+            .ToList();
+
+        if (hodSubjectIds.Count > 0)
+        {
+            // More than one HOD entry for the same subject in the same request
+            var duplicateHods = assignments
+                .Where(s => s.IsHOD)
+                .GroupBy(s => s.SubjectID)
+                .Where(g => g.Count() > 1)
+                .Select(g => g.Key)
+                .ToList();
+
+            if (duplicateHods.Count > 0)
+                throw new InvalidOperationException(
+                    $"You cannot mark the same subject as HOD more than once: {string.Join(", ", duplicateHods)}");
+
+            var existingHods = await _context.StaffSubjects
+                .Where(ss => hodSubjectIds.Contains(ss.SubjectID) && ss.IsHOD)
+                .Select(ss => ss.SubjectID)
+                .ToListAsync();
+
+            if (existingHods.Count > 0)
+                throw new InvalidOperationException(
+                    $"Subject(s) {string.Join(", ", existingHods)} already have an HOD. Remove them first.");
+        }
+
+        await using var tx = await _context.Database.BeginTransactionAsync();
+        try
+        {
+            // ---- Unique username ----
+            var username = !string.IsNullOrWhiteSpace(dto.Username)
+                ? dto.Username.Trim()
+                : dto.Email.Split('@')[0];
+
+            if (await _context.AppUsers.AnyAsync(u => u.Username == username))
+                username = $"{username}_{Guid.NewGuid():N}".Substring(0, 100);
+
+            // ---- 1. AppUser ----
+            var user = new AppUser
+            {
+                Username = username,
+                PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password, workFactor: 12),
+                Firstname = dto.Firstname.Trim(),
+                Lastname = dto.Lastname.Trim(),
+                Email = dto.Email.Trim(),
+                UserRole = dto.UserRole,
+                IsActive = true,
+                DateCreated = DateTime.UtcNow
+            };
+            _context.AppUsers.Add(user);
+            await _context.SaveChangesAsync();
+
+            // ---- 2. Staff ----
+            var staff = new Staff
+            {
+                UserID = user.UserID,
+                ContactNumber = dto.ContactNumber?.Trim(),
+                IsActive = true,
+                CreatedAt = DateTime.UtcNow
+            };
+            _context.Staff.Add(staff);
+            await _context.SaveChangesAsync();
+
+            // ---- 3. Subject allocations ----
+            foreach (var assignment in assignments)
+            {
+                _context.StaffSubjects.Add(new StaffSubject
+                {
+                    StaffID = staff.StaffID,
+                    SubjectID = assignment.SubjectID,
+                    GradeID = assignment.GradeID,
+                    GroupName = string.IsNullOrWhiteSpace(assignment.GroupName)
+                                    ? null
+                                    : assignment.GroupName.Trim(),
+                    IsHOD = assignment.IsHOD
+                });
+            }
+            await _context.SaveChangesAsync();
+
+            await tx.CommitAsync();
+        }
+        catch
+        {
+            await tx.RollbackAsync();
+            throw;
+        }
     }
 }

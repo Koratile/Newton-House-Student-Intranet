@@ -79,7 +79,7 @@ public class MappingProfile : Profile
             .ForMember(d => d.Fullname, o => o.MapFrom(s => s.User.FullName))
             .ForMember(d => d.Email, o => o.MapFrom(s => s.User.Email));
 
-        CreateMap<CreateStaffDto, Staff>()
+        CreateMap<CreateTeacherDto, Staff>()
             .ForMember(d => d.UserID, o => o.Ignore())
             .ForMember(d => d.User, o => o.Ignore())
             .ForMember(d => d.CreatedAt, o => o.MapFrom(_ => DateTime.UtcNow))

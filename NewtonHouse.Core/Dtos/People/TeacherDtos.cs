@@ -13,17 +13,26 @@ namespace NewtonHouse.Core.Dtos.People;
         public DateTime CreatedAt { get; set; }
         public bool IsActive { get; set; }
     }
-    public class CreateStaffDto
+    public class CreateTeacherDto
     {
         public string Firstname { get; set; }
         public string Lastname { get; set; }
         public string Email { get; set; }
         public string Username { get; set; }
         public string Password { get; set; }
-        public string UserRole { get; set; }
-        public string ContactNumber { get; set; }
-    }
-    public class UpdateStaffDto
+        public string UserRole { get; set; } = "Teacher";
+    public string ContactNumber { get; set; }
+    public List<TeacherSubjectAssignmentDto> Subjects { get; set; } = new();
+
+}
+public class TeacherSubjectAssignmentDto
+{
+    public int SubjectID { get; set; }
+    public int? GradeID { get; set; }      // optional — which grade they teach this subject to
+    public string? GroupName { get; set; } // optional — e.g. "A", "B", "Set 1"
+    public bool IsHOD { get; set; } = false;
+}
+public class UpdateStaffDto
     {
         public int StaffID { get; set; }
         public string Firstname { get; set; }
