@@ -59,18 +59,14 @@ public class AcademicController(ApiClient _api, ILogger<AcademicController> logg
         catch (HttpRequestException ex) { _logger.LogWarning(ex, "Could not load header for student {StudentId}", studentId); }
     }
 
-    // --- LIMITED ACCESS (Student / Parent can view these) ---
-
     public async Task<IActionResult> Index(int? studentId)
     {
-        // 1.ADMIN: Show global assessments list
         if (User.IsInRole("Admin") && !studentId.HasValue)
         {
             var allAssessments = await _api.GetAsync<List<AssessmentDto>>("api/academic/assessments");
             return View("AllAssessments", allAssessments ?? new List<AssessmentDto>());
         }
 
-        // 2. TEACHER: If no student is selected, show the "My Students" list
         if ((User.IsInRole("Teacher") || User.IsInRole("HeadOfDepartment")) && !studentId.HasValue)
         {
             var userIdStr = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
@@ -81,7 +77,6 @@ public class AcademicController(ApiClient _api, ILogger<AcademicController> logg
             }
         }
 
-        // 3. STUDENT/PARENT (or Teacher viewing a specific student): Show the standard overview
         var id = await ResolveIdAsync(studentId);
         var redirect = RedirectIfNoStudent(id);
         if (redirect != null) return redirect;
@@ -112,11 +107,8 @@ public class AcademicController(ApiClient _api, ILogger<AcademicController> logg
         var id = await ResolveIdAsync(studentId);
         var redirect = RedirectIfNoStudent(id);
         if (redirect != null) return redirect;
-
         await LoadHeaderAsync(id.Value);
-
         ViewBag.ApiBaseUrl = _configuration["ApiBaseUrl"]?.TrimEnd('/');
-
         var data = await _api.GetAsync<List<ReportCardSummaryDto>>($"api/academic/student/{id}/report-cards");
         return View(data ?? []);
     }
@@ -137,7 +129,29 @@ public class AcademicController(ApiClient _api, ILogger<AcademicController> logg
         return View(data ?? []);
     }
 
-    // --- TIMETABLE (NEW) ---
+    public async Task<IActionResult> Subjects(int? studentId)
+    {
+        var id = await ResolveIdAsync(studentId); var redirect = RedirectIfNoStudent(id); if (redirect != null) return redirect;
+        await LoadHeaderAsync(id.Value);
+        var data = await _api.GetAsync<List<SubjectSummaryDto>>($"api/academic/student/{id}/subjects");
+        return View(data ?? []);
+    }
+
+    public async Task<IActionResult> Teachers(int? studentId)
+    {
+        var id = await ResolveIdAsync(studentId); var redirect = RedirectIfNoStudent(id); if (redirect != null) return redirect;
+        await LoadHeaderAsync(id.Value);
+        var data = await _api.GetAsync<List<TeacherSummaryDto>>($"api/academic/student/{id}/teachers");
+        return View(data ?? []);
+    }
+
+    public async Task<IActionResult> Trends(int? studentId)
+    {
+        var id = await ResolveIdAsync(studentId); var redirect = RedirectIfNoStudent(id); if (redirect != null) return redirect;
+        await LoadHeaderAsync(id.Value);
+        var data = await _api.GetAsync<List<AcademicTrendPointDto>>($"api/academic/student/{id}/trends");
+        return View(data ?? []);
+    }
 
     public async Task<IActionResult> Timetable(int? studentId)
     {
@@ -192,8 +206,6 @@ public class AcademicController(ApiClient _api, ILogger<AcademicController> logg
         }
     }
 
-    // --- RESTRICTED ACCESS (Only Teachers and HODs can view these actions) ---
-
     [Authorize(Roles = "Teacher,HeadOfDepartment")]
     public async Task<IActionResult> MarkEntryList()
     {
@@ -239,7 +251,6 @@ public class AcademicController(ApiClient _api, ILogger<AcademicController> logg
         catch (HttpRequestException) { return Json(new { success = false, error = "Could not save marks." }); }
     }
 
-    // ONLY HOD CAN CREATE ASSESSMENTS
     [HttpGet, Authorize(Roles = "HeadOfDepartment")]
     public async Task<IActionResult> CreateAssessment(int? studentId)
     {
@@ -260,8 +271,6 @@ public class AcademicController(ApiClient _api, ILogger<AcademicController> logg
         }
         catch (HttpRequestException) { ModelState.AddModelError("", "Could not create assessment."); await PopulateAssessmentDropdownsAsync(); return View(dto); }
     }
-
-    // --- HELPERS ---
 
     private async Task PopulateAssessmentDropdownsAsync()
     {

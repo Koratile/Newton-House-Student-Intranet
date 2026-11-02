@@ -151,9 +151,6 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
         return Ok(ApiResponse<IEnumerable<AssessmentDto>>.Ok(assessments));
     }
 
-    // =========================================================
-    // RESTRICTED: ONLY HOD CAN CREATE ASSESSMENTS
-    // =========================================================
     [HttpPost("assessments")]
     [Authorize(Roles = "HeadOfDepartment")]
     public async Task<ActionResult<ApiResponse<AssessmentDto>>> CreateAssessment([FromBody] CreateAssessmentDto dto)
@@ -525,4 +522,4 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
         >= 7 and <= 9 => TermPeriods.Term3,
         _ => TermPeriods.Term4
     };
-}   
+}
