@@ -23,7 +23,7 @@ public class WellnessController : ControllerBase
         var notes = await _context.SupportNotes.AsNoTracking().Where(n => n.StudentID == studentId)
             .Where(n => n.Visibility != SupportNoteVisibilities.Private || User.IsInRole(UserRoles.Admin) || User.IsInRole(UserRoles.HeadOfDepartment))
             .OrderByDescending(n => n.CreatedAt)
-            .Select(n => new LearningSupportUpdateDto { UpdateID = n.SupportNoteID, StudentID = n.StudentID, Title = n.Category != null ? n.Category.DisplayName : "Support Note", CategoryID = n.CategoryID ?? 0, Update = n.NoteText, SupportStaff = n.AuthorStaff.User.FullName, DatePosted = n.CreatedAt }).ToListAsync();
+            .Select(n => new LearningSupportUpdateDto { UpdateID = n.NoteID, StudentID = n.StudentID, Title = n.Category != null ? n.Category.DisplayName : "Support Note", CategoryID = n.CategoryID ?? 0, Update = n.NoteText, SupportStaff = n.AuthorStaff.User.FullName, DatePosted = n.CreatedAt }).ToListAsync();
         return Ok(ApiResponse<IEnumerable<LearningSupportUpdateDto>>.Ok(notes));
     }
 

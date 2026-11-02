@@ -208,10 +208,9 @@ public class AcademicController(ApiClient _api, ILogger<AcademicController> logg
         await PopulateTimetableDropdownsAsync();
         return View(new CreateTimetableDto
         {
-            DayOfWeek = DayOfWeek.Monday,
-            Period = Period.P1,
-            StartTime = new TimeOnly(8, 0),
-            EndTime = new TimeOnly(8, 45)
+            DayOfWeek = (byte)DayOfWeek.Monday,
+            Period = (byte)Period.P1,
+            
         });
     }
 

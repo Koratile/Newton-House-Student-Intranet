@@ -56,16 +56,16 @@ public class AcademicsService(DBContext db) : IAcademicsService
             throw new UnauthorizedAccessException("Only HODs and Admins can create assessments.");
         }
 
-        if (dto.DueDate.HasValue && dto.DueDate < dto.AssessmentDate)
+        if (dto.DueDate.HasValue && dto.DueDate < dto.DueDate)
             throw new InvalidOperationException("Due date cannot be before the assessment date.");
 
         var assessment = new Assessment
         {
-            Title = dto.AssessmentName.Trim(),
+            Title = dto.Title.Trim(),
             AssessmentTypeID = dto.AssessmentTypeID,
             AssessmentStatusID = AssessmentStatusCodes.Draft,
             DueDate = dto.DueDate,
-            TotalMark = dto.TotalMarks,
+            TotalMark = dto.TotalMark,
             GradeID = dto.GradeID,
             SubjectID = dto.SubjectID,
             CreatedByStaffID = staff.StaffID,
@@ -238,7 +238,7 @@ public class AcademicsService(DBContext db) : IAcademicsService
     private static AssessmentDto MapToDto(Assessment a) => new()
     {
         AssessmentID = a.AssessmentID,
-        AssessmentName = a.Title,
+        Title = a.Title,
         AssessmentTypeID = a.AssessmentTypeID,
         AssessmentTypeCode = a.AssessmentType?.Code,
         AssessmentTypeName = a.AssessmentType?.DisplayName,
@@ -246,7 +246,7 @@ public class AcademicsService(DBContext db) : IAcademicsService
         AssessmentStatusCode = a.AssessmentStatus?.Code,
         AssessmentStatusName = a.AssessmentStatus?.DisplayName,
         DueDate = a.DueDate,
-        TotalMarks = (decimal)a.TotalMark,
+        TotalMark = (decimal)a.TotalMark,
         GradeID = a.GradeID,
         GradeName = $"{a.Grade?.GradeLevel}",
         SubjectID = a.SubjectID,

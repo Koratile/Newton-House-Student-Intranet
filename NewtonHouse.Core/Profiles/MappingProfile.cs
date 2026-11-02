@@ -234,7 +234,7 @@ public class MappingProfile : Profile
         CreateMap<AssessmentResult, AssessmentResultDto>()
             .ForMember(d => d.StudentName,
                 o => o.MapFrom(r => r.Student.User.FullName))
-            .ForMember(d => d.TotalMarks,
+            .ForMember(d => d.TotalMark,
                 o => o.MapFrom(r => r.Assessment != null ? r.Assessment.TotalMark : 0));
 
         CreateMap<CreateAssessmentDto, Assessment>()
@@ -313,7 +313,7 @@ public class MappingProfile : Profile
                 o => o.MapFrom(h => h.Subject != null ? h.Subject.Description : null))
             .ForMember(d => d.GradeName,
                 o => o.MapFrom(h => h.Grade != null ? h.Grade.GradeLevel : null))
-            .ForMember(d => d.AssignedByStaffName,
+            .ForMember(d => d.StaffName,
                 o => o.MapFrom(h => h.Staff != null ? h.Staff.User.FullName : null));
 
         CreateMap<CreateHomeworkDto, Homework>()

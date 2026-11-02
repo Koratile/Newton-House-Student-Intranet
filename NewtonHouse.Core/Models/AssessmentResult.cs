@@ -14,6 +14,7 @@ public partial class AssessmentResult
     public int StudentID { get; set; }
 
     public decimal? Mark { get; set; }
+    public DateTime RecordedAt { get; set; }
 
     public virtual Assessment Assessment { get; set; }
 

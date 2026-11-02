@@ -54,6 +54,7 @@ public partial class DBContext(DbContextOptions<DBContext> options) : DbContext(
     public virtual DbSet<vw_StudentConsentCurrent> vw_StudentConsentCurrents { get; set; }
     public virtual DbSet<vw_StudentPendingConsent> vw_StudentPendingConsents { get; set; }
     public virtual DbSet<vw_StudentWellnessSummary> vw_StudentWellnessSummaries { get; set; }
+    public virtual DbSet<CalendarEvent> CalendarEvents { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -773,6 +774,25 @@ public partial class DBContext(DbContextOptions<DBContext> options) : DbContext(
         {
             entity.HasNoKey().ToView("vw_StudentWellnessSummary");
             entity.Property(e => e.StudentName).IsRequired().HasMaxLength(301);
+        });
+
+        modelBuilder.Entity<CalendarEvent>(entity =>
+        {
+            entity.HasKey(e => e.EventID).HasName("PK_CalendarEvent");
+            entity.ToTable("CalendarEvent");
+            entity.Property(e => e.Title).IsRequired().HasMaxLength(150);
+            entity.Property(e => e.EventType).HasMaxLength(30);
+            entity.Property(e => e.Subtitle).HasMaxLength(255);
+            entity.Property(e => e.Color).HasMaxLength(20);
+            entity.Property(e => e.Location).HasMaxLength(200);
+            entity.Property(e => e.IsPublic).HasDefaultValue(true);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysutcdatetime())");
+
+            entity.HasOne(e => e.CreatedByStaff)
+                  .WithMany()
+                  .HasForeignKey(e => e.CreatedByStaffID)
+                  .OnDelete(DeleteBehavior.SetNull)
+                  .HasConstraintName("FK_CalendarEvent_Staff");
         });
 
         OnModelCreatingPartial(modelBuilder);

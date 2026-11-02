@@ -13,5 +13,6 @@ public partial class AssessmentType
 
     public string DisplayName { get; set; }
 
+    public short SortOrder { get; set; }
     public virtual ICollection<Assessment> Assessments { get; set; } = new List<Assessment>();
 }
