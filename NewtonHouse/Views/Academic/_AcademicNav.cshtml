@@ -11,10 +11,12 @@
 
 <div class="academic-tabs">
     <a asp-controller="Academic" asp-action="Index" asp-all-route-data="routeValues" class="@Active("Index")">Overview</a>
-    <a asp-controller="Academic" asp-action="Timetable" class="@Active("Timetable")">Timetable</a>
 
     @if (hasStudent || User.IsInRole("Student") || User.IsInRole("Parent"))
     {
+        @* Timetable is one learner's class timetable, so staff only see it on a learner's profile.
+           studentId is passed along so the page knows which learner to show. *@
+        <a asp-controller="Academic" asp-action="Timetable" asp-all-route-data="routeValues" class="@Active("Timetable")">Timetable</a>
         <a asp-controller="Academic" asp-action="Subjects" asp-all-route-data="routeValues" class="@Active("Subjects")">Subjects</a>
         <a asp-controller="Academic" asp-action="Marks" asp-all-route-data="routeValues" class="@Active("Marks")">Marks</a>
         <a asp-controller="Academic" asp-action="Teachers" asp-all-route-data="routeValues" class="@Active("Teachers")">Teachers</a>
