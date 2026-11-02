@@ -1,8 +1,11 @@
 @using System.Text.Json
 @{
     var data = ViewBag.Data as JsonElement?;
-    var totalMarks = data?.GetProperty("totalMarks").GetInt32() ?? 100;
+    var totalMarks = data?.GetProperty("totalMarks").GetDecimal() ?? 100;
     ViewData["Title"] = "Enter Marks";
+
+    // Only Teachers and HODs can actually save marks
+    var canEditMarks = User.IsInRole("Teacher") || User.IsInRole("HeadOfDepartment");
 }
 
 <div class="academic-page">
@@ -47,15 +50,23 @@
                                            min="0"
                                            max="@totalMarks"
                                            step="0.5"
-                                           style="max-width:120px" />
+                                           style="max-width:120px"
+                                    @(canEditMarks ? "" : "disabled") /> <!-- Disabled for Admin -->
                                 </td>
                             </tr>
                         }
                     </tbody>
                 </table>
 
-                <button type="button" onclick="saveMarks()" class="btn btn-primary mt-3">Save All Marks</button>
-                <span id="saveStatus" class="text-muted ms-3"></span>
+                @if (canEditMarks)
+                {
+                    <button type="button" onclick="saveMarks()" class="btn btn-primary mt-3">Save All Marks</button>
+                    <span id="saveStatus" class="text-muted ms-3"></span>
+                }
+                else
+                {
+                    <p class="text-muted mt-3"><em>You are viewing this in read-only mode. Only Teachers and HODs can edit marks.</em></p>
+                }
             }
         </div>
     </div>
@@ -71,7 +82,8 @@
 
             document.getElementById('saveStatus').textContent = 'Saving...';
 
-            const res = await fetch(`/MarkEntry/Save?assessmentId=@ViewBag.AssessmentID`, {
+            // The AcademicController handles saving marks for Teachers/HODs
+            const res = await fetch(`/Academic/SaveMarks?assessmentId=@ViewBag.AssessmentID`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
                 body: `marksJson=${encodeURIComponent(JSON.stringify(marks))}`

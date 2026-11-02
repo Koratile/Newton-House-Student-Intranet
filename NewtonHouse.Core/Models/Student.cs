@@ -9,9 +9,6 @@ public partial class Student
 {
     public int StudentID { get; set; }
     //===========HUMAN READABLE STUDENT NUMBER======ReadOnly=====//
-    // FORMAT: 'ST' + DOB(yyMMdd) + StudentID (safty 4-digit padding)
-    // EXAMPLE: ST0401010001 ======== Extreme: ST9912319999
-    // Grows to 13 chars past StudentID 9999 — no error, only a length change.
     public string StudentNumber => $"ST{StudentID:D4}";
     public int UserID { get; set; }
 

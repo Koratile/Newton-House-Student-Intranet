@@ -78,7 +78,9 @@ public class AdminController(ApiClient _api, ILogger<AdminController> logger) : 
         catch (HttpRequestException ex)
         {
             _logger.LogError(ex, "Enrolment failed for {StudentName}", dto.Firstname);
-            ModelState.AddModelError("", "Could not enrol student. Check the details and try again.");
+
+            // EXPOSED THE EXACT API ERROR HERE
+            ModelState.AddModelError("", "API Error: " + ex.Message);
 
             var grades = await _api.GetAsync<List<GradeDto>>("api/academic/grades");
             ViewBag.Grades = grades ?? new List<GradeDto>();
@@ -138,7 +140,7 @@ public class AdminController(ApiClient _api, ILogger<AdminController> logger) : 
                 subjectID = subjectId,
                 gradeID = gradeId,
                 isHOD = isHod,
-                groupName = groupName // Pass the group name
+                groupName = groupName
             };
             await _api.PostAsync<object, object>("api/admin/allocations/teacher", payload);
             TempData["Success"] = "Teacher allocated.";
@@ -161,7 +163,6 @@ public class AdminController(ApiClient _api, ILogger<AdminController> logger) : 
             var student = await _api.GetAsync<StudentDto>($"api/people/students/{studentId}");
             var allSubjects = await _api.GetAsync<List<SubjectDto>>("api/academic/subjects");
 
-            // Get the subjects the student is ALREADY enrolled in
             var enrolledSubjects = await _api.GetAsync<List<StudentSubjectDto>>($"api/academic/student/{studentId}/subjects");
 
             var enrolledIds = enrolledSubjects?.Select(s => s.SubjectID).ToHashSet() ?? new HashSet<int>();

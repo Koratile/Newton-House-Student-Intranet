@@ -1,0 +1,50 @@
+﻿@model NewtonHouse.Core.Dtos.Dashboard.DashboardStatsDto
+@{
+    ViewData["Title"] = "HOD Dashboard";
+}
+
+<div class="dash-head">
+    <h1>Department Dashboard</h1>
+    <p>Welcome, @Model.FullName. Here is your department overview.</p>
+</div>
+
+<div class="stat-row">
+    <div class="stat-tile">
+        <div class="n">@Model.ClassesToday</div>
+        <div class="l">Classes Today</div>
+    </div>
+    <div class="stat-tile">
+        <div class="n text-warning">@Model.PendingMarking</div>
+        <div class="l">Pending Approvals</div>
+    </div>
+</div>
+
+<div class="dash-grid">
+    <!-- Pending Approvals Card -->
+    <section class="dash-card wide">
+        <h2>Mark Approvals Required</h2>
+        <div class="dash-card-body">
+            @if (Model.PendingMarking > 0)
+            {
+                <p class="text-muted">You have <strong>@Model.PendingMarking</strong> assessment(s) waiting for your approval.</p>
+                <div class="card-actions">
+                    <a asp-controller="Academic" asp-action="EnterMarks" class="dash-btn">Go to Mark Entry &rsaquo;</a>
+                </div>
+            }
+            else
+            {
+                <p class="ac-muted">All caught up! No pending mark approvals for your subjects.</p>
+            }
+        </div>
+    </section>
+
+    <!-- Quick Links -->
+    <section class="dash-card">
+        <h2>Quick Actions</h2>
+        <div class="dash-card-body">
+            <a class="notice-item" asp-controller="Academic" asp-action="CreateAssessment"><span class="sq-gold"></span>Create Assessment</a>
+            <a class="notice-item" asp-controller="Academic" asp-action="Index"><span class="sq-gold"></span>My Students</a>
+            <a class="notice-item" asp-controller="Operations" asp-action="CreateNotice"><span class="sq-gold"></span>Post a Notice</a>
+        </div>
+    </section>
+</div>

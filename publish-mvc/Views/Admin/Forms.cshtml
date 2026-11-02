@@ -1,0 +1,61 @@
+﻿@using NewtonHouse.Core.Dtos.Consent
+@model IReadOnlyList<ConsentFormDto>
+@{
+    ViewData["Title"] = "Manage Forms";
+}
+
+<div class="dash-head d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1>Manage Consent Forms</h1>
+        <p class="text-muted">Review the structure of all available forms. Parents fill these in via their portal.</p>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary">Back to Admin Tools</a>
+</div>
+
+<div class="dash-card">
+    <div class="dash-card-body">
+        <table class="ac-table">
+            <thead>
+                <tr>
+                    <th>Form</th>
+                    <th>Category</th>
+                    <th>Required Fields</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var form in Model)
+                {
+                    <tr>
+                        <td>
+                            <strong>@form.Icon @form.Title</strong>
+                            <div class="text-muted small">@form.Description</div>
+                        </td>
+                        <td>@form.Category</td>
+                        <td>
+                            <ul class="list-unstyled mb-0 small">
+                                @foreach (var field in form.Fields)
+                                {
+                                    <li>
+                                        <span class="badge bg-light text-dark border me-1">@field.Type</span>
+                                        @field.Label @(field.IsRequired ? "*" : "")
+                                    </li>
+                                }
+                            </ul>
+                        </td>
+                        <td>
+                            @if (string.IsNullOrEmpty(form.ConsentCode))
+                            {
+                                <span class="badge bg-secondary">Not Signable</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-success">Active</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

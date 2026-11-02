@@ -1,5 +1,5 @@
-@using NewtonHouse.Core.Data
-@model IEnumerable<NewtonHouse.ViewModels.ReportCardSummary>
+@using NewtonHouse.Core.Dtos.Academic
+@model List<ReportCardSummaryDto>
 @{
     ViewData["Title"] = "Report Cards";
 
@@ -61,21 +61,24 @@
                     {
                         <tr>
                             <td><strong style="color:#2b2f33;">Term @(r.Term)</strong></td>
-                            <td>@r.Year</td>
-                            <td>@r.Grade</td>
-                            <td>@r.AverageMark.ToString("0.#")%</td>
-                            <td>@r.ClassTeacher</td>
-                            <td><span class="badge-ac @StatusClass(r.Status)">@StatusText(r.Status)</span></td>
-                            <td>@r.DateIssued.ToString("dd MMM yyyy")</td>
+                            <td>@r.AcademicYear</td>
+                            <td>@r.GradeName</td>
+                            <td>@(r.OverallAverage?.ToString("0.0") ?? "—"))</td>
+                                <td>@r.ClassTeacherName</td>
+                                <td><span class="badge-ac @StatusClass(r.StatusCode)">@StatusText(r.StatusCode)</span></td>
+                                <td>@r.PublishedAt?.ToString("dd MMM yyyy") ?? "—")</td>
                             <td>
-                                @if (r.Status == ReportCardStatuses.Draft)
+                                    @if (r.StatusCode == ReportCardStatuses.Draft)
                                 {
                                     <span class="ac-muted">In progress</span>
                                 }
                                 else
                                 {
-                                    <a class="ac-btn" href="#">View</a>
-                                    <a class="ac-btn ac-btn-outline" href="#">Download</a>
+                                        <a class="ac-btn ac-btn-outline"
+                                           href="@(ViewBag.ApiBaseUrl)/api/academic/report-cards/@r.ReportCardID/download"
+                                           target="_blank">
+                                            Download PDF
+                                        </a>
                                 }
                             </td>
                         </tr>

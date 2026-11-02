@@ -34,15 +34,9 @@ public class AdminService(DBContext context) : IAdminService
         await using var tx = await _context.Database.BeginTransactionAsync();
         try
         {
-            int nextStudentId = await _context.Database
-                .SqlQueryRaw<int>("SELECT IDENT_CURRENT('Student') + 1")
-                .FirstOrDefaultAsync();
-
-            string studentNumber = $"ST{nextStudentId:D4}";
-
             var user = new AppUser
             {
-                Username = studentNumber,
+                Username = $"pending_{Guid.NewGuid():N}",
                 PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password, workFactor: 12),
                 Firstname = dto.Firstname.Trim(),
                 Lastname = dto.Lastname.Trim(),
@@ -68,6 +62,10 @@ public class AdminService(DBContext context) : IAdminService
                 HomeLanguage = dto.HomeLanguage?.Trim()
             };
             _context.Students.Add(student);
+            await _context.SaveChangesAsync();
+
+            var studentNumber = $"ST{student.StudentID:D4}";
+            user.Username = studentNumber;
             await _context.SaveChangesAsync();
 
             if (dto.SubjectIDs is { Count: > 0 })
@@ -123,7 +121,61 @@ public class AdminService(DBContext context) : IAdminService
             if (existingParentUser != null)
             {
                 parentProfile = await _context.Parents.FirstOrDefaultAsync(p => p.UserID == existingParentUser.UserID);
-                if (parentProfile == null) throw new InvalidOperationException("Parent user exists but profile is missing.");
+
+                // ---- SELF-HEAL: orphaned AppUser with no Parent profile ----
+                if (parentProfile == null)
+                {
+                    parentProfile = new Parent
+                    {
+                        UserID = existingParentUser.UserID,
+                        Relationship = dto.ParentRelationship ?? "Guardian",
+                        ContactNumber = dto.ParentPhone,
+                        IDNumber = dto.ParentIDNumber?.Trim(),
+                        IsActive = true,
+                        CreatedAt = DateTime.UtcNow
+                    };
+                    _context.Parents.Add(parentProfile);
+                    await _context.SaveChangesAsync();
+
+                    if (!string.IsNullOrWhiteSpace(dto.ParentAddressLine1))
+                    {
+                        _context.ParentAddresses.Add(new ParentAddress
+                        {
+                            ParentID = parentProfile.ParentID,
+                            AddressType = "Home",
+                            Line1 = dto.ParentAddressLine1,
+                            Line2 = dto.ParentAddressLine2,
+                            Suburb = dto.ParentAddressSuburb,
+                            City = dto.ParentAddressCity,
+                            Province = dto.ParentAddressProvince,
+                            PostalCode = dto.ParentAddressPostalCode,
+                            Country = "South Africa",
+                            IsPrimary = true,
+                            ModifiedAt = DateTime.UtcNow
+                        });
+                        await _context.SaveChangesAsync();
+                    }
+                }
+                // If the address is missing on an existing parent, add it
+                else if (!string.IsNullOrWhiteSpace(dto.ParentAddressLine1)
+                    && !await _context.ParentAddresses.AnyAsync(a => a.ParentID == parentProfile.ParentID))
+                {
+                    _context.ParentAddresses.Add(new ParentAddress
+                    {
+                        ParentID = parentProfile.ParentID,
+                        AddressType = "Home",
+                        Line1 = dto.ParentAddressLine1,
+                        Line2 = dto.ParentAddressLine2,
+                        Suburb = dto.ParentAddressSuburb,
+                        City = dto.ParentAddressCity,
+                        Province = dto.ParentAddressProvince,
+                        PostalCode = dto.ParentAddressPostalCode,
+                        Country = "South Africa",
+                        IsPrimary = true,
+                        ModifiedAt = DateTime.UtcNow
+                    });
+                    await _context.SaveChangesAsync();
+                }
             }
             else
             {
@@ -149,25 +201,40 @@ public class AdminService(DBContext context) : IAdminService
                     UserID = parentUser.UserID,
                     Relationship = dto.ParentRelationship ?? "Guardian",
                     ContactNumber = dto.ParentPhone,
+                    IDNumber = dto.ParentIDNumber?.Trim(),
                     IsActive = true,
                     CreatedAt = DateTime.UtcNow
                 };
                 _context.Parents.Add(parentProfile);
                 await _context.SaveChangesAsync();
+
+                if (!string.IsNullOrWhiteSpace(dto.ParentAddressLine1))
+                {
+                    var address = new ParentAddress
+                    {
+                        ParentID = parentProfile.ParentID,
+                        AddressType = "Home",
+                        Line1 = dto.ParentAddressLine1,
+                        Line2 = dto.ParentAddressLine2,
+                        Suburb = dto.ParentAddressSuburb,
+                        City = dto.ParentAddressCity,
+                        Province = dto.ParentAddressProvince,
+                        PostalCode = dto.ParentAddressPostalCode,
+                        Country = "South Africa",
+                        IsPrimary = true,
+                        ModifiedAt = DateTime.UtcNow
+                    };
+                    _context.ParentAddresses.Add(address);
+                    await _context.SaveChangesAsync();
+                }
             }
 
             // =========================================================
             // STEP 2: CREATE THE STUDENT
             // =========================================================
-            int nextStudentId = await _context.Database
-                .SqlQueryRaw<int>("SELECT IDENT_CURRENT('Student') + 1")
-                .FirstOrDefaultAsync();
-
-            string studentNumber = $"ST{nextStudentId:D4}";
-
             var studentUser = new AppUser
             {
-                Username = studentNumber,
+                Username = $"pending_{Guid.NewGuid():N}",
                 PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password, workFactor: 12),
                 Firstname = dto.Firstname.Trim(),
                 Lastname = dto.Lastname.Trim(),
@@ -193,6 +260,10 @@ public class AdminService(DBContext context) : IAdminService
                 HomeLanguage = dto.HomeLanguage?.Trim()
             };
             _context.Students.Add(student);
+            await _context.SaveChangesAsync();
+
+            var studentNumber = $"ST{student.StudentID:D4}";
+            studentUser.Username = studentNumber;
             await _context.SaveChangesAsync();
 
             // =========================================================
@@ -303,7 +374,6 @@ public class AdminService(DBContext context) : IAdminService
 
             foreach (var subjectId in validSubjectIds.Distinct())
             {
-                // Get the GroupName from the dictionary, or default to null
                 var groupName = dto.GroupNames != null && dto.GroupNames.ContainsKey(subjectId) ? dto.GroupNames[subjectId] : null;
 
                 _context.StudentSubjects.Add(new StudentSubject

@@ -37,6 +37,10 @@
         </ul>
 
         <form asp-action="EnrolWizard" method="post">
+
+            <!-- ADDED: This will show any validation errors from the API (e.g. "Email already exists") -->
+            <div asp-validation-summary="All" class="alert alert-danger" style="display: @(ViewData.ModelState.ErrorCount > 0 ? "block" : "none");"></div>
+
             <div class="tab-content" id="enrolTabsContent">
 
                 <!-- ============================================== -->
@@ -56,9 +60,9 @@
                     </div>
 
                     <div id="siblingInputDiv" class="mt-3 d-none">
-                        <label asp-for="ExistingSiblingId" class="form-label">Enter the existing sibling's Student Number (e.g. ST0401010001):</label>
+                        <label asp-for="ExistingSiblingId" class="form-label">Enter the existing sibling's Student Number (e.g. ST00001):</label>
                         <div class="input-group">
-                            <input asp-for="ExistingSiblingId" class="form-control" id="SiblingNumberInput" placeholder="e.g. ST0401010001" />
+                            <input asp-for="ExistingSiblingId" class="form-control" id="SiblingNumberInput" placeholder="e.g. ST00001" />
                             <button type="button" class="btn btn-primary" onclick="fetchParentInfo()">Fetch Parent Info</button>
                         </div>
                     </div>
@@ -99,6 +103,11 @@
                             <span asp-validation-for="ParentPhone" class="text-danger"></span>
                         </div>
                         <div class="col-md-6 mb-3">
+                            <label asp-for="ParentIDNumber" class="form-label">SA ID *</label>
+                            <input asp-for="ParentIDNumber" class="form-control" id="ParentIDNumber" />
+                            <span asp-validation-for="ParentIDNumber" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
                             <label asp-for="ParentRelationship" class="form-label">Relationship *</label>
                             <select asp-for="ParentRelationship" class="form-select">
                                 <option value="">-- Select --</option>
@@ -114,6 +123,51 @@
                             <input asp-for="ParentPassword" class="form-control" type="password" placeholder="e.g. Parent@123" />
                             <span asp-validation-for="ParentPassword" class="text-danger"></span>
                             <small class="text-muted">Required only if creating a new parent account.</small>
+                        </div>
+                    </div>
+
+                    <!-- Address Info Section -->
+                    <h5 class="mt-4 mb-3 text-primary">Address Information</h5>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label asp-for="ParentAddressLine1" class="form-label">Address Line 1 *</label>
+                            <input asp-for="ParentAddressLine1" class="form-control" placeholder="e.g. 123 Sandton Drive" />
+                            <span asp-validation-for="ParentAddressLine1" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="ParentAddressLine2" class="form-label">Address Line 2</label>
+                            <input asp-for="ParentAddressLine2" class="form-control" placeholder="Apartment, suite, etc." />
+                        </div>
+                        <div class="col-md-3">
+                            <label asp-for="ParentAddressSuburb" class="form-label">Suburb *</label>
+                            <input asp-for="ParentAddressSuburb" class="form-control" placeholder="e.g. Sandton" />
+                            <span asp-validation-for="ParentAddressSuburb" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-3">
+                            <label asp-for="ParentAddressCity" class="form-label">City *</label>
+                            <input asp-for="ParentAddressCity" class="form-control" placeholder="e.g. Johannesburg" />
+                            <span asp-validation-for="ParentAddressCity" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-3">
+                            <label asp-for="ParentAddressProvince" class="form-label">Province *</label>
+                            <select asp-for="ParentAddressProvince" class="form-select">
+                                <option value="">-- Select --</option>
+                                <option value="Gauteng">Gauteng</option>
+                                <option value="Western Cape">Western Cape</option>
+                                <option value="KwaZulu-Natal">KwaZulu-Natal</option>
+                                <option value="Eastern Cape">Eastern Cape</option>
+                                <option value="Free State">Free State</option>
+                                <option value="Limpopo">Limpopo</option>
+                                <option value="Mpumalanga">Mpumalanga</option>
+                                <option value="North West">North West</option>
+                                <option value="Northern Cape">Northern Cape</option>
+                            </select>
+                            <span asp-validation-for="ParentAddressProvince" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-3">
+                            <label asp-for="ParentAddressPostalCode" class="form-label">Postal Code *</label>
+                            <input asp-for="ParentAddressPostalCode" class="form-control" placeholder="e.g. 2196" maxlength="10" />
+                            <span asp-validation-for="ParentAddressPostalCode" class="text-danger"></span>
                         </div>
                     </div>
 
@@ -173,6 +227,51 @@
                         </div>
                     </div>
 
+                    <!-- Demographics Section -->
+                    <h5 class="mt-4 mb-3 text-primary">Demographics</h5>
+                    <div class="row mb-3">
+                        <div class="col-md-4">
+                            <label asp-for="IDNumber" class="form-label">SA ID Number</label>
+                            <input asp-for="IDNumber" class="form-control" maxlength="13" inputmode="numeric" />
+                            <span asp-validation-for="IDNumber" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-2">
+                            <label asp-for="Gender" class="form-label">Gender</label>
+                            <select asp-for="Gender" class="form-select">
+                                <option value="">-- Select --</option>
+                                <option value="Male">Male</option>
+                                <option value="Female">Female</option>
+                                <option value="Other">Other</option>
+                                <option value="PreferNotToSay">Prefer not to say</option>
+                            </select>
+                            <span asp-validation-for="Gender" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-3">
+                            <label asp-for="Ethnicity" class="form-label">Ethnicity</label>
+                            <input asp-for="Ethnicity" class="form-control" />
+                            <span asp-validation-for="Ethnicity" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-3">
+                            <label asp-for="HomeLanguage" class="form-label">Home Language</label>
+                            <select asp-for="HomeLanguage" class="form-select">
+                                <option value="">-- Select --</option>
+                                <option value="English">English</option>
+                                <option value="Afrikaans">Afrikaans</option>
+                                <option value="isiZulu">isiZulu</option>
+                                <option value="isiXhosa">isiXhosa</option>
+                                <option value="Sesotho">Sesotho</option>
+                                <option value="Setswana">Setswana</option>
+                                <option value="Sepedi">Sepedi</option>
+                                <option value="Xitsonga">Xitsonga</option>
+                                <option value="siSwati">siSwati</option>
+                                <option value="Tshivenda">Tshivenda</option>
+                                <option value="isiNdebele">isiNdebele</option>
+                                <option value="Other">Other</option>
+                            </select>
+                            <span asp-validation-for="HomeLanguage" class="text-danger"></span>
+                        </div>
+                    </div>
+
                     <div class="mt-4 d-flex justify-content-between">
                         <button type="button" class="btn btn-secondary" onclick="goToTab('parent')">&lsaquo; Back</button>
                         <button type="submit" class="btn btn-success">Enrol Student</button>
@@ -215,28 +314,21 @@
                 const response = await fetch(`/Admin/GetParentByStudentNumber?studentNumber=${studentNumber}`);
                 const data = await response.json();
 
-                // The API wraps the data in an ApiResponse, so we check the 'success' property
                 if (data && data.success && data.data) {
                     const parent = data.data;
 
-                    // Populate the fields
                     document.getElementById('ParentFirstname').value = parent.parentName || '';
                     document.getElementById('ParentLastname').value = parent.parentLast || '';
                     document.getElementById('ParentEmail').value = parent.email || '';
                     document.getElementById('ParentPhone').value = parent.phone || '';
 
-                    // Set the hidden ExistingParentID so the API knows not to create a duplicate
                     if (parent.parentID) {
                         document.getElementById('ExistingParentID').value = parent.parentID;
                     }
 
-                    // Optional: Lock the fields to prevent editing an existing parent's details
                     document.getElementById('ParentFirstname').readOnly = true;
                     document.getElementById('ParentLastname').readOnly = true;
                     document.getElementById('ParentEmail').readOnly = true;
-
-                    // Set relationship to an existing value (assuming the API returns it, or default to Guardian)
-                    // document.getElementById('ParentRelationship').value = parent.relationship || 'Guardian';
 
                     alert("Parent information loaded! You can now proceed to the Student Info tab.");
                     goToTab('parent');

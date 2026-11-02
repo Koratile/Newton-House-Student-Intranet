@@ -1,0 +1,60 @@
+﻿@using NewtonHouse.Core.Dtos.People
+@model List<StaffDto>
+@{
+    ViewData["Title"] = "Staff Directory";
+}
+
+<div class="dash-head d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1>Staff Directory</h1>
+        <p>Manage teachers, administrators, and support staff.</p>
+    </div>
+</div>
+
+@if (TempData["Success"] is string ok)
+{
+    <div class="nh-alert nh-alert-success" role="status">@ok</div>
+}
+@if (TempData["Error"] is string err)
+{
+    <div class="nh-alert nh-alert-danger" role="alert">@err</div>
+}
+
+<div class="dash-card">
+    <div class="dash-card-body">
+        <table class="ac-table">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Role</th>
+                    <th>Email</th>
+                    <th>Contact Number</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="4" class="text-center ac-muted">No staff members found.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var s in Model.OrderBy(x => x.Fullname))
+                    {
+                        <tr>
+                            <td><strong>@s.Fullname</strong></td>
+                            <td>
+                                <span class="badge-ac @(s.UserRole == "HeadOfDepartment" ? "badge-gold" : s.UserRole == "Admin" ? "badge-red" : "badge-blue")">
+                                    @s.UserRole
+                                </span>
+                            </td>
+                            <td><a href="mailto:@s.Email">@s.Email</a></td>
+                            <td>@(string.IsNullOrWhiteSpace(s.ContactNumber) ? "—" : s.ContactNumber)</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
