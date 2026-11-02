@@ -11,21 +11,17 @@ public partial class Grade
 
     public string GradeLevel { get; set; }
 
-    public string ClassSymbol { get; set; }
+    public virtual ICollection<Assessment> Assessments { get; set; } = new List<Assessment>();
 
-    public int? ClassTeacherStaffID { get; set; }
+    public virtual ICollection<Class> Classes { get; set; } = new List<Class>();
 
-    public virtual ICollection<Assessment> Assessments { get; set; } = [];
-
-    public virtual Staff ClassTeacherStaff { get; set; }
-
-    public virtual ICollection<Homework> Homeworks { get; set; } = [];
+    public virtual ICollection<Homework> Homeworks { get; set; } = new List<Homework>();
 
     public virtual ICollection<Media> Media { get; set; } = [];
 
-    public virtual ICollection<StaffSubject> StaffSubjects { get; set; } = [];
+    public virtual ICollection<Notice> Notices { get; set; } = [];
 
-    public virtual ICollection<Student> Students { get; set; } = [];
+    public virtual ICollection<StaffSubject> StaffSubjects { get; set; } = [];
 
     public virtual ICollection<Timetable> Timetables { get; set; } = [];
 

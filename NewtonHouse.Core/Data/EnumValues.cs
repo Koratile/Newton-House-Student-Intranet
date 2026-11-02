@@ -66,19 +66,6 @@ public static class UserRoles
     public static readonly string[] All = { Admin, Teacher, HeadOfDepartment, Student, Parent, Principal, VicePrincipal, Support };
 }
 
-public static class StaffMembers
-{
-    public const string Teacher = "Teacher";
-    public const string HeadOfDepartment = "HeadOfDepartment";
-    public const string Principal = "Principal";
-    public const string VicePrincipal = "VicePrincipal";
-    public const string Administrator = "Administrator";
-    public const string Support = "Support";
-
-    public static readonly string[] All =
-        { Teacher, HeadOfDepartment, Principal, VicePrincipal, Administrator, Support };
-}
-
 public static class SubjectTypes
 {
     public const string Core = "Core";

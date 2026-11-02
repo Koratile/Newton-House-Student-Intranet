@@ -9,11 +9,7 @@ public partial class Location
 {
     public int LocationID { get; set; }
 
-    public string LocationName { get; set; }
+    public string Name { get; set; }
 
-    public string LocationType { get; set; }
-
-    public string MapURL { get; set; }
-
-    public virtual ICollection<Timetable> Timetables { get; set; } = new List<Timetable>();
+    public string Description { get; set; }
 }

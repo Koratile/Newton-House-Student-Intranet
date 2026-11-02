@@ -102,8 +102,7 @@ public class ConsentService(DBContext db) : IConsentService
         {
             ConsentID = newConsent.ConsentID,
             ConsentTypeName = consentType.DisplayName,
-            SignedAt = newConsent.SignedAt,
-            IpAddress = newConsent.IpAddress,
+            SignedAt = (DateTime)newConsent.SignedAt,
             StudentName = student.User.FullName,
             ParentName = parent.User.FullName
         };
@@ -113,7 +112,7 @@ public class ConsentService(DBContext db) : IConsentService
     {
         var consent = await _db.StudentConsents
             .AsNoTracking()
-            .Include(c => c.ConsentType)
+            .Include(c => c.ConsentTypeID)
             .Include(c => c.Student).ThenInclude(s => s.User)
             .Include(c => c.SignedByParent).ThenInclude(p => p.User)
             .FirstOrDefaultAsync(c => c.ConsentID == consentId)

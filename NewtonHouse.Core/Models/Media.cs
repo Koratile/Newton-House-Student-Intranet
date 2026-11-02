@@ -26,4 +26,5 @@ public partial class Media
     public virtual Grade Grade { get; set; }
 
     public virtual Staff UploadedByStaff { get; set; }
+
 }
