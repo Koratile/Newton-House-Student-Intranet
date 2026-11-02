@@ -75,7 +75,7 @@ public class DashboardController(DBContext context, ILogger<DashboardController>
 
             if (studentId != 0)
             {
-                var student = await _context.Students.AsNoTracking().Where(s => s.StudentID == studentId).Select(s => new { s.StudentID, s.GradeID }).FirstOrDefaultAsync();
+                var student = await _context.Students.AsNoTracking().Where(s => s.StudentID == studentId).Select(s => new { s.StudentID, GradeID = s.Class.GradeID }).FirstOrDefaultAsync();
                 if (student != null)
                 {
                     dto.AttendanceRate = await _context.vw_StudentAttendanceRates.Where(v => v.StudentID == student.StudentID).Select(v => (double?)v.AttendanceRate).FirstOrDefaultAsync() ?? 0;
@@ -84,7 +84,7 @@ public class DashboardController(DBContext context, ILogger<DashboardController>
                     dto.UpcomingAssessments = await _context.Assessments
                         .Where(a => a.GradeID == student.GradeID && a.DueDate.HasValue && a.DueDate.Value >= today)
                         .OrderBy(a => a.DueDate).Take(3)
-                        .Select(a => new UpcomingAssessmentDto { Name = a.AssessmentName, Subject = a.Subject.Description, DueDate = a.DueDate })
+                        .Select(a => new UpcomingAssessmentDto { Name = a.Title, Subject = a.Subject.Description, DueDate = a.DueDate })
                         .ToListAsync();
 
                     dto.Notices = await _context.Notices.AsNoTracking()
@@ -98,7 +98,7 @@ public class DashboardController(DBContext context, ILogger<DashboardController>
                     dto.Timetable = await _context.Timetables.AsNoTracking()
                         .Where(t => t.GradeID == student.GradeID && t.DayOfWeek == nhDow)
                         .OrderBy(t => t.Period)
-                        .Select(t => new DashboardTimetableDto { Time = t.StartTime.ToString("HH:mm"), Subject = t.Subject.Description, Teacher = t.Staff.User.FullName })
+                        .Select(t => new DashboardTimetableDto {Subject = t.Subject.Description, Teacher = t.Staff.User.FullName })
                         .ToListAsync();
 
                     dto.Events = await _context.Notices.AsNoTracking()

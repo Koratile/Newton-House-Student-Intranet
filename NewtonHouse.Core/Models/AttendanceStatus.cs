@@ -13,5 +13,9 @@ public partial class AttendanceStatus
 
     public string DisplayName { get; set; }
 
+    public bool IsPresent { get; set; }
+
+    public short SortOrder { get; set; }
+
     public virtual ICollection<AttendanceRecord> AttendanceRecords { get; set; } = new List<AttendanceRecord>();
 }

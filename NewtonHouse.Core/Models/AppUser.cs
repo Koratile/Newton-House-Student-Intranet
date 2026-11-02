@@ -24,11 +24,13 @@ public partial class AppUser
 
     public bool IsActive { get; set; }
 
+    public DateTime? DeletedAt { get; set; }
+
     public DateTime DateCreated { get; set; }
 
     public DateTime? ModifiedAt { get; set; }
 
-    public DateTime? DeletedAt { get; set; }
+    public virtual ICollection<AuditLog> AuditLogs { get; set; } = new List<AuditLog>();
 
     public virtual Parent Parent { get; set; }
 

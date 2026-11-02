@@ -27,7 +27,10 @@ public class OperationsController(DBContext context, IMapper mapper) : Controlle
     public async Task<ActionResult<ApiResponse<IEnumerable<CalendarEvent>>>> GetEvents()
     {
         var isStaff = User.IsInRole("Admin") || User.IsInRole("Teacher") || User.IsInRole("HeadOfDepartment");
-        var query = _context.CalendarEvents.Include(e => e.CreatedByStaff).ThenInclude(s => s.User).AsNoTracking();
+
+        IQueryable<CalendarEvent> query = _context.CalendarEvents
+            .Include(e => e.CreatedByStaff).ThenInclude(s => s.User)
+            .AsNoTracking();
 
         if (!isStaff) query = query.Where(e => e.IsPublic);
 
@@ -249,8 +252,8 @@ public class OperationsController(DBContext context, IMapper mapper) : Controlle
     [HttpGet("locations")]
     public async Task<ActionResult<ApiResponse<IEnumerable<LocationDto>>>> GetLocations()
     {
-        var list = await _context.Locations.AsNoTracking().OrderBy(l => l.LocationName)
-            .Select(l => new LocationDto { LocationID = l.LocationID, LocationName = l.LocationName, LocationType = l.LocationType, MapURL = l.MapURL }).ToListAsync();
+        var list = await _context.Locations.AsNoTracking().OrderBy(l => l.Name)
+            .Select(l => new LocationDto { LocationID = l.LocationID, Name = l.Name, Description = l.Description }).ToListAsync();
         return Ok(ApiResponse<IEnumerable<LocationDto>>.Ok(list));
     }
 }

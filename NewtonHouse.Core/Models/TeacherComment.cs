@@ -11,11 +11,15 @@ public partial class TeacherComment
 
     public int StudentID { get; set; }
 
-    public int? StaffID { get; set; }
+    public int StaffID { get; set; }
 
-    public string Comment { get; set; }
+    public string CommentText { get; set; }
 
-    public DateTime CommentDate { get; set; }
+    public DateOnly CommentDate { get; set; }
+
+    public DateTime CreatedAt { get; set; }
+
+    public DateTime? ModifiedAt { get; set; }
 
     public virtual Staff Staff { get; set; }
 

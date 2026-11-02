@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using NewtonHouse.Core.Data;
 using NewtonHouse.Core.Dtos.Common;
 using NewtonHouse.Core.Dtos.People;
+using NewtonHouse.Core.Models;
 
 namespace NewtonHouse.Api.Controllers;
 
@@ -73,14 +74,13 @@ public class PeopleController(DBContext context, IMapper mapper) : ControllerBas
                 Ethnicity = s.Ethnicity,
                 HomeLanguage = s.HomeLanguage,
                 EnrolmentDate = s.EnrolmentDate,
-                GradeID = s.GradeID,
-                GradeLevel = s.Grade.GradeLevel,
-                ClassSymbol = s.Grade.ClassSymbol,
-                ClassTeacher = s.Grade.ClassTeacherStaff != null ? s.Grade.ClassTeacherStaff.User.FullName : null,
+                GradeID = s.ClassID,
+                ClassSymbol = s.Class.ClassSymbol,
+                ClassTeacher = s.Class.ClassTeacherStaff != null ? s.Class.ClassTeacherStaff.User.FullName : null,
                 MedicalAlert = s.MedicalAlert,
                 EmergencyName = s.EmergencyName,
                 EmergencyPhone = s.EmergencyPhone,
-                Addresses = s.Addresses.Select(a => new StudentAddressDto
+                Addresses = s.StudentAddresses.Select(a => new StudentAddressDto
                 {
                     AddressID = a.AddressID,
                     AddressType = a.ParentAddress.AddressType,

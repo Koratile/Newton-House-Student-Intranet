@@ -104,7 +104,12 @@ public class ConsentService(DBContext db) : IConsentService
         {
             ConsentID = newConsent.ConsentID,
             ConsentTypeName = consentType.DisplayName,
+<<<<<<< HEAD
             SignedAt = newConsent.SignedAt.Value,
+=======
+            SignedAt = newConsent.SignedAt,
+            IpAddress = newConsent.IpAddress,
+>>>>>>> parent of d7abfff (DB Change)
             StudentName = student.User.FullName,
             ParentName = parent.User.FullName
         };
@@ -114,7 +119,11 @@ public class ConsentService(DBContext db) : IConsentService
     {
         var consent = await _db.StudentConsents
             .AsNoTracking()
+<<<<<<< HEAD
             .Include(c => c.ConsentType)               // ← was .Include(c => c.ConsentTypeID) — bug
+=======
+            .Include(c => c.ConsentType)
+>>>>>>> parent of d7abfff (DB Change)
             .Include(c => c.Student).ThenInclude(s => s.User)
             .Include(c => c.SignedByParent).ThenInclude(p => p.User)
             .FirstOrDefaultAsync(c => c.ConsentID == consentId)

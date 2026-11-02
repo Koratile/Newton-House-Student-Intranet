@@ -23,7 +23,7 @@ public class LocationsController(DBContext context, IMapper mapper) : Controller
     {
         var list = await _context.Locations
             .AsNoTracking()
-            .OrderBy(l => l.LocationName)
+            .OrderBy(l => l.Name)
             .ToListAsync();
 
         return Ok(ApiResponse<IEnumerable<LocationDto>>.Ok(_mapper.Map<List<LocationDto>>(list)));
@@ -66,9 +66,8 @@ public class LocationsController(DBContext context, IMapper mapper) : Controller
         if (loc is null)
             return NotFound(ApiResponse<LocationDto>.NotFound($"Location {id} not found."));
 
-        loc.LocationName = dto.LocationName;
-        loc.MapURL = dto.MapURL;
-        loc.LocationType = dto.LocationType;
+        loc.Name = dto.Name;
+        loc.Description = dto.Description;
 
         await _context.SaveChangesAsync();
         return Ok(ApiResponse<LocationDto>.Ok(_mapper.Map<LocationDto>(loc), "Location updated."));
@@ -95,22 +94,22 @@ public class LocationsController(DBContext context, IMapper mapper) : Controller
     public async Task<ActionResult<ApiResponse<string>>> SeedCampusMaps()
     {
         // Check if we already seeded to prevent duplicates
-        if (await _context.Locations.AnyAsync(l => l.LocationType == "CampusPoint"))
+        if (await _context.Locations.AnyAsync(l => l.Name == "Main Parking"))
             return Ok(ApiResponse<string>.Ok("Campus maps already seeded."));
 
 
             // TEMPORARY MAP LINKS [NEED TO GO TO THE SCHOOL!!!!!!!!]
         var locations = new List<Location>
         {
-            new() { LocationName = "Main Parking", LocationType = "CampusPoint", MapURL = "https://maps.google.com/?q=-26.123,28.456" },
-            new() { LocationName = "Drop-off/Pick-up Zone", LocationType = "CampusPoint", MapURL = "https://maps.google.com/?q=-26.124,28.457" },
-            new() { LocationName = "Sports Fields", LocationType = "CampusPoint", MapURL = "https://maps.google.com/?q=-26.125,28.458" },
-            new() { LocationName = "Prep School", LocationType = "CampusPoint", MapURL = "https://maps.google.com/?q=-26.126,28.459" },
-            new() { LocationName = "College", LocationType = "CampusPoint", MapURL = "https://maps.google.com/?q=-26.127,28.460" },
-            new() { LocationName = "Aftercare", LocationType = "CampusPoint", MapURL = "https://maps.google.com/?q=-26.128,28.461" },
-            new() { LocationName = "Hall", LocationType = "CampusPoint", MapURL = "https://maps.google.com/?q=-26.129,28.462" },
-            new() { LocationName = "Tuckshop", LocationType = "CampusPoint", MapURL = "https://maps.google.com/?q=-26.130,28.463" },
-            new() { LocationName = "Coffee on the go", LocationType = "CampusPoint", MapURL = "https://maps.google.com/?q=-26.131,28.464" }
+            new() { Name = "Main Parking", Description = "https://maps.google.com/?q=-26.123,28.456" },
+            new() { Name = "Drop-off/Pick-up Zone", Description = "https://maps.google.com/?q=-26.124,28.457" },
+            new() { Name = "Sports Fields", Description = "https://maps.google.com/?q=-26.125,28.458" },
+            new() { Name = "Prep School", Description = "https://maps.google.com/?q=-26.126,28.459" },
+            new() { Name = "College", Description = "https://maps.google.com/?q=-26.127,28.460" },
+            new() { Name = "Aftercare", Description = "https://maps.google.com/?q=-26.128,28.461" },
+            new() { Name = "Hall", Description = "https://maps.google.com/?q=-26.129,28.462" },
+            new() { Name = "Tuckshop", Description = "https://maps.google.com/?q=-26.130,28.463" },
+            new() { Name = "Coffee on the go", Description = "https://maps.google.com/?q=-26.131,28.464" }
         };
 
         _context.Locations.AddRange(locations);
