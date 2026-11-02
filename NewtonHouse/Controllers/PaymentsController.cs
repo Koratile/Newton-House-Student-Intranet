@@ -12,31 +12,58 @@ public class PaymentsController(ApiClient _api) : Controller
 {
     private async Task<int?> ResolveStudentId(int? requested)
     {
-        if (User.IsInRole("Admin") || User.IsInRole("Teacher")) return requested ?? 1;
+        if (User.IsInRole("Admin") || User.IsInRole("Teacher")) return requested;
+
         var userIdStr = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
         if (!int.TryParse(userIdStr, out var userId)) return null;
 
-        if (User.IsInRole("Student")) return await _api.GetAsync<int?>($"api/people/students/by-user/{userId}");
-        if (User.IsInRole("Parent")) return await _api.GetAsync<int?>($"api/people/students/by-parent-user/{userId}");
+        try
+        {
+            if (User.IsInRole("Student")) return await _api.GetAsync<int?>($"api/people/students/by-user/{userId}");
+            if (User.IsInRole("Parent")) return requested ?? await _api.GetAsync<int?>($"api/people/students/by-parent-user/{userId}");
+        }
+        catch (HttpRequestException) { return null; }
+
         return null;
     }
 
     [Authorize(Roles = "Admin,HeadOfDepartment")]
     public async Task<IActionResult> Index()
     {
-        var data = await _api.GetAsync<List<InvoiceSummaryDto>>("api/payments/invoices");
-        return View(data ?? []);
+        try
+        {
+            var data = await _api.GetAsync<List<InvoiceSummaryDto>>("api/payments/invoices");
+            return View(data ?? []);
+        }
+        catch (HttpRequestException)
+        {
+            TempData["Error"] = "Could not load invoices.";
+            return View(new List<InvoiceSummaryDto>());
+        }
     }
 
     [Authorize(Roles = "Parent,Student,Admin")]
     public async Task<IActionResult> MyFees(int? studentId)
     {
         var id = await ResolveStudentId(studentId);
-        if (id is null) return Forbid();
+        if (id is null)
+        {
+            TempData["Error"] = "No student linked or selected.";
+            return RedirectToAction("Index", "Dashboard");
+        }
 
-        var data = await _api.GetAsync<List<InvoiceSummaryDto>>($"api/payments/student/{id}/invoices");
-        ViewBag.StudentID = id;
-        return View(data ?? []);
+        try
+        {
+            var data = await _api.GetAsync<List<InvoiceSummaryDto>>($"api/payments/student/{id}/invoices");
+            ViewBag.StudentID = id;
+            return View(data ?? []);
+        }
+        catch (HttpRequestException)
+        {
+            TempData["Error"] = "Could not load fee information.";
+            ViewBag.StudentID = id;
+            return View(new List<InvoiceSummaryDto>());
+        }
     }
 
     [Authorize(Roles = "Parent,Admin")]
@@ -70,18 +97,35 @@ public class PaymentsController(ApiClient _api) : Controller
     public async Task<IActionResult> CreateInvoice(CreateInvoiceDto dto)
     {
         if (!ModelState.IsValid) return View(dto);
-        await _api.PostAsync<CreateInvoiceDto, object>("api/payments/invoices", dto);
-        TempData["Success"] = "Invoice created.";
-        return RedirectToAction(nameof(Index));
+
+        try
+        {
+            await _api.PostAsync<CreateInvoiceDto, object>("api/payments/invoices", dto);
+            TempData["Success"] = "Invoice created.";
+            return RedirectToAction(nameof(Index));
+        }
+        catch (HttpRequestException)
+        {
+            ModelState.AddModelError("", "Could not create invoice.");
+            return View(dto);
+        }
     }
 
-    // Admin: View proof of payment
     [Authorize(Roles = "Admin,HeadOfDepartment")]
     public async Task<IActionResult> VerifyProofs(int invoiceId)
     {
-        var data = await _api.GetAsync<List<PaymentHistoryDto>>($"api/payments/history/{invoiceId}");
-        ViewBag.InvoiceID = invoiceId;
-        return View(data ?? []);
+        try
+        {
+            var data = await _api.GetAsync<List<PaymentHistoryDto>>($"api/payments/history/{invoiceId}");
+            ViewBag.InvoiceID = invoiceId;
+            return View(data ?? []);
+        }
+        catch (HttpRequestException)
+        {
+            TempData["Error"] = "Could not load payment history.";
+            ViewBag.InvoiceID = invoiceId;
+            return View(new List<PaymentHistoryDto>());
+        }
     }
 
     [Authorize(Roles = "Admin,HeadOfDepartment")]

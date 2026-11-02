@@ -13,9 +13,6 @@ public class AdminController(ApiClient _api, ILogger<AdminController> logger) : 
     private readonly ApiClient _api = _api;
     private readonly ILogger<AdminController> _logger = logger;
 
-    // ------------------------------------------------------------
-    // GET /Admin — Admin Tools Dashboard
-    // ------------------------------------------------------------
     [HttpGet]
     public async Task<IActionResult> Index()
     {
@@ -41,14 +38,18 @@ public class AdminController(ApiClient _api, ILogger<AdminController> logger) : 
         return View();
     }
 
-    // ------------------------------------------------------------
-    // GET /Admin/CreateStudent — Enrol Wizard
-    // ------------------------------------------------------------
     [HttpGet]
     public async Task<IActionResult> CreateStudent()
     {
-        var grades = await _api.GetAsync<List<GradeDto>>("api/academic/grades");
-        ViewBag.Grades = grades ?? [];
+        try
+        {
+            var grades = await _api.GetAsync<List<GradeDto>>("api/academic/grades");
+            ViewBag.Grades = grades ?? [];
+        }
+        catch
+        {
+            ViewBag.Grades = new List<GradeDto>();
+        }
 
         return View(new CreateStudentWithParentDto
         {
@@ -56,16 +57,14 @@ public class AdminController(ApiClient _api, ILogger<AdminController> logger) : 
         });
     }
 
-    // ------------------------------------------------------------
-    // POST /Admin/EnrolWizard
-    // ------------------------------------------------------------
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> EnrolWizard(CreateStudentWithParentDto dto)
     {
         if (!ModelState.IsValid)
         {
-            var grades = await _api.GetAsync<List<GradeDto>>("api/academic/grades");
-            ViewBag.Grades = grades ?? [];
+            try { var grades = await _api.GetAsync<List<GradeDto>>("api/academic/grades"); ViewBag.Grades = grades ?? []; }
+            catch { ViewBag.Grades = new List<GradeDto>(); }
+
             return View("CreateStudent", dto);
         }
 
@@ -78,19 +77,15 @@ public class AdminController(ApiClient _api, ILogger<AdminController> logger) : 
         catch (HttpRequestException ex)
         {
             _logger.LogError(ex, "Enrolment failed for {StudentName}", dto.Firstname);
-
-            // EXPOSED THE EXACT API ERROR HERE
             ModelState.AddModelError("", "API Error: " + ex.Message);
 
-            var grades = await _api.GetAsync<List<GradeDto>>("api/academic/grades");
-            ViewBag.Grades = grades ?? new List<GradeDto>();
+            try { var grades = await _api.GetAsync<List<GradeDto>>("api/academic/grades"); ViewBag.Grades = grades ?? []; }
+            catch { ViewBag.Grades = new List<GradeDto>(); }
+
             return View("CreateStudent", dto);
         }
     }
 
-    // ------------------------------------------------------------
-    // GET /Admin/Staff — List all staff
-    // ------------------------------------------------------------
     [HttpGet]
     public async Task<IActionResult> Staff()
     {
@@ -107,9 +102,6 @@ public class AdminController(ApiClient _api, ILogger<AdminController> logger) : 
         }
     }
 
-    // ------------------------------------------------------------
-    // POST /Admin/AssignClassTeacher
-    // ------------------------------------------------------------
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> AssignClassTeacher(int staffId, int gradeId)
     {
@@ -126,9 +118,6 @@ public class AdminController(ApiClient _api, ILogger<AdminController> logger) : 
         return RedirectToAction(nameof(Index));
     }
 
-    // ------------------------------------------------------------
-    // POST /Admin/AllocateTeacher (Updated with GroupName)
-    // ------------------------------------------------------------
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> AllocateTeacher(int staffId, int subjectId, int gradeId, bool isHod, string groupName)
     {
@@ -152,9 +141,6 @@ public class AdminController(ApiClient _api, ILogger<AdminController> logger) : 
         return RedirectToAction(nameof(Index));
     }
 
-    // ------------------------------------------------------------
-    // GET /Admin/AssignSubjects
-    // ------------------------------------------------------------
     [HttpGet]
     public async Task<IActionResult> AssignSubjects(int studentId)
     {
@@ -162,7 +148,6 @@ public class AdminController(ApiClient _api, ILogger<AdminController> logger) : 
         {
             var student = await _api.GetAsync<StudentDto>($"api/people/students/{studentId}");
             var allSubjects = await _api.GetAsync<List<SubjectDto>>("api/academic/subjects");
-
             var enrolledSubjects = await _api.GetAsync<List<StudentSubjectDto>>($"api/academic/student/{studentId}/subjects");
 
             var enrolledIds = enrolledSubjects?.Select(s => s.SubjectID).ToHashSet() ?? new HashSet<int>();
@@ -183,9 +168,6 @@ public class AdminController(ApiClient _api, ILogger<AdminController> logger) : 
         }
     }
 
-    // ------------------------------------------------------------
-    // POST /Admin/AssignSubjects
-    // ------------------------------------------------------------
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> AssignSubjects(int studentId, List<int> subjectIds, Dictionary<int, string> groupNames)
     {
@@ -210,9 +192,6 @@ public class AdminController(ApiClient _api, ILogger<AdminController> logger) : 
         }
     }
 
-    // ------------------------------------------------------------
-    // GET /Admin/GetParentByStudentNumber — Called by JS Fetch
-    // ------------------------------------------------------------
     [HttpGet]
     public async Task<IActionResult> GetParentByStudentNumber(string studentNumber)
     {

@@ -157,7 +157,7 @@ public class OperationsController(ApiClient _api, ILogger<OperationsController> 
         var form = ConsentForms.Find(slug);
         if (form == null) return NotFound();
 
-        int? studentId;
+        int? studentId = null;
         try
         {
             var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
@@ -166,7 +166,6 @@ public class OperationsController(ApiClient _api, ILogger<OperationsController> 
         catch (HttpRequestException ex)
         {
             _logger.LogWarning(ex, "Could not resolve student for parent signing form {Slug}", slug);
-            studentId = null;
         }
 
         if (studentId is null or 0)
@@ -202,14 +201,15 @@ public class OperationsController(ApiClient _api, ILogger<OperationsController> 
                 return RedirectToAction(nameof(Consents));
             }
 
-            var payload = new
+            // FIX: Match the payload expected by the API (ConsentController.Sign)
+            var payload = new SignConsentRequest
             {
-                studentID = studentId,
-                consentTypeID = consentTypeId,
-                notes = $"Signed by: {parentSignature} | Data: {jsonFields}"
+                StudentID = studentId,
+                ConsentTypeID = consentTypeId,
+                Notes = $"Signed by: {parentSignature} | Data: {jsonFields}"
             };
 
-            await _api.PostAsync<object, object>("api/consent/sign", payload);
+            await _api.PostAsync<SignConsentRequest, object>("api/consent/sign", payload);
             TempData["Success"] = $"{form.Title} signed successfully!";
         }
         catch (HttpRequestException ex)
@@ -267,14 +267,12 @@ public class OperationsController(ApiClient _api, ILogger<OperationsController> 
             return RedirectToAction(nameof(Gallery));
         }
 
-        // 1. Save the file locally in the "upload" folder
         var uploadFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "upload", "gallery");
         if (!Directory.Exists(uploadFolder))
         {
             Directory.CreateDirectory(uploadFolder);
         }
 
-        // Keep the original extension, but generate a unique name
         var uniqueFileName = $"{Guid.NewGuid()}_{Path.GetFileName(file.FileName)}";
         var filePath = Path.Combine(uploadFolder, uniqueFileName);
 
@@ -283,7 +281,6 @@ public class OperationsController(ApiClient _api, ILogger<OperationsController> 
             await file.CopyToAsync(stream);
         }
 
-        // 2. Create the DTO with the relative URL (matching the "upload" folder name)
         var dto = new CreateMediaDto
         {
             FileURL = $"/upload/gallery/{uniqueFileName}",
@@ -292,7 +289,6 @@ public class OperationsController(ApiClient _api, ILogger<OperationsController> 
             EventDate = eventDate
         };
 
-        // 3. Resolve the staff ID
         var userIdStr = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         if (int.TryParse(userIdStr, out var userId))
         {
@@ -308,7 +304,6 @@ public class OperationsController(ApiClient _api, ILogger<OperationsController> 
             }
         }
 
-        // 4. Send the DTO to the API
         try
         {
             await _api.PostAsync<CreateMediaDto, MediaDto>("api/operations", dto);
@@ -322,18 +317,13 @@ public class OperationsController(ApiClient _api, ILogger<OperationsController> 
         return RedirectToAction(nameof(Gallery));
     }
 
-    // ==========================================
-    // DELETE MEDIA
-    // ==========================================
     [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = "Admin,Teacher,HeadOfDepartment")]
     public async Task<IActionResult> DeleteMedia(int id, string fileUrl)
     {
         try
         {
-            // 1. Delete from API Database
             await _api.DeleteAsync($"api/operations/{id}");
 
-            // 2. Delete the physical file from wwwroot/upload/gallery
             if (!string.IsNullOrWhiteSpace(fileUrl) && fileUrl.StartsWith("/upload/gallery/"))
             {
                 var fileName = Path.GetFileName(fileUrl);
@@ -355,6 +345,7 @@ public class OperationsController(ApiClient _api, ILogger<OperationsController> 
 
         return RedirectToAction(nameof(Gallery));
     }
+
     public async Task<IActionResult> MediaDetails(int id)
     {
         try
@@ -381,15 +372,14 @@ public class OperationsController(ApiClient _api, ILogger<OperationsController> 
         ViewBag.Year = currentYear;
         ViewBag.Month = currentMonth;
 
-        // 1. Fetch Notices
         var notices = new List<NoticeDto>();
-        try { notices = await _api.GetAsync<List<NoticeDto>>("api/operations/notices") ?? []; } catch { }
+        try { notices = await _api.GetAsync<List<NoticeDto>>("api/operations/notices") ?? []; }
+        catch (HttpRequestException ex) { _logger.LogWarning(ex, "Calendar: Could not load notices"); }
 
-        // 2. Fetch Custom Calendar Events (FIXED URL)
         var dbEvents = new List<CalendarEvent>();
-        try { dbEvents = await _api.GetAsync<List<CalendarEvent>>("api/operations/events") ?? []; } catch { }
+        try { dbEvents = await _api.GetAsync<List<CalendarEvent>>("api/operations/events") ?? []; }
+        catch (HttpRequestException ex) { _logger.LogWarning(ex, "Calendar: Could not load events"); }
 
-        // 3. Fetch Assessments
         var assessments = new List<AssessmentItemDto>();
         var role = User.FindFirst(ClaimTypes.Role)?.Value;
         var userIdStr = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
@@ -408,7 +398,7 @@ public class OperationsController(ApiClient _api, ILogger<OperationsController> 
                     assessments = overview?.UpcomingAssessments ?? [];
                 }
             }
-            catch { }
+            catch (HttpRequestException ex) { _logger.LogWarning(ex, "Calendar: Could not load assessments for user {UserId}", userId); }
         }
         else if (role == "Admin" || role == "Teacher" || role == "HeadOfDepartment")
         {
@@ -425,10 +415,9 @@ public class OperationsController(ApiClient _api, ILogger<OperationsController> 
                     Type = a.AssessmentTypeCode
                 }).ToList() ?? [];
             }
-            catch { }
+            catch (HttpRequestException ex) { _logger.LogWarning(ex, "Calendar: Could not load all assessments"); }
         }
 
-        // 4. Build the final view model list
         var events = new List<CalendarEvent>();
 
         foreach (var n in notices)
@@ -472,8 +461,6 @@ public class OperationsController(ApiClient _api, ILogger<OperationsController> 
         return View();
     }
 
-    // =====================================CREATE EVENT=======================================
-
     [HttpGet]
     [Authorize(Roles = "Admin")]
     public IActionResult CreateEvent()
@@ -488,7 +475,6 @@ public class OperationsController(ApiClient _api, ILogger<OperationsController> 
 
         try
         {
-            // FIXED URL
             await _api.PostAsync<CalendarEvent, object>("api/operations/events", model);
             TempData["Success"] = "Event added to the calendar.";
             return RedirectToAction(nameof(Calendar));

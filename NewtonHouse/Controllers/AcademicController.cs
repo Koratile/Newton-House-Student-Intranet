@@ -20,8 +20,8 @@ public class AcademicController(ApiClient _api, ILogger<AcademicController> logg
 
     private async Task<int?> ResolveIdAsync(int? requested)
     {
-        if (User.IsInRole("Admin") || User.IsInRole("HeadOfDepartment")) return requested;
-        if (User.IsInRole("Teacher")) return requested;
+        if (User.IsInRole("Admin") || User.IsInRole("HeadOfDepartment") || User.IsInRole("Teacher"))
+            return requested;
 
         var userIdStr = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         if (!int.TryParse(userIdStr, out var userId)) return null;
@@ -44,7 +44,8 @@ public class AcademicController(ApiClient _api, ILogger<AcademicController> logg
                 TempData["Error"] = "Please select a student.";
                 return RedirectToAction("Index");
             }
-            return Forbid();
+            TempData["Error"] = "No student is currently linked to your account. Please contact the school office.";
+            return RedirectToAction("Index", "Dashboard");
         }
         return null;
     }
@@ -54,7 +55,13 @@ public class AcademicController(ApiClient _api, ILogger<AcademicController> logg
         try
         {
             var student = await _api.GetAsync<StudentDto>($"api/people/students/{studentId}");
-            if (student != null) { ViewBag.StudentName = student.Fullname; ViewBag.Grade = $"{student.GradeLevel} {student.ClassSymbol}".Trim(); ViewBag.ClassTeacher = student.ClassTeacher ?? "—"; ViewBag.OverallAverage = (double)(student.AttendanceRate ?? 0); }
+            if (student != null)
+            {
+                ViewBag.StudentName = student.Fullname;
+                ViewBag.Grade = $"{student.GradeLevel} {student.ClassSymbol}".Trim();
+                ViewBag.ClassTeacher = student.ClassTeacher ?? "—";
+                ViewBag.OverallAverage = (double)(student.AttendanceRate ?? 0);
+            }
         }
         catch (HttpRequestException ex) { _logger.LogWarning(ex, "Could not load header for student {StudentId}", studentId); }
     }
@@ -63,8 +70,16 @@ public class AcademicController(ApiClient _api, ILogger<AcademicController> logg
     {
         if (User.IsInRole("Admin") && !studentId.HasValue)
         {
-            var allAssessments = await _api.GetAsync<List<AssessmentDto>>("api/academic/assessments");
-            return View("AllAssessments", allAssessments ?? new List<AssessmentDto>());
+            try
+            {
+                var allAssessments = await _api.GetAsync<List<AssessmentDto>>("api/academic/assessments");
+                return View("AllAssessments", allAssessments ?? new List<AssessmentDto>());
+            }
+            catch (HttpRequestException ex)
+            {
+                _logger.LogError(ex, "Failed to load all assessments for Admin");
+                return View("AllAssessments", new List<AssessmentDto>());
+            }
         }
 
         if ((User.IsInRole("Teacher") || User.IsInRole("HeadOfDepartment")) && !studentId.HasValue)
@@ -72,8 +87,16 @@ public class AcademicController(ApiClient _api, ILogger<AcademicController> logg
             var userIdStr = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
             if (int.TryParse(userIdStr, out var teacherUserId))
             {
-                var teacherData = await _api.GetAsync<List<TeacherStudentDto>>($"api/academic/teacher/{teacherUserId}/students");
-                return View("TeacherDashboard", teacherData ?? new List<TeacherStudentDto>());
+                try
+                {
+                    var teacherData = await _api.GetAsync<List<TeacherStudentDto>>($"api/academic/teacher/{teacherUserId}/students");
+                    return View("TeacherDashboard", teacherData ?? new List<TeacherStudentDto>());
+                }
+                catch (HttpRequestException ex)
+                {
+                    _logger.LogError(ex, "Failed to load teacher dashboard for user {UserId}", teacherUserId);
+                    return View("TeacherDashboard", new List<TeacherStudentDto>());
+                }
             }
         }
 
@@ -82,24 +105,58 @@ public class AcademicController(ApiClient _api, ILogger<AcademicController> logg
         if (redirect != null) return redirect;
 
         await LoadHeaderAsync(id.Value);
-        var dto = await _api.GetAsync<AcademicOverviewDto>($"api/academic/overview?studentId={id}");
-        return View(dto ?? new AcademicOverviewDto());
+
+        try
+        {
+            var dto = await _api.GetAsync<AcademicOverviewDto>($"api/academic/overview?studentId={id}");
+            return View(dto ?? new AcademicOverviewDto());
+        }
+        catch (HttpRequestException ex)
+        {
+            _logger.LogError(ex, "Failed to load academic overview for student {StudentId}", id);
+            TempData["Error"] = "Could not load academic overview from the server.";
+            return View(new AcademicOverviewDto());
+        }
     }
 
     public async Task<IActionResult> Marks(int? studentId)
     {
-        var id = await ResolveIdAsync(studentId); var redirect = RedirectIfNoStudent(id); if (redirect != null) return redirect;
+        var id = await ResolveIdAsync(studentId);
+        var redirect = RedirectIfNoStudent(id);
+        if (redirect != null) return redirect;
+
         await LoadHeaderAsync(id.Value);
-        var data = await _api.GetAsync<List<MarkRecordDto>>($"api/academic/student/{id}/marks");
-        return View(data ?? []);
+        try
+        {
+            var data = await _api.GetAsync<List<MarkRecordDto>>($"api/academic/student/{id}/marks");
+            return View(data ?? []);
+        }
+        catch (HttpRequestException ex)
+        {
+            _logger.LogError(ex, "Failed to load marks for {StudentId}", id);
+            TempData["Error"] = "Could not load marks.";
+            return View(new List<MarkRecordDto>());
+        }
     }
 
     public async Task<IActionResult> Assessments(int? studentId)
     {
-        var id = await ResolveIdAsync(studentId); var redirect = RedirectIfNoStudent(id); if (redirect != null) return redirect;
+        var id = await ResolveIdAsync(studentId);
+        var redirect = RedirectIfNoStudent(id);
+        if (redirect != null) return redirect;
+
         await LoadHeaderAsync(id.Value);
-        var data = await _api.GetAsync<List<AssessmentItemDto>>($"api/academic/student/{id}/assessments");
-        return View(data ?? []);
+        try
+        {
+            var data = await _api.GetAsync<List<AssessmentItemDto>>($"api/academic/student/{id}/assessments");
+            return View(data ?? []);
+        }
+        catch (HttpRequestException ex)
+        {
+            _logger.LogError(ex, "Failed to load assessments for {StudentId}", id);
+            TempData["Error"] = "Could not load assessments.";
+            return View(new List<AssessmentItemDto>());
+        }
     }
 
     public async Task<IActionResult> ReportCards(int? studentId)
@@ -107,18 +164,41 @@ public class AcademicController(ApiClient _api, ILogger<AcademicController> logg
         var id = await ResolveIdAsync(studentId);
         var redirect = RedirectIfNoStudent(id);
         if (redirect != null) return redirect;
+
         await LoadHeaderAsync(id.Value);
         ViewBag.ApiBaseUrl = _configuration["ApiBaseUrl"]?.TrimEnd('/');
-        var data = await _api.GetAsync<List<ReportCardSummaryDto>>($"api/academic/student/{id}/report-cards");
-        return View(data ?? []);
+
+        try
+        {
+            var data = await _api.GetAsync<List<ReportCardSummaryDto>>($"api/academic/student/{id}/report-cards");
+            return View(data ?? []);
+        }
+        catch (HttpRequestException ex)
+        {
+            _logger.LogError(ex, "Failed to load report cards for {StudentId}", id);
+            TempData["Error"] = "Could not load report cards.";
+            return View(new List<ReportCardSummaryDto>());
+        }
     }
 
     public async Task<IActionResult> Comments(int? studentId)
     {
-        var id = await ResolveIdAsync(studentId); var redirect = RedirectIfNoStudent(id); if (redirect != null) return redirect;
+        var id = await ResolveIdAsync(studentId);
+        var redirect = RedirectIfNoStudent(id);
+        if (redirect != null) return redirect;
+
         await LoadHeaderAsync(id.Value);
-        var data = await _api.GetAsync<List<TeacherCommentSummaryDto>>($"api/academic/student/{id}/comments");
-        return View(data ?? []);
+        try
+        {
+            var data = await _api.GetAsync<List<TeacherCommentSummaryDto>>($"api/academic/student/{id}/comments");
+            return View(data ?? []);
+        }
+        catch (HttpRequestException ex)
+        {
+            _logger.LogError(ex, "Failed to load comments for {StudentId}", id);
+            TempData["Error"] = "Could not load comments.";
+            return View(new List<TeacherCommentSummaryDto>());
+        }
     }
 
     public async Task<IActionResult> LearningSupport(int? studentId)
@@ -163,26 +243,62 @@ public class AcademicController(ApiClient _api, ILogger<AcademicController> logg
 
     public async Task<IActionResult> Subjects(int? studentId)
     {
-        var id = await ResolveIdAsync(studentId); var redirect = RedirectIfNoStudent(id); if (redirect != null) return redirect;
+        var id = await ResolveIdAsync(studentId);
+        var redirect = RedirectIfNoStudent(id);
+        if (redirect != null) return redirect;
+
         await LoadHeaderAsync(id.Value);
-        var data = await _api.GetAsync<List<SubjectSummaryDto>>($"api/academic/student/{id}/subjects");
-        return View(data ?? []);
+        try
+        {
+            var data = await _api.GetAsync<List<SubjectSummaryDto>>($"api/academic/student/{id}/subjects");
+            return View(data ?? []);
+        }
+        catch (HttpRequestException ex)
+        {
+            _logger.LogError(ex, "Failed to load subjects for {StudentId}", id);
+            TempData["Error"] = "Could not load subjects.";
+            return View(new List<SubjectSummaryDto>());
+        }
     }
 
     public async Task<IActionResult> Teachers(int? studentId)
     {
-        var id = await ResolveIdAsync(studentId); var redirect = RedirectIfNoStudent(id); if (redirect != null) return redirect;
+        var id = await ResolveIdAsync(studentId);
+        var redirect = RedirectIfNoStudent(id);
+        if (redirect != null) return redirect;
+
         await LoadHeaderAsync(id.Value);
-        var data = await _api.GetAsync<List<TeacherSummaryDto>>($"api/academic/student/{id}/teachers");
-        return View(data ?? []);
+        try
+        {
+            var data = await _api.GetAsync<List<TeacherSummaryDto>>($"api/academic/student/{id}/teachers");
+            return View(data ?? []);
+        }
+        catch (HttpRequestException ex)
+        {
+            _logger.LogError(ex, "Failed to load teachers for {StudentId}", id);
+            TempData["Error"] = "Could not load teachers.";
+            return View(new List<TeacherSummaryDto>());
+        }
     }
 
     public async Task<IActionResult> Trends(int? studentId)
     {
-        var id = await ResolveIdAsync(studentId); var redirect = RedirectIfNoStudent(id); if (redirect != null) return redirect;
+        var id = await ResolveIdAsync(studentId);
+        var redirect = RedirectIfNoStudent(id);
+        if (redirect != null) return redirect;
+
         await LoadHeaderAsync(id.Value);
-        var data = await _api.GetAsync<List<AcademicTrendPointDto>>($"api/academic/student/{id}/trends");
-        return View(data ?? []);
+        try
+        {
+            var data = await _api.GetAsync<List<AcademicTrendPointDto>>($"api/academic/student/{id}/trends");
+            return View(data ?? []);
+        }
+        catch (HttpRequestException ex)
+        {
+            _logger.LogError(ex, "Failed to load trends for {StudentId}", id);
+            TempData["Error"] = "Could not load trends.";
+            return View(new List<AcademicTrendPointDto>());
+        }
     }
 
     public async Task<IActionResult> Timetable(int? studentId)
@@ -193,13 +309,22 @@ public class AcademicController(ApiClient _api, ILogger<AcademicController> logg
 
         await LoadHeaderAsync(id.Value);
 
-        var student = await _api.GetAsync<StudentDto>($"api/people/students/{id.Value}");
-        if (student == null) return NotFound();
+        try
+        {
+            var student = await _api.GetAsync<StudentDto>($"api/people/students/{id.Value}");
+            if (student == null) return NotFound();
 
-        var data = await _api.GetAsync<List<TimetableDto>>($"api/academic/timetables/grade/{student.GradeID}");
-        ViewBag.GradeName = $"{student.GradeLevel} {student.ClassSymbol}";
+            var data = await _api.GetAsync<List<TimetableDto>>($"api/academic/timetables/grade/{student.GradeID}");
+            ViewBag.GradeName = $"{student.GradeLevel} {student.ClassSymbol}";
 
-        return View(data ?? new List<TimetableDto>());
+            return View(data ?? new List<TimetableDto>());
+        }
+        catch (HttpRequestException ex)
+        {
+            _logger.LogError(ex, "Failed to load timetable for {StudentId}", id);
+            TempData["Error"] = "Could not load timetable.";
+            return View(new List<TimetableDto>());
+        }
     }
 
     [HttpGet, Authorize(Roles = "Admin,HeadOfDepartment")]
@@ -210,7 +335,6 @@ public class AcademicController(ApiClient _api, ILogger<AcademicController> logg
         {
             DayOfWeek = (byte)DayOfWeek.Monday,
             Period = (byte)Period.P1,
-            
         });
     }
 
@@ -240,18 +364,24 @@ public class AcademicController(ApiClient _api, ILogger<AcademicController> logg
     [Authorize(Roles = "Teacher,HeadOfDepartment")]
     public async Task<IActionResult> MarkEntryList()
     {
-        var allAssessments = await _api.GetAsync<List<AssessmentDto>>("api/academic/assessments");
-        ViewBag.IsMarkEntryList = true;
-        return View("AllAssessments", allAssessments ?? new List<AssessmentDto>());
+        try
+        {
+            var allAssessments = await _api.GetAsync<List<AssessmentDto>>("api/academic/assessments");
+            ViewBag.IsMarkEntryList = true;
+            return View("AllAssessments", allAssessments ?? new List<AssessmentDto>());
+        }
+        catch (HttpRequestException ex)
+        {
+            _logger.LogError(ex, "Failed to load mark entry list");
+            TempData["Error"] = "Could not load assessments.";
+            return View("AllAssessments", new List<AssessmentDto>());
+        }
     }
 
     [Authorize(Roles = "Teacher,HeadOfDepartment")]
     public async Task<IActionResult> EnterMarks(int assessmentId)
     {
-        if (assessmentId <= 0)
-        {
-            return RedirectToAction(nameof(MarkEntryList));
-        }
+        if (assessmentId <= 0) return RedirectToAction(nameof(MarkEntryList));
 
         try
         {
@@ -274,7 +404,6 @@ public class AcademicController(ApiClient _api, ILogger<AcademicController> logg
 
         try
         {
-            // Use case-insensitive deserialization just in case
             var options = new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true };
             var marks = System.Text.Json.JsonSerializer.Deserialize<List<MarkEntryItemDto>>(marksJson, options);
 
@@ -321,15 +450,15 @@ public class AcademicController(ApiClient _api, ILogger<AcademicController> logg
 
     private async Task PopulateAssessmentDropdownsAsync()
     {
-        ViewBag.Grades = await _api.GetAsync<List<GradeDto>>("api/academic/grades") ?? [];
-        ViewBag.Subjects = await _api.GetAsync<List<SubjectDto>>("api/academic/subjects") ?? [];
-        ViewBag.AssessmentTypes = await _api.GetAsync<List<AssessmentTypeDto>>("api/academic/assessment-types") ?? [];
+        try { ViewBag.Grades = await _api.GetAsync<List<GradeDto>>("api/academic/grades") ?? []; } catch { ViewBag.Grades = new List<GradeDto>(); }
+        try { ViewBag.Subjects = await _api.GetAsync<List<SubjectDto>>("api/academic/subjects") ?? []; } catch { ViewBag.Subjects = new List<SubjectDto>(); }
+        try { ViewBag.AssessmentTypes = await _api.GetAsync<List<AssessmentTypeDto>>("api/academic/assessment-types") ?? []; } catch { ViewBag.AssessmentTypes = new List<AssessmentTypeDto>(); }
     }
 
     private async Task PopulateTimetableDropdownsAsync()
     {
-        ViewBag.Grades = await _api.GetAsync<List<GradeDto>>("api/academic/grades") ?? [];
-        ViewBag.Subjects = await _api.GetAsync<List<SubjectDto>>("api/academic/subjects") ?? [];
-        ViewBag.Staff = await _api.GetAsync<List<StaffDto>>("api/people/staff") ?? [];
+        try { ViewBag.Grades = await _api.GetAsync<List<GradeDto>>("api/academic/grades") ?? []; } catch { ViewBag.Grades = new List<GradeDto>(); }
+        try { ViewBag.Subjects = await _api.GetAsync<List<SubjectDto>>("api/academic/subjects") ?? []; } catch { ViewBag.Subjects = new List<SubjectDto>(); }
+        try { ViewBag.Staff = await _api.GetAsync<List<StaffDto>>("api/people/staff") ?? []; } catch { ViewBag.Staff = new List<StaffDto>(); }
     }
 }

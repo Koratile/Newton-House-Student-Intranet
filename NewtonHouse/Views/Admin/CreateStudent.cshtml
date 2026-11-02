@@ -5,6 +5,15 @@
 @{
     ViewData["Title"] = "Enrol New Student";
     var grades = ViewBag.Grades as List<GradeDto> ?? [];
+
+    // Figure out which tab to open if there are validation errors
+    var activeTab = "sibling";
+    if (ViewData.ModelState.ErrorCount > 0)
+    {
+        activeTab = ViewData.ModelState.Keys.Any(k => k.StartsWith("Firstname") || k.StartsWith("GradeID") || k.StartsWith("DOB"))
+            ? "student"
+            : "parent";
+    }
 }
 
 <div class="dash-head d-flex justify-content-between align-items-center mb-4">
@@ -23,48 +32,61 @@
 <div class="dash-card">
     <div class="dash-card-body">
 
-        <!-- TABS -->
         <ul class="nav nav-tabs mb-4" id="enrolTabs" role="tablist">
             <li class="nav-item" role="presentation">
-                <button class="nav-link active" id="sibling-tab" data-bs-toggle="tab" data-bs-target="#sibling" type="button" role="tab">1. Family Check</button>
+                <button class="nav-link @(activeTab == "sibling" ? "active" : "")" id="sibling-tab" data-bs-toggle="tab"
+                        data-bs-target="#sibling" type="button" role="tab">
+                    1. Family Check
+                </button>
             </li>
             <li class="nav-item" role="presentation">
-                <button class="nav-link disabled" id="parent-tab" data-bs-toggle="tab" data-bs-target="#parent" type="button" role="tab">2. Parent Info</button>
+                <button class="nav-link @(activeTab == "parent" ? "active" : "")" id="parent-tab" data-bs-toggle="tab"
+                        data-bs-target="#parent" type="button" role="tab">
+                    2. Parent Info
+                </button>
             </li>
             <li class="nav-item" role="presentation">
-                <button class="nav-link disabled" id="student-tab" data-bs-toggle="tab" data-bs-target="#student" type="button" role="tab">3. Student Info</button>
+                <button class="nav-link @(activeTab == "student" ? "active" : "")" id="student-tab" data-bs-toggle="tab"
+                        data-bs-target="#student" type="button" role="tab">
+                    3. Student Info
+                </button>
             </li>
         </ul>
 
-        <form asp-action="EnrolWizard" method="post">
-
-            <!-- ADDED: This will show any validation errors from the API (e.g. "Email already exists") -->
-            <div asp-validation-summary="All" class="alert alert-danger" style="display: @(ViewData.ModelState.ErrorCount > 0 ? "block" : "none");"></div>
+        <form asp-action="EnrolWizard" method="post" autocomplete="off">
+            <div asp-validation-summary="All" class="alert alert-danger"></div>
 
             <div class="tab-content" id="enrolTabsContent">
 
-                <!-- ============================================== -->
-                <!-- STEP 1: Sibling / Family Check                 -->
-                <!-- ============================================== -->
-                <div class="tab-pane fade show active" id="sibling" role="tabpanel">
+                <!-- STEP 1: Sibling -->
+                <div class="tab-pane fade @(activeTab == "sibling" ? "show active" : "")" id="sibling" role="tabpanel">
                     <h5>Does this student have an existing sibling at the school?</h5>
                     <div class="mt-3">
                         <div class="form-check form-check-inline">
-                            <input class="form-check-input" type="radio" name="HasExistingSibling" id="hasSiblingYes" value="true" onchange="toggleSiblingInput()" />
+                            <input class="form-check-input" type="radio" name="HasExistingSibling"
+                                   id="hasSiblingYes" value="true" onchange="toggleSiblingInput()"
+                            @(Model?.ExistingParentID > 0 ? "checked" : "") />
                             <label class="form-check-label" for="hasSiblingYes">Yes</label>
                         </div>
                         <div class="form-check form-check-inline">
-                            <input class="form-check-input" type="radio" name="HasExistingSibling" id="hasSiblingNo" value="false" onchange="toggleSiblingInput()" checked />
+                            <input class="form-check-input" type="radio" name="HasExistingSibling"
+                                   id="hasSiblingNo" value="false" onchange="toggleSiblingInput()"
+                            @(Model?.ExistingParentID > 0 ? "" : "checked") />
                             <label class="form-check-label" for="hasSiblingNo">No</label>
                         </div>
                     </div>
 
-                    <div id="siblingInputDiv" class="mt-3 d-none">
-                        <label asp-for="ExistingSiblingId" class="form-label">Enter the existing sibling's Student Number (e.g. ST00001):</label>
+                    <div id="siblingInputDiv" class="mt-3 @(Model?.ExistingParentID > 0 ? "" : "d-none")">
+                        <label asp-for="ExistingSiblingId" class="form-label">
+                            Enter the existing sibling's Student Number (e.g. ST00001):
+                        </label>
                         <div class="input-group">
-                            <input asp-for="ExistingSiblingId" class="form-control" id="SiblingNumberInput" placeholder="e.g. ST00001" />
+                            <input asp-for="ExistingSiblingId" class="form-control"
+                                   id="SiblingNumberInput" placeholder="e.g. ST00001" autocomplete="off" />
                             <button type="button" class="btn btn-primary" onclick="fetchParentInfo()">Fetch Parent Info</button>
+                            <button type="button" class="btn btn-outline-danger" onclick="clearParentInfo()">Clear</button>
                         </div>
+                        <span asp-validation-for="ExistingSiblingId" class="text-danger"></span>
                     </div>
 
                     <div class="mt-4 text-end">
@@ -72,13 +94,10 @@
                     </div>
                 </div>
 
-                <!-- ============================================== -->
-                <!-- STEP 2: Parent Info                            -->
-                <!-- ============================================== -->
-                <div class="tab-pane fade" id="parent" role="tabpanel">
+                <!-- STEP 2: Parent -->
+                <div class="tab-pane fade @(activeTab == "parent" ? "show active" : "")" id="parent" role="tabpanel">
                     <h5>Parent / Guardian Details</h5>
 
-                    <!-- Hidden field to link to an existing parent if the JS finds one -->
                     <input type="hidden" asp-for="ExistingParentID" id="ExistingParentID" />
 
                     <div class="row mt-3">
@@ -102,11 +121,13 @@
                             <input asp-for="ParentPhone" class="form-control" id="ParentPhone" />
                             <span asp-validation-for="ParentPhone" class="text-danger"></span>
                         </div>
+
                         <div class="col-md-6 mb-3">
                             <label asp-for="ParentIDNumber" class="form-label">SA ID *</label>
-                            <input asp-for="ParentIDNumber" class="form-control" id="ParentIDNumber" />
+                            <input asp-for="ParentIDNumber" class="form-control" id="ParentIDNumber" autocomplete="off" />
                             <span asp-validation-for="ParentIDNumber" class="text-danger"></span>
                         </div>
+
                         <div class="col-md-6 mb-3">
                             <label asp-for="ParentRelationship" class="form-label">Relationship *</label>
                             <select asp-for="ParentRelationship" class="form-select">
@@ -126,7 +147,6 @@
                         </div>
                     </div>
 
-                    <!-- Address Info Section -->
                     <h5 class="mt-4 mb-3 text-primary">Address Information</h5>
                     <div class="row mb-3">
                         <div class="col-md-6">
@@ -166,7 +186,8 @@
                         </div>
                         <div class="col-md-3">
                             <label asp-for="ParentAddressPostalCode" class="form-label">Postal Code *</label>
-                            <input asp-for="ParentAddressPostalCode" class="form-control" placeholder="e.g. 2196" maxlength="10" />
+                            <input asp-for="ParentAddressPostalCode" class="form-control"
+                                   placeholder="e.g. 2196" maxlength="10" />
                             <span asp-validation-for="ParentAddressPostalCode" class="text-danger"></span>
                         </div>
                     </div>
@@ -177,10 +198,8 @@
                     </div>
                 </div>
 
-                <!-- ============================================== -->
-                <!-- STEP 3: Student Info                           -->
-                <!-- ============================================== -->
-                <div class="tab-pane fade" id="student" role="tabpanel">
+                <!-- STEP 3: Student -->
+                <div class="tab-pane fade @(activeTab == "student" ? "show active" : "")" id="student" role="tabpanel">
                     <h5>Student Details</h5>
                     <div class="row mt-3">
                         <div class="col-md-6 mb-3">
@@ -207,13 +226,13 @@
                                     <option value="@g.GradeID">@g.GradeLevel</option>
                                 }
                             </select>
-                            <span asp-validation-for="ClassID" class="text-danger"></span>
+                            <span asp-validation-for="GradeID" class="text-danger"></span>
                         </div>
                         <div class="col-md-6 mb-3">
                             <label asp-for="Password" class="form-label">Student Password *</label>
                             <input asp-for="Password" class="form-control" type="password" placeholder="e.g. Student@123" />
                             <span asp-validation-for="Password" class="text-danger"></span>
-                            <small class="text-muted">The student's username will be automatically generated (e.g., ST...).</small>
+                            <small class="text-muted">The student's username will be auto-generated (e.g., ST...).</small>
                         </div>
                         <div class="col-md-6 mb-3">
                             <label asp-for="DOB" class="form-label">Date of Birth *</label>
@@ -227,12 +246,11 @@
                         </div>
                     </div>
 
-                    <!-- Demographics Section -->
                     <h5 class="mt-4 mb-3 text-primary">Demographics</h5>
                     <div class="row mb-3">
                         <div class="col-md-4">
                             <label asp-for="IDNumber" class="form-label">SA ID Number</label>
-                            <input asp-for="IDNumber" class="form-control" maxlength="13" inputmode="numeric" />
+                            <input asp-for="IDNumber" class="form-control" maxlength="13" inputmode="numeric" autocomplete="off" />
                             <span asp-validation-for="IDNumber" class="text-danger"></span>
                         </div>
                         <div class="col-md-2">
@@ -285,52 +303,58 @@
 @section Scripts {
     <script>
         function toggleSiblingInput() {
-            var hasSibling = document.getElementById('hasSiblingYes').checked;
-            var div = document.getElementById('siblingInputDiv');
+            const hasSibling = document.getElementById('hasSiblingYes').checked;
+            const div = document.getElementById('siblingInputDiv');
             if (hasSibling) {
                 div.classList.remove('d-none');
             } else {
                 div.classList.add('d-none');
                 document.getElementById('SiblingNumberInput').value = '';
+                clearParentInfo();
             }
         }
 
         function goToTab(tabId) {
-            var tabTrigger = new bootstrap.Tab(document.getElementById(tabId + '-tab'));
-            tabTrigger.show();
-            var tabButton = document.getElementById(tabId + '-tab');
-            tabButton.classList.remove('disabled');
+            const trigger = document.getElementById(tabId + '-tab');
+            if (!trigger) return;
+            trigger.classList.remove('disabled');
+            new bootstrap.Tab(trigger).show();
         }
 
         async function fetchParentInfo() {
-            var studentNumber = document.getElementById('SiblingNumberInput').value;
-
+            const studentNumber = document.getElementById('SiblingNumberInput').value.trim();
             if (!studentNumber) {
                 alert("Please enter a student number");
                 return;
             }
 
             try {
-                const response = await fetch(`/Admin/GetParentByStudentNumber?studentNumber=${studentNumber}`);
+                const response = await fetch(`/Admin/GetParentByStudentNumber?studentNumber=${encodeURIComponent(studentNumber)}`);
                 const data = await response.json();
 
                 if (data && data.success && data.data) {
-                    const parent = data.data;
+                    const p = data.data;
+                    document.getElementById('ParentFirstname').value = p.parentName || '';
+                    document.getElementById('ParentLastname').value = p.parentLast || '';
+                    document.getElementById('ParentEmail').value = p.email || '';
+                    document.getElementById('ParentPhone').value = p.phone || '';
 
-                    document.getElementById('ParentFirstname').value = parent.parentName || '';
-                    document.getElementById('ParentLastname').value = parent.parentLast || '';
-                    document.getElementById('ParentEmail').value = parent.email || '';
-                    document.getElementById('ParentPhone').value = parent.phone || '';
-
-                    if (parent.parentID) {
-                        document.getElementById('ExistingParentID').value = parent.parentID;
+                    if (p.parentID) {
+                        document.getElementById('ExistingParentID').value = p.parentID;
                     }
 
-                    document.getElementById('ParentFirstname').readOnly = true;
-                    document.getElementById('ParentLastname').readOnly = true;
-                    document.getElementById('ParentEmail').readOnly = true;
+                    const idField = document.getElementById('ParentIDNumber');
 
-                    alert("Parent information loaded! You can now proceed to the Student Info tab.");
+                    // Only fill ID if it's a valid 13-digit number.
+                    if (p.idNumber && /^\d{13}$/.test(p.idNumber)) {
+                        idField.value = p.idNumber;
+                        idField.readOnly = true; // Lock it because it's valid
+                    } else {
+                        idField.value = '';      // Clear the bad data
+                        idField.readOnly = false; // Unlock it so the user can type a valid ID
+                    }
+
+                    alert("Parent information loaded! Please verify the details. You can now proceed to the Student Info tab.");
                     goToTab('parent');
                 } else {
                     alert(data.message || "Could not find parent info. Check the student number.");
@@ -339,6 +363,21 @@
                 alert("An error occurred fetching parent data.");
             }
         }
+
+        function clearParentInfo() {
+            ['ParentFirstname', 'ParentLastname', 'ParentEmail', 'ParentIDNumber', 'ParentPhone'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.value = '';
+                    el.readOnly = false; // Ensure it unlocks when cleared
+                }
+            });
+            const existing = document.getElementById('ExistingParentID');
+            if (existing) existing.value = '';
+        }
+
+        // Run once on load so the sibling block matches the current radio state
+        document.addEventListener('DOMContentLoaded', toggleSiblingInput);
     </script>
     @{
         await Html.RenderPartialAsync("_ValidationScriptsPartial");
