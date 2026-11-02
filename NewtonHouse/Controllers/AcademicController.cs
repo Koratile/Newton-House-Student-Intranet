@@ -270,17 +270,33 @@ public class AcademicController(ApiClient _api, ILogger<AcademicController> logg
     [HttpPost, Authorize(Roles = "Teacher,HeadOfDepartment")]
     public async Task<IActionResult> SaveMarks(int assessmentId, [FromForm] string marksJson)
     {
-        if (string.IsNullOrWhiteSpace(marksJson)) return Json(new { success = false, error = "No marks provided." });
+        if (string.IsNullOrWhiteSpace(marksJson))
+            return Json(new { success = false, error = "No marks provided." });
+
         try
         {
-            var marks = System.Text.Json.JsonSerializer.Deserialize<List<MarkEntryItemDto>>(marksJson);
-            if (marks is null || marks.Count == 0) return Json(new { success = false, error = "No marks provided." });
+            // Use case-insensitive deserialization just in case
+            var options = new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+            var marks = System.Text.Json.JsonSerializer.Deserialize<List<MarkEntryItemDto>>(marksJson, options);
+
+            if (marks is null || marks.Count == 0)
+                return Json(new { success = false, error = "No marks provided." });
+
             var payload = new MarkEntryRequestDto { Marks = marks };
             await _api.PostAsync<MarkEntryRequestDto, object>($"api/academic/assessments/{assessmentId}/marks", payload);
+
             return Json(new { success = true });
         }
-        catch (System.Text.Json.JsonException) { return Json(new { success = false, error = "Malformed marks payload." }); }
-        catch (HttpRequestException) { return Json(new { success = false, error = "Could not save marks." }); }
+        catch (HttpRequestException ex)
+        {
+            _logger.LogError(ex, "Error saving marks");
+            return Json(new { success = false, error = "API Error: Could not save marks." });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "General error saving marks");
+            return Json(new { success = false, error = ex.Message });
+        }
     }
 
     [HttpGet, Authorize(Roles = "HeadOfDepartment")]

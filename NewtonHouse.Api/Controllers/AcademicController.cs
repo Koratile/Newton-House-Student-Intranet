@@ -90,11 +90,13 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
             var students = await _context.StudentSubjects
                 .Where(ss => ss.SubjectID == alloc.SubjectID
                           && ss.Student.GradeID == alloc.GradeID
-                          && ss.GroupName == alloc.GroupName)
+                          && (ss.GroupName == alloc.GroupName || string.IsNullOrEmpty(alloc.GroupName)))
                 .Select(ss => new TeacherStudentDto
                 {
                     SubjectID = ss.SubjectID,
-                    SubjectName = $"{alloc.SubjectName} - {alloc.GroupName}",
+                    SubjectName = string.IsNullOrEmpty(alloc.GroupName)
+                        ? alloc.SubjectName
+                        : $"{alloc.SubjectName} - {alloc.GroupName}",
                     StudentID = ss.StudentID,
                     StudentName = ss.Student.User.FullName,
                     GradeName = ss.Student.Grade.GradeLevel + " " + ss.Student.Grade.ClassSymbol,
@@ -132,10 +134,43 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
         return Ok(ApiResponse<IEnumerable<AssessmentTypeDto>>.Ok(types));
     }
 
+    // =========================================================
+    // FILTERED ASSESSMENTS FOR TEACHERS / HODs
+    // =========================================================
     [HttpGet("assessments")]
     public async Task<ActionResult<ApiResponse<IEnumerable<AssessmentDto>>>> GetAssessments()
     {
-        var assessments = await _context.Assessments.AsNoTracking().OrderByDescending(a => a.AssessmentDate)
+        var query = _context.Assessments.AsNoTracking();
+
+        // 🚨 DEBUG: Print the user's role and ID to the Output window
+        var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var role = User.FindFirstValue(ClaimTypes.Role);
+        Console.WriteLine($"[API DEBUG] GetAssessments -> Role: {role}, UserID String: {userIdStr}");
+
+        if ((User.IsInRole("Teacher") || User.IsInRole("HeadOfDepartment")) && int.TryParse(userIdStr, out var userId))
+        {
+            var staff = await _context.Staff.FirstOrDefaultAsync(s => s.UserID == userId);
+            if (staff != null)
+            {
+                var allocatedSubjectIds = await _context.StaffSubjects
+                    .Where(ss => ss.StaffID == staff.StaffID)
+                    .Select(ss => ss.SubjectID)
+                    .Distinct()
+                    .ToListAsync();
+
+                Console.WriteLine($"[API DEBUG] Staff found: {staff.StaffID}. Allocated Subjects: {string.Join(",", allocatedSubjectIds)}");
+
+                query = query.Where(a => allocatedSubjectIds.Contains(a.SubjectID));
+            }
+            else
+            {
+                Console.WriteLine($"[API DEBUG] Staff record NOT FOUND for UserID {userId}");
+                return Ok(ApiResponse<IEnumerable<AssessmentDto>>.Ok(new List<AssessmentDto>()));
+            }
+        }
+
+        var assessments = await query
+            .OrderByDescending(a => a.AssessmentDate)
             .Select(a => new AssessmentDto
             {
                 AssessmentID = a.AssessmentID,
@@ -148,6 +183,7 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
                 DueDate = a.DueDate,
                 TotalMarks = a.TotalMarks
             }).ToListAsync();
+
         return Ok(ApiResponse<IEnumerable<AssessmentDto>>.Ok(assessments));
     }
 
@@ -188,7 +224,7 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
         var query = _context.StudentSubjects
             .Where(ss => ss.SubjectID == assessment.SubjectID && ss.Student.GradeID == assessment.GradeID);
 
-        if (allocation != null)
+        if (allocation != null && !string.IsNullOrEmpty(allocation.GroupName))
         {
             query = query.Where(ss => ss.GroupName == allocation.GroupName);
         }
