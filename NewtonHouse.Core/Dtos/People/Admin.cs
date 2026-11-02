@@ -18,8 +18,6 @@ public class CreateStudentDto
     [Required, EmailAddress, StringLength(150)]
     public string Email { get; set; }
 
-    // NOTE: Username is removed. It will be generated automatically.
-
     [Required, StringLength(100, MinimumLength = 8)]
     [DataType(DataType.Password)]
     public string Password { get; set; }
@@ -30,10 +28,9 @@ public class CreateStudentDto
     [Required]
     public DateOnly EnrolmentDate { get; set; }
 
-    [Range(1, int.MaxValue, ErrorMessage = "Please select a grade.")]
-    public int GradeID { get; set; }
+    [Range(1, int.MaxValue, ErrorMessage = "Please select a class.")]
+    public int ClassID { get; set; }
 
-    // Demographics (optional)
     [StringLength(13, MinimumLength = 13)]
     [RegularExpression(@"^\d{13}$", ErrorMessage = "SA ID must be exactly 13 digits.")]
     public string IDNumber { get; set; }
@@ -47,7 +44,6 @@ public class CreateStudentDto
     [StringLength(60)]
     public string HomeLanguage { get; set; }
 
-    // Admin specific: allocate subjects immediately upon creation
     public List<int> SubjectIDs { get; set; } = [];
 }
 
@@ -65,8 +61,6 @@ public class CreateStudentWithParentDto
     [Required, EmailAddress, StringLength(150)]
     public string Email { get; set; }
 
-    // NOTE: Username is removed. It will be generated as ST{StudentID}.
-
     [Required, StringLength(100, MinimumLength = 8)]
     [DataType(DataType.Password)]
     public string Password { get; set; }
@@ -77,12 +71,11 @@ public class CreateStudentWithParentDto
     [Required]
     public DateOnly EnrolmentDate { get; set; }
 
-    [Range(1, int.MaxValue, ErrorMessage = "Please select a grade.")]
-    public int GradeID { get; set; }
+    [Range(1, int.MaxValue, ErrorMessage = "Please select a class.")]
+    public int ClassID { get; set; }
 
     public List<int> SubjectIDs { get; set; } = [];
 
-    // Demographics (optional)
     [StringLength(13, MinimumLength = 13)]
     [RegularExpression(@"^\d{13}$", ErrorMessage = "SA ID must be exactly 13 digits.")]
     public string IDNumber { get; set; }
@@ -100,13 +93,10 @@ public class CreateStudentWithParentDto
     // --- Sibling & Parent Info ---
     // ==========================================
 
-    // Used by the UI Wizard to look up an existing parent
     public string ExistingSiblingId { get; set; }
 
-    // If this is populated, the API links to the existing parent and skips creation
     public int? ExistingParentID { get; set; }
 
-    // --- New Parent Details (Required if ExistingParentID is NULL) ---
     [StringLength(100, MinimumLength = 2)]
     public string ParentFirstname { get; set; }
 
@@ -126,6 +116,7 @@ public class CreateStudentWithParentDto
 
     [StringLength(20)]
     public string ParentPhone { get; set; }
+
     [StringLength(13, MinimumLength = 13)]
     [RegularExpression(@"^\d{13}$", ErrorMessage = "Parent SA ID must be exactly 13 digits.")]
     public string ParentIDNumber { get; set; }
@@ -166,8 +157,6 @@ public class UpdateStudentDto
     [Required]
     public int StudentID { get; set; }
 
-    // UserID removed — client shouldn't set it; API resolves it from StudentID
-
     [Required, StringLength(100, MinimumLength = 2)]
     public string Firstname { get; set; }
 
@@ -183,10 +172,9 @@ public class UpdateStudentDto
     [Required, DataType(DataType.Date)]
     public DateOnly EnrolmentDate { get; set; }
 
-    [Range(1, int.MaxValue, ErrorMessage = "Please select a grade.")]
-    public int GradeID { get; set; }
+    [Range(1, int.MaxValue, ErrorMessage = "Please select a class.")]
+    public int ClassID { get; set; }
 
-    // Demographics
     [StringLength(13, MinimumLength = 13)]
     [RegularExpression(@"^\d{13}$", ErrorMessage = "SA ID must be exactly 13 digits.")]
     public string IDNumber { get; set; }
@@ -210,11 +198,10 @@ public class ClassTeacherAssignmentDto
     [Required]
     public int StaffID { get; set; }
 
-    [Range(1, int.MaxValue, ErrorMessage = "Please select a grade.")]
-    public int GradeID { get; set; }
+    [Range(1, int.MaxValue, ErrorMessage = "Please select a class.")]
+    public int ClassID { get; set; }
 }
 
-// Used by AdminController to assign a teacher to a subject/grade
 public class TeacherAllocationDto
 {
     [Required]
@@ -228,12 +215,10 @@ public class TeacherAllocationDto
 
     public bool IsHOD { get; set; }
 
-    // The specific group the teacher is teaching (e.g., "Math G1", "Sci A")
     [StringLength(50)]
     public string GroupName { get; set; }
 }
 
-// Used by AdminController to assign subjects to an existing student
 public class StudentSubjectSelectionDto
 {
     [Required]
@@ -242,6 +227,5 @@ public class StudentSubjectSelectionDto
     [MinLength(1, ErrorMessage = "Please select at least one subject.")]
     public List<int> SubjectIDs { get; set; } = [];
 
-    // Maps the SubjectID to the specific GroupName (e.g., 1 -> "Math G1")
     public Dictionary<int, string> GroupNames { get; set; } = [];
 }
