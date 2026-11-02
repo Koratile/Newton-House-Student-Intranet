@@ -63,6 +63,24 @@
         appendMessage(query, true);
         input.value = "";
 
+        // Add thinking indicator
+        const typingWrapper = document.createElement("div");
+        typingWrapper.id = "nh-chatbot-typing";
+        typingWrapper.style.marginBottom = "10px";
+        typingWrapper.style.textAlign = "left";
+
+        const typingBubble = document.createElement("div");
+        typingBubble.style.display = "inline-block";
+        typingBubble.style.padding = "6px 12px";
+        typingBubble.style.borderRadius = "12px";
+        typingBubble.style.fontSize = "0.85rem";
+        typingBubble.style.backgroundColor = "#f1f3f5";
+        typingBubble.style.color = "#6c757d";
+        typingBubble.innerHTML = "<em>Thinking...</em>";
+        typingWrapper.appendChild(typingBubble);
+        messages.appendChild(typingWrapper);
+        messages.scrollTop = messages.scrollHeight;
+
         try {
             const response = await fetch("/api/chatbot", {
                 method: "POST",
@@ -70,19 +88,24 @@
                 body: JSON.stringify({ message: query })
             });
 
+            typingWrapper.remove();
+
             if (!response.ok) {
                 appendMessage("Could not process your request right now. Please try again.", false);
                 return;
             }
 
-            const data = await response.json();
+            const result = await response.json();
+            const botData = (result && result.data) ? result.data : result;
+
             appendMessage(
-                data.reply || "I can help you navigate across the portal.",
+                botData?.reply || "I can help you navigate across the portal.",
                 false,
-                data.suggestedRoute,
-                data.actionLabel
+                botData?.suggestedRoute,
+                botData?.actionLabel
             );
         } catch {
+            typingWrapper.remove();
             appendMessage("Assistant is momentarily unavailable. Please check the side navigation menu.", false);
         }
     });

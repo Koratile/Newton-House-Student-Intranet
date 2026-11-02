@@ -33,6 +33,7 @@ public class ChatbotController(
 
         var userMessage = request.Message.Trim();
         var apiKey = _config["Gemini:ApiKey"];
+        var model = _config["Gemini:Model"] ?? "gemini-3.5-flash";
 
         // 1. Build live RAG context for Student or Parent
         var (studentContext, latestMarkSummary) = await BuildUserContextAsync();
@@ -45,7 +46,7 @@ public class ChatbotController(
 
         // 3. Call Gemini API
         var client = _clientFactory.CreateClient("GeminiClient");
-        var geminiUrl = $"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={apiKey}";
+        var geminiUrl = $"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={apiKey}";
 
         var systemPrompt = $@"You are the Newton House Student Intranet Navigator assistant. Your goal is to guide students, parents, and staff and answer quick academic questions using their live profile data.
 --- CURRENT USER DATA ---
@@ -81,6 +82,17 @@ Instructions:
         try
         {
             var response = await client.PostAsJsonAsync(geminiUrl, payload);
+            if (!response.IsSuccessStatusCode && !string.Equals(model, "gemini-3.5-flash-lite", StringComparison.OrdinalIgnoreCase))
+            {
+                // Fallback to flash-lite if the primary model is busy or unavailable
+                var fallbackUrl = $"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={apiKey}";
+                var fallbackResponse = await client.PostAsJsonAsync(fallbackUrl, payload);
+                if (fallbackResponse.IsSuccessStatusCode)
+                {
+                    response = fallbackResponse;
+                }
+            }
+
             if (!response.IsSuccessStatusCode)
             {
                 _logger.LogWarning("Gemini returned {StatusCode}; using smart fallback.", response.StatusCode);
@@ -96,9 +108,19 @@ Instructions:
                 && parts.GetArrayLength() > 0
                 && parts[0].TryGetProperty("text", out var textEl))
             {
-                var content = textEl.GetString();
+                var content = textEl.GetString()?.Trim();
                 if (!string.IsNullOrWhiteSpace(content))
                 {
+                    if (content.StartsWith("```json", StringComparison.OrdinalIgnoreCase))
+                        content = content.Substring(7);
+                    else if (content.StartsWith("```"))
+                        content = content.Substring(3);
+
+                    if (content.EndsWith("```"))
+                        content = content.Substring(0, content.Length - 3);
+
+                    content = content.Trim();
+
                     var parsed = JsonSerializer.Deserialize<ChatbotResponseDto>(content, new JsonSerializerOptions
                     {
                         PropertyNameCaseInsensitive = true

@@ -34,6 +34,8 @@ builder.Services.AddHttpClient<ApiClient>(client =>
 })
 .AddHttpMessageHandler<CookieForwardHandler>();
 
+builder.Services.AddHttpClient("GeminiClient");
+
 // ---------- Security ----------
 builder.Services.AddAppSecurity(builder.Environment);
 
