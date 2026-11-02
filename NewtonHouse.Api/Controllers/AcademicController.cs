@@ -151,6 +151,36 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
         return Ok(ApiResponse<IEnumerable<AssessmentDto>>.Ok(assessments));
     }
 
+    // Assessments the signed-in teacher/HOD can capture marks for: the subject + grade
+    // combinations they are allocated to in StaffSubjects (same rule as mark-entry and SaveMarks).
+    [HttpGet("assessments/mine")]
+    [Authorize(Roles = "Teacher,HeadOfDepartment,Admin")]
+    public async Task<ActionResult<ApiResponse<IEnumerable<AssessmentDto>>>> GetMyAssessments()
+    {
+        var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        var staffId = await _context.Staff.Where(s => s.UserID == userId).Select(s => (int?)s.StaffID).FirstOrDefaultAsync();
+        if (staffId is null) return Ok(ApiResponse<IEnumerable<AssessmentDto>>.Ok(new List<AssessmentDto>()));
+
+        var assessments = await _context.Assessments.AsNoTracking()
+            .Where(a => _context.StaffSubjects.Any(ss => ss.StaffID == staffId
+                                                      && ss.SubjectID == a.SubjectID
+                                                      && ss.GradeID == a.GradeID))
+            .OrderByDescending(a => a.AssessmentDate)
+            .Select(a => new AssessmentDto
+            {
+                AssessmentID = a.AssessmentID,
+                AssessmentName = a.AssessmentName,
+                AssessmentTypeCode = a.AssessmentType.Code,
+                AssessmentStatusCode = a.AssessmentStatus.Code,
+                SubjectName = a.Subject.Description,
+                GradeName = a.Grade.GradeLevel + " " + a.Grade.ClassSymbol,
+                AssessmentDate = a.AssessmentDate,
+                DueDate = a.DueDate,
+                TotalMarks = a.TotalMarks
+            }).ToListAsync();
+        return Ok(ApiResponse<IEnumerable<AssessmentDto>>.Ok(assessments));
+    }
+
     [HttpPost("assessments")]
     [Authorize(Roles = "HeadOfDepartment")]
     public async Task<ActionResult<ApiResponse<AssessmentDto>>> CreateAssessment([FromBody] CreateAssessmentDto dto)

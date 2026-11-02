@@ -1,17 +1,26 @@
 ﻿@using NewtonHouse.Core.Dtos.Academic
 @model List<AssessmentDto>
 @{
-    ViewData["Title"] = "All Assessments";
+    var isMarkEntry = ViewBag.IsMarkEntryList is true;   // teacher/HOD: only their allocated subjects/grades
+    ViewData["Title"] = isMarkEntry ? "Mark Entry" : "All Assessments";
 }
 
 <div class="academic-page">
     <div class="academic-header d-flex justify-content-between align-items-center">
         <div>
-            <h1>All Assessments</h1>
-            <p>System-wide view of all assessments.</p>
+            <h1>@(isMarkEntry ? "Mark Entry" : "All Assessments")</h1>
+            <p>@(isMarkEntry ? "Choose one of your assessments to capture or edit marks." : "System-wide view of all assessments.")</p>
         </div>
-        <a asp-action="CreateAssessment" class="btn btn-primary">+ Create Assessment</a>
+        @if (User.IsInRole("HeadOfDepartment"))
+        {
+            <a asp-action="CreateAssessment" class="btn btn-primary">+ Create Assessment</a>
+        }
     </div>
+
+    @if (TempData["Error"] is string error)
+    {
+        <div class="nh-alert nh-alert-danger" role="alert">@error</div>
+    }
 
     <div class="ac-card">
         <div class="ac-card-body">
@@ -30,7 +39,7 @@
                     @if (!Model.Any())
                     {
                         <tr>
-                            <td colspan="6" class="text-center ac-muted">No assessments have been created yet.</td>
+                            <td colspan="6" class="text-center ac-muted">@(isMarkEntry ? "There are no assessments for your subjects and grades yet." : "No assessments have been created yet.")</td>
                         </tr>
                     }
                     else
@@ -44,7 +53,7 @@
                                 <td>@a.GradeName</td>
                                 <td>
                                     <span class="badge-ac @(a.AssessmentStatusCode == "Published" ? "badge-green" : "badge-blue")">
-                                        @a.AssessmentStatusName
+                                        @(a.AssessmentStatusName ?? a.AssessmentStatusCode)
                                     </span>
                                 </td>
                                 <td>

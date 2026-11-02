@@ -241,9 +241,19 @@ public class AcademicController(ApiClient _api, ILogger<AcademicController> logg
     [Authorize(Roles = "Teacher,HeadOfDepartment")]
     public async Task<IActionResult> MarkEntryList()
     {
-        var allAssessments = await _api.GetAsync<List<AssessmentDto>>("api/academic/assessments");
         ViewBag.IsMarkEntryList = true;
-        return View("AllAssessments", allAssessments ?? new List<AssessmentDto>());
+        try
+        {
+            // Only the assessments this teacher/HOD is allocated to — others would be refused by the API.
+            var mine = await _api.GetAsync<List<AssessmentDto>>("api/academic/assessments/mine");
+            return View("AllAssessments", mine ?? new List<AssessmentDto>());
+        }
+        catch (HttpRequestException ex)
+        {
+            _logger.LogWarning(ex, "Could not load mark-entry assessments");
+            TempData["Error"] = "Assessments could not be loaded right now. Please refresh the page.";
+            return View("AllAssessments", new List<AssessmentDto>());
+        }
     }
 
     [Authorize(Roles = "Teacher,HeadOfDepartment")]
@@ -261,26 +271,30 @@ public class AcademicController(ApiClient _api, ILogger<AcademicController> logg
         }
         catch (HttpRequestException ex)
         {
-            _logger.LogWarning(ex, "Assessment {Id} not found", assessmentId);
-            TempData["Error"] = "Assessment not found.";
+            _logger.LogWarning(ex, "Could not open mark entry for assessment {Id}", assessmentId);
+            TempData["Error"] = "You can't capture marks for that assessment. It may not exist, or you are not allocated to its subject and grade.";
             return RedirectToAction(nameof(MarkEntryList));
         }
     }
 
-    [HttpPost, Authorize(Roles = "Teacher,HeadOfDepartment")]
+    [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = "Teacher,HeadOfDepartment")]
     public async Task<IActionResult> SaveMarks(int assessmentId, [FromForm] string marksJson)
     {
+        if (assessmentId <= 0) return Json(new { success = false, error = "Invalid assessment." });
         if (string.IsNullOrWhiteSpace(marksJson)) return Json(new { success = false, error = "No marks provided." });
         try
         {
-            var marks = System.Text.Json.JsonSerializer.Deserialize<List<MarkEntryItemDto>>(marksJson);
+            // The page sends "studentID"/"mark"; match them to StudentID/Mark regardless of letter case.
+            // (Without this every StudentID was 0 and the API rejected the whole save.)
+            var marks = System.Text.Json.JsonSerializer.Deserialize<List<MarkEntryItemDto>>(
+                marksJson, new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true });
             if (marks is null || marks.Count == 0) return Json(new { success = false, error = "No marks provided." });
             var payload = new MarkEntryRequestDto { Marks = marks };
             await _api.PostAsync<MarkEntryRequestDto, object>($"api/academic/assessments/{assessmentId}/marks", payload);
             return Json(new { success = true });
         }
         catch (System.Text.Json.JsonException) { return Json(new { success = false, error = "Malformed marks payload." }); }
-        catch (HttpRequestException) { return Json(new { success = false, error = "Could not save marks." }); }
+        catch (HttpRequestException ex) { return Json(new { success = false, error = string.IsNullOrWhiteSpace(ex.Message) ? "Could not save marks." : ex.Message }); }
     }
 
     [HttpGet, Authorize(Roles = "HeadOfDepartment")]
