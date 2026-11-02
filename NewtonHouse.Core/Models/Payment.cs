@@ -9,9 +9,9 @@ public partial class Payment
 {
     public int PaymentID { get; set; }
 
-    public int InvoiceID { get; set; }
-
     public string PaymentReference { get; set; }
+
+    public int InvoiceID { get; set; }
 
     public decimal Amount { get; set; }
 

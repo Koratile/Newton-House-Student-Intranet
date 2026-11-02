@@ -238,15 +238,24 @@ public class AcademicsService(DBContext db) : IAcademicsService
     private static AssessmentDto MapToDto(Assessment a) => new()
     {
         AssessmentID = a.AssessmentID,
+<<<<<<< HEAD
         Title = a.Title,
+=======
+        AssessmentName = a.AssessmentName,
+>>>>>>> parent of d7abfff (DB Change)
         AssessmentTypeID = a.AssessmentTypeID,
         AssessmentTypeCode = a.AssessmentType?.Code,
         AssessmentTypeName = a.AssessmentType?.DisplayName,
         AssessmentStatusID = a.AssessmentStatusID,
         AssessmentStatusCode = a.AssessmentStatus?.Code,
         AssessmentStatusName = a.AssessmentStatus?.DisplayName,
+        AssessmentDate = a.AssessmentDate,
         DueDate = a.DueDate,
+<<<<<<< HEAD
         TotalMark = (decimal)a.TotalMark,
+=======
+        TotalMarks = a.TotalMarks,
+>>>>>>> parent of d7abfff (DB Change)
         GradeID = a.GradeID,
         GradeName = $"{a.Grade?.GradeLevel}",
         SubjectID = a.SubjectID,

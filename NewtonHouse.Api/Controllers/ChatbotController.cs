@@ -153,7 +153,7 @@ Instructions:
 
             var resultsSummary = student.AssessmentResults
                 .Take(5)
-                .Select(r => $"{r.Assessment.Subject.Description}: {r.Assessment.AssessmentName} - Mark: {r.Mark}/{r.Assessment.TotalMarks}")
+                .Select(r => $"{r.Assessment.Subject.Description}: {r.Assessment.Title} - Mark: {r.Mark}/{r.Assessment.TotalMark}")
                 .ToList();
 
             return $"Student Name: {student.User.FullName}\n" +

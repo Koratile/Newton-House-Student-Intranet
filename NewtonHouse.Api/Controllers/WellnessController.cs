@@ -12,10 +12,9 @@ namespace NewtonHouse.Api.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
-public class WellnessController : ControllerBase
+public class WellnessController(DBContext context) : ControllerBase
 {
-    private readonly DBContext _context;
-    public WellnessController(DBContext context) => _context = context;
+    private readonly DBContext _context = context;
 
     [HttpGet("student/{studentId:int}/support")]
     public async Task<ActionResult<ApiResponse<IEnumerable<LearningSupportUpdateDto>>>> GetSupport(int studentId)

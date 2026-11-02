@@ -13,7 +13,7 @@ public partial class StudentAddress
 
     public bool IsPrimary { get; set; }
 
-    public virtual ParentAddress Address { get; set; }
+    public virtual ParentAddress ParentAddress { get; set; }
 
     public virtual Student Student { get; set; }
 }

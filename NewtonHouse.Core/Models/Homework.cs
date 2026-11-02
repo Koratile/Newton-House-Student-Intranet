@@ -9,23 +9,25 @@ public partial class Homework
 {
     public int HomeworkID { get; set; }
 
-    public int SubjectID { get; set; }
-
-    public int GradeID { get; set; }
-
-    public int? StaffID { get; set; }
-
     public string Title { get; set; }
 
     public string Description { get; set; }
 
-    public DateOnly? DueDate { get; set; }
+    public DateOnly DueDate { get; set; }
+
+    public int GradeID { get; set; }
+
+    public int SubjectID { get; set; }
+
+    public int AssignedByStaffID { get; set; }
 
     public DateTime CreatedAt { get; set; }
 
-    public virtual Grade Grade { get; set; }
+    public DateTime? ModifiedAt { get; set; }
 
-    public virtual Staff Staff { get; set; }
+    public virtual Staff AssignedByStaff { get; set; }
+
+    public virtual Grade Grade { get; set; }
 
     public virtual Subject Subject { get; set; }
 }

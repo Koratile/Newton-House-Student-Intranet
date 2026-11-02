@@ -15,9 +15,9 @@ public partial class AttendanceRecord
 
     public byte StatusID { get; set; }
 
-    public int? RecordedByStaffID { get; set; }
+    public string Remarks { get; set; }
 
-    public string Notes { get; set; }
+    public int? RecordedByStaffID { get; set; }
 
     public virtual Staff RecordedByStaff { get; set; }
 

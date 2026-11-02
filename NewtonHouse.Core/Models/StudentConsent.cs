@@ -11,11 +11,27 @@ public partial class StudentConsent
 
     public int StudentID { get; set; }
 
-    public int ConsentTypeID { get; set; }
+    public byte ConsentTypeID { get; set; }
 
-    public DateTime? SignedAt { get; set; }
+    public int ConsentVersion { get; set; }
 
-    public short? SignedYear { get; set; }
+    public DateTime SignedAt { get; set; }
+
+    public int? SignedByParentID { get; set; }
+
+    public string IpAddress { get; set; }
+
+    public string Notes { get; set; }
+
+    public DateTime? RevokedAt { get; set; }
+
+    public string RevokedReason { get; set; }
+
+    public int? SignedYear { get; set; }
+
+    public virtual ConsentType ConsentType { get; set; }
+
+    public virtual Parent SignedByParent { get; set; }
 
     public int? SignedByParentID { get; set; }
 

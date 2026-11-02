@@ -7,13 +7,15 @@ namespace NewtonHouse.Core.Models;
 
 public partial class AssessmentResult
 {
-    public int AssessmentResultID { get; set; }
+    public int ResultID { get; set; }
 
     public int AssessmentID { get; set; }
 
     public int StudentID { get; set; }
 
     public decimal? Mark { get; set; }
+    public DateTime RecordedAt { get; set; }
+
     public DateTime RecordedAt { get; set; }
 
     public virtual Assessment Assessment { get; set; }

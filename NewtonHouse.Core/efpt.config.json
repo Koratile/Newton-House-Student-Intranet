@@ -47,7 +47,15 @@
          "ObjectType": 0
       },
       {
-         "Name": "[dbo].[Class]",
+         "Name": "[dbo].[AuditLog]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[CalendarEvent]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[ConsentType]",
          "ObjectType": 0
       },
       {
