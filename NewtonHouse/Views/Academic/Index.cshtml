@@ -111,7 +111,7 @@
                             @foreach (var a in Model.UpcomingAssessments)
                             {
                                 <tr>
-                                    <td>@a.AssessmentName</td>
+                                    <td>@a.Title</td>
                                     <td>@a.Subject</td>
                                     <td>@(a.DueDate?.ToString("dd MMM yyyy") ?? "—")</td>
                                 </tr>

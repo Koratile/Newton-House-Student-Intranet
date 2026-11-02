@@ -24,34 +24,56 @@ public class OperationsController(DBContext context, IMapper mapper) : Controlle
     // CALENDAR EVENTS
     // =====================================
     [HttpGet("events")]
-    public async Task<ActionResult<ApiResponse<IEnumerable<CalendarEvent>>>> GetEvents()
+    public async Task<ActionResult<ApiResponse<IEnumerable<EventDto>>>> GetEvents()
     {
         var isStaff = User.IsInRole("Admin") || User.IsInRole("Teacher") || User.IsInRole("HeadOfDepartment");
 
-        IQueryable<CalendarEvent> query = _context.CalendarEvents
+        var query = _context.CalendarEvents
             .Include(e => e.CreatedByStaff).ThenInclude(s => s.User)
-            .AsNoTracking();
+            .AsNoTracking()
+            .AsQueryable();
 
         if (!isStaff) query = query.Where(e => e.IsPublic);
 
         var events = await query.OrderBy(e => e.EventDate).ToListAsync();
-        return Ok(ApiResponse<IEnumerable<CalendarEvent>>.Ok(events));
+
+        // ✅ FIXED: return DTOs, not EF entities (avoids leaking nav graphs / cycle)
+        var dtos = _mapper.Map<List<EventDto>>(events);
+        return Ok(ApiResponse<IEnumerable<EventDto>>.Ok(dtos));
     }
 
     [HttpPost("events")]
     [Authorize(Roles = "Admin,HeadOfDepartment")]
-    public async Task<ActionResult<ApiResponse<CalendarEvent>>> CreateEvent([FromBody] CalendarEvent dto)
+    public async Task<ActionResult<ApiResponse<EventDto>>> CreateEvent([FromBody] CreateEventDto dto)
     {
+        if (!ModelState.IsValid) return BadRequest(ModelState);
+
         var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
         var staff = await _context.Staff.FirstOrDefaultAsync(s => s.UserID == userId);
-        if (staff == null) return BadRequest(ApiResponse<CalendarEvent>.Fail("Only staff can create events."));
+        if (staff == null) return BadRequest(ApiResponse<EventDto>.Fail("Only staff can create events."));
 
-        dto.CreatedByStaffID = staff.StaffID;
-        dto.CreatedAt = DateTime.UtcNow;
+        var entity = new CalendarEvent
+        {
+            Title = dto.Title,
+            Subtitle = dto.Subtitle,
+            EventType = dto.EventType,
+            Color = dto.Color,
+            EventDate = dto.EventDate,
+            Location = dto.Location,
+            IsPublic = dto.IsPublic,
+            CreatedByStaffID = staff.StaffID,
+            CreatedAt = DateTime.UtcNow
+        };
 
-        _context.CalendarEvents.Add(dto);
+        _context.CalendarEvents.Add(entity);
         await _context.SaveChangesAsync();
-        return Ok(ApiResponse<CalendarEvent>.Ok(dto, "Event created."));
+
+        // Re-fetch with nav so CreatedByStaffName is populated
+        var created = await _context.CalendarEvents
+            .Include(e => e.CreatedByStaff).ThenInclude(s => s.User)
+            .FirstAsync(e => e.EventID == entity.EventID);
+
+        return Ok(ApiResponse<EventDto>.Ok(_mapper.Map<EventDto>(created), "Event created."));
     }
 
     // =====================================
@@ -60,8 +82,24 @@ public class OperationsController(DBContext context, IMapper mapper) : Controlle
     [HttpGet("notices")]
     public async Task<ActionResult<ApiResponse<IEnumerable<NoticeDto>>>> GetNotices()
     {
-        var list = await _context.Notices.AsNoTracking().OrderByDescending(n => n.DatePosted)
-            .Select(n => new NoticeDto { NoticeID = n.NoticeID, NoticeName = n.NoticeName, NoticeType = n.NoticeType, Description = n.Description, DatePosted = n.DatePosted, IsPinned = n.IsPinned, StaffName = n.Staff != null ? n.Staff.User.FullName : "Admin" }).ToListAsync();
+        var list = await _context.Notices.AsNoTracking()
+            .OrderByDescending(n => n.DatePosted)
+            .Select(n => new NoticeDto
+            {
+                NoticeID = n.NoticeID,
+                NoticeName = n.NoticeName,
+                NoticeType = n.NoticeType,
+                Description = n.Description,
+                StaffID = n.StaffID,
+                StaffName = n.Staff != null ? n.Staff.User.FullName : "Admin",
+                GradeID = n.GradeID,
+                // ✅ FIXED: include GradeLevel (matches NoticeDto)
+                GradeLevel = n.Grade != null ? n.Grade.GradeLevel : null,
+                DatePosted = n.DatePosted,
+                IsPinned = n.IsPinned
+            })
+            .ToListAsync();
+
         return Ok(ApiResponse<IEnumerable<NoticeDto>>.Ok(list));
     }
 
@@ -90,6 +128,7 @@ public class OperationsController(DBContext context, IMapper mapper) : Controlle
             Description = dto.Description,
             IsPinned = dto.IsPinned,
             StaffID = staffId.Value,
+            GradeID = dto.GradeID,          // ✅ FIXED: honour optional GradeID
             DatePosted = DateTime.UtcNow
         });
 
@@ -102,6 +141,7 @@ public class OperationsController(DBContext context, IMapper mapper) : Controlle
     {
         var n = await _context.Notices
             .Include(x => x.Staff).ThenInclude(s => s.User)
+            .Include(x => x.Grade)
             .AsNoTracking()
             .FirstOrDefaultAsync(x => x.NoticeID == id);
 
@@ -113,9 +153,13 @@ public class OperationsController(DBContext context, IMapper mapper) : Controlle
             NoticeName = n.NoticeName,
             NoticeType = n.NoticeType,
             Description = n.Description,
+            StaffID = n.StaffID,
+            StaffName = n.Staff != null ? n.Staff.User.FullName : "Admin",
+            GradeID = n.GradeID,
+            // ✅ FIXED: populate GradeLevel
+            GradeLevel = n.Grade != null ? n.Grade.GradeLevel : null,
             DatePosted = n.DatePosted,
-            IsPinned = n.IsPinned,
-            StaffName = n.Staff != null ? n.Staff.User.FullName : "Admin"
+            IsPinned = n.IsPinned
         };
         return Ok(ApiResponse<NoticeDto>.Ok(dto));
     }
@@ -133,6 +177,7 @@ public class OperationsController(DBContext context, IMapper mapper) : Controlle
         notice.NoticeType = dto.NoticeType;
         notice.Description = dto.Description;
         notice.IsPinned = dto.IsPinned;
+        notice.GradeID = dto.GradeID;      // ✅ FIXED: allow updating GradeID
 
         await _context.SaveChangesAsync();
         return Ok(ApiResponse<object>.Ok(null, "Notice updated."));
@@ -156,9 +201,11 @@ public class OperationsController(DBContext context, IMapper mapper) : Controlle
     [HttpGet]
     public async Task<ActionResult<ApiResponse<IEnumerable<MediaDto>>>> GetAll()
     {
+        // ✅ FIXED: include UploadedByStaff so UploadedByStaffName is populated
         var list = await _context.Media
             .AsNoTracking()
             .Include(m => m.Grade)
+            .Include(m => m.UploadedByStaff).ThenInclude(s => s.User)
             .OrderByDescending(m => m.UploadedAt)
             .ToListAsync();
 
@@ -166,12 +213,15 @@ public class OperationsController(DBContext context, IMapper mapper) : Controlle
     }
 
     [HttpGet("type/{mediaType}")]
-    public async Task<ActionResult<ApiResponse<IEnumerable<MediaDto>>>> GetByType(string mediaType)
+    public async Task<ActionResult<ApiResponse<IEnumerable<MediaDto>>>> GetByType([FromRoute] string mediaType)
     {
+        var needle = (mediaType ?? string.Empty).ToLowerInvariant();
+
         var list = await _context.Media
             .AsNoTracking()
             .Include(m => m.Grade)
-            .Where(m => m.MediaType.ToLower() == mediaType.ToLower())
+            .Include(m => m.UploadedByStaff).ThenInclude(s => s.User)
+            .Where(m => m.MediaType != null && m.MediaType.ToLower() == needle)
             .OrderByDescending(m => m.UploadedAt)
             .ToListAsync();
 
@@ -184,6 +234,7 @@ public class OperationsController(DBContext context, IMapper mapper) : Controlle
         var media = await _context.Media
             .AsNoTracking()
             .Include(m => m.Grade)
+            .Include(m => m.UploadedByStaff).ThenInclude(s => s.User)
             .FirstOrDefaultAsync(m => m.MediaID == id);
 
         if (media is null)
@@ -208,8 +259,10 @@ public class OperationsController(DBContext context, IMapper mapper) : Controlle
         _context.Media.Add(media);
         await _context.SaveChangesAsync();
 
+        // ✅ FIXED: re-fetch with full includes for complete DTO
         var created = await _context.Media
             .Include(m => m.Grade)
+            .Include(m => m.UploadedByStaff).ThenInclude(s => s.User)
             .FirstAsync(m => m.MediaID == media.MediaID);
 
         return CreatedAtAction(nameof(GetById),
@@ -231,9 +284,17 @@ public class OperationsController(DBContext context, IMapper mapper) : Controlle
         media.FileURL = dto.FileURL;
         media.MediaType = dto.MediaType;
         media.GradeID = dto.GradeID;
+        media.EventDate = dto.EventDate;   // ✅ FIXED: previously dropped
 
         await _context.SaveChangesAsync();
-        return Ok(ApiResponse<MediaDto>.Ok(_mapper.Map<MediaDto>(media), "Media updated."));
+
+        // ✅ FIXED: re-fetch with includes for complete DTO (was returning nulls)
+        var updated = await _context.Media
+            .Include(m => m.Grade)
+            .Include(m => m.UploadedByStaff).ThenInclude(s => s.User)
+            .FirstAsync(m => m.MediaID == media.MediaID);
+
+        return Ok(ApiResponse<MediaDto>.Ok(_mapper.Map<MediaDto>(updated), "Media updated."));
     }
 
     [HttpDelete("{id:int}")]
@@ -252,8 +313,17 @@ public class OperationsController(DBContext context, IMapper mapper) : Controlle
     [HttpGet("locations")]
     public async Task<ActionResult<ApiResponse<IEnumerable<LocationDto>>>> GetLocations()
     {
-        var list = await _context.Locations.AsNoTracking().OrderBy(l => l.Name)
-            .Select(l => new LocationDto { LocationID = l.LocationID, Name = l.Name, Description = l.Description }).ToListAsync();
+        var list = await _context.Locations.AsNoTracking()
+            .OrderBy(l => l.Name)
+            .Select(l => new LocationDto
+            {
+                LocationID = l.LocationID,
+                Name = l.Name,
+                Description = l.Description,
+                MapURL = l.MapURL          // ✅ FIXED: was missing
+            })
+            .ToListAsync();
+
         return Ok(ApiResponse<IEnumerable<LocationDto>>.Ok(list));
     }
 }

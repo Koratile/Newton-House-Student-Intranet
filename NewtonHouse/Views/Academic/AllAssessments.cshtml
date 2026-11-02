@@ -35,13 +35,13 @@
                     }
                     else
                     {
-                        @foreach (var a in Model.OrderByDescending(x => x.AssessmentDate))
+                        @foreach (var a in Model.OrderByDescending(x => x.DueDate))
                         {
                             <tr>
-                                <td>@a.AssessmentDate.ToString("dd MMM yyyy")</td>
-                                <td>@a.AssessmentName</td>
+                                <td>@a.DueDate</td>
+                                <td>@a.Title</td>
                                 <td>@a.SubjectName</td>
-                                <td>@a.GradeName</td>
+                                <td>@a.GradeLevel</td>
                                 <td>
                                     <span class="badge-ac @(a.AssessmentStatusCode == "Published" ? "badge-green" : "badge-blue")">
                                         @a.AssessmentStatusName

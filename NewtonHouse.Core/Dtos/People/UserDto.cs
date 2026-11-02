@@ -1,8 +1,7 @@
 ﻿#nullable disable
-using NewtonHouse;
-
 namespace NewtonHouse.Core.Dtos.People;
 
+// Same shape as AppUserDto — kept for backward compatibility with existing controllers.
 public class UserDto
 {
     public int UserID { get; set; }

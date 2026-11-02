@@ -418,10 +418,10 @@ public class OperationsController(ApiClient _api, ILogger<OperationsController> 
                 assessments = allAssessments?.Select(a => new AssessmentItemDto
                 {
                     AssessmentID = a.AssessmentID,
-                    AssessmentName = a.AssessmentName,
+                    Title = a.Title,
                     Subject = a.SubjectName,
-                    DueDate = a.DueDate ?? a.AssessmentDate,
-                    TotalMarks = a.TotalMarks,
+                    DueDate = a.DueDate,
+                    TotalMark = a.TotalMark,
                     Type = a.AssessmentTypeCode
                 }).ToList() ?? [];
             }
@@ -461,7 +461,7 @@ public class OperationsController(ApiClient _api, ILogger<OperationsController> 
             events.Add(new CalendarEvent
             {
                 EventDate = a.DueDate.Value.ToDateTime(TimeOnly.MinValue),
-                Title = a.AssessmentName,
+                Title = a.Title,
                 EventType = "Assessment",
                 Subtitle = a.Subject,
                 Color = "#fd7e14"

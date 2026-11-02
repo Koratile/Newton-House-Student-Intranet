@@ -2,9 +2,9 @@
 @model CreateAssessmentDto
 @{
     ViewData["Title"] = "Create Assessment";
-    var grades = ViewBag.Grades as List<GradeDto> ?? [];
-    var subjects = ViewBag.Subjects as List<SubjectDto> ?? [];
-    var types = ViewBag.AssessmentTypes as List<AssessmentTypeDto> ?? [];
+    var grades = ViewBag.Grades as List<GradeDto> ?? new List<GradeDto>();
+    var subjects = ViewBag.Subjects as List<SubjectDto> ?? new List<SubjectDto>();
+    var types = ViewBag.AssessmentTypes as List<AssessmentTypeDto> ?? new List<AssessmentTypeDto>();
 }
 
 <div class="dash-head d-flex justify-content-between align-items-center mb-3">
@@ -27,9 +27,9 @@
 
             <div class="row mb-3">
                 <div class="col-md-6">
-                    <label asp-for="AssessmentName" class="form-label">Assessment Name *</label>
-                    <input asp-for="AssessmentName" class="form-control" required />
-                    <span asp-validation-for="AssessmentName" class="text-danger"></span>
+                    <label asp-for="Title" class="form-label">Assessment Name *</label>
+                    <input asp-for="Title" class="form-control" required />
+                    <span asp-validation-for="Title" class="text-danger"></span>
                 </div>
                 <div class="col-md-3">
                     <label asp-for="AssessmentTypeID" class="form-label">Type *</label>
@@ -37,13 +37,13 @@
                         <option value="">-- Select Type --</option>
                         @foreach (var t in types)
                         {
-                            <option value="@t.AssessmentTypeID">@t.DisplayName</option>
+                            <option value="@t.TypeID">@t.DisplayName</option>
                         }
                     </select>
                 </div>
                 <div class="col-md-3">
-                    <label asp-for="TotalMarks" class="form-label">Total Marks</label>
-                    <input asp-for="TotalMarks" class="form-control" type="number" min="0" max="1000" step="0.01" />
+                    <label asp-for="TotalMark" class="form-label">Total Marks</label>
+                    <input asp-for="TotalMark" class="form-control" type="number" min="0" max="1000" step="0.01" />
                 </div>
             </div>
 
@@ -54,7 +54,7 @@
                         <option value="">-- Select Grade --</option>
                         @foreach (var g in grades)
                         {
-                            <option value="@g.GradeID">@g.GradeLevel @g.ClassSymbol</option>
+                            <option value="@g.GradeID">@g.GradeLevel</option>
                         }
                     </select>
                 </div>
@@ -72,12 +72,13 @@
 
             <div class="row mb-3">
                 <div class="col-md-6">
-                    <label asp-for="AssessmentDate" class="form-label">Assessment Date *</label>
-                    <input asp-for="AssessmentDate" class="form-control" type="date" required />
-                </div>
-                <div class="col-md-6">
                     <label asp-for="DueDate" class="form-label">Due Date</label>
                     <input asp-for="DueDate" class="form-control" type="date" />
+                    <span asp-validation-for="DueDate" class="text-danger"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Weight" class="form-label">Weight (%)</label>
+                    <input asp-for="Weight" class="form-control" type="number" min="0" max="100" step="0.01" />
                 </div>
             </div>
 

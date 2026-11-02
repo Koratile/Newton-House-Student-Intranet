@@ -50,7 +50,7 @@
                             <td>@i.FeeTypeName</td>
                             <td>R @i.Amount.ToString("N2")</td>
                             <td>R @i.AmountPaid.ToString("N2")</td>
-                            <td>R @i.Balance.ToString("N2")</td>
+                            <td>R @(i.Balance ?? 0).ToString("C")</td>
                             <td>
                                 <span class="badge-ac @(i.StatusName == "Paid" ? "badge-green" : i.StatusName == "Overdue" ? "badge-red" : "badge-blue")">
                                     @i.StatusName

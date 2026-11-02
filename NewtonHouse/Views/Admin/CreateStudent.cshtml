@@ -204,10 +204,10 @@
                                 <option value="">-- Select Grade --</option>
                                 @foreach (var g in grades)
                                 {
-                                    <option value="@g.GradeID">@g.GradeLevel @g.ClassSymbol</option>
+                                    <option value="@g.GradeID">@g.GradeLevel</option>
                                 }
                             </select>
-                            <span asp-validation-for="GradeID" class="text-danger"></span>
+                            <span asp-validation-for="ClassID" class="text-danger"></span>
                         </div>
                         <div class="col-md-6 mb-3">
                             <label asp-for="Password" class="form-label">Student Password *</label>

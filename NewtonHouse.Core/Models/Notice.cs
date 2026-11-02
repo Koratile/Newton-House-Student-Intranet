@@ -15,13 +15,15 @@ public partial class Notice
 
     public string Description { get; set; }
 
-    public int? StaffID { get; set; }
-
     public DateTime DatePosted { get; set; }
 
-    public DateTime? UpdatedAt { get; set; }
-
     public bool IsPinned { get; set; }
+
+    public int? StaffID { get; set; }
+
+    public int? GradeID { get; set; }
+
+    public virtual Grade Grade { get; set; }
 
     public virtual Staff Staff { get; set; }
 }

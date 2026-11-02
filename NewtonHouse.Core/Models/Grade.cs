@@ -11,30 +11,19 @@ public partial class Grade
 
     public string GradeLevel { get; set; }
 
-<<<<<<< HEAD
-    public virtual ICollection<Assessment> Assessments { get; set; } = [];
+    public virtual ICollection<Assessment> Assessments { get; set; } = new List<Assessment>();
 
-    public virtual ICollection<Class> Classes { get; set; } = [];
+    public virtual ICollection<Class> Classes { get; set; } = new List<Class>();
 
-=======
-    public string ClassSymbol { get; set; }
+    public virtual ICollection<Homework> Homeworks { get; set; } = new List<Homework>();
 
-    public int? ClassTeacherStaffID { get; set; }
+    public virtual ICollection<Media> Media { get; set; } = new List<Media>();
 
-    public virtual ICollection<Assessment> Assessments { get; set; } = [];
+    public virtual ICollection<Notice> Notices { get; set; } = new List<Notice>();
 
-    public virtual Staff ClassTeacherStaff { get; set; }
+    public virtual ICollection<StaffSubject> StaffSubjects { get; set; } = new List<StaffSubject>();
 
->>>>>>> parent of d7abfff (DB Change)
-    public virtual ICollection<Homework> Homeworks { get; set; } = [];
+    public virtual ICollection<Timetable> Timetables { get; set; } = new List<Timetable>();
 
-    public virtual ICollection<Media> Media { get; set; } = [];
-
-    public virtual ICollection<StaffSubject> StaffSubjects { get; set; } = [];
-
-    public virtual ICollection<Student> Students { get; set; } = [];
-
-    public virtual ICollection<Timetable> Timetables { get; set; } = [];
-
-    public virtual ICollection<Subject> Subjects { get; set; } = [];
+    public virtual ICollection<Subject> Subjects { get; set; } = new List<Subject>();
 }

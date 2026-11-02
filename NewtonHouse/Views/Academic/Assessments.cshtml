@@ -64,10 +64,10 @@
                         {
                             var days = a.DueDate.HasValue ? a.DueDate.Value.DayNumber - today.DayNumber : (int?)null;
                             <tr>
-                                <td>@a.AssessmentName</td>
+                                <td>@a.Title</td>
                                 <td>@a.Subject</td>
                                 <td>@a.Type</td>
-                                <td>@a.TotalMarks</td>
+                                <td>@a.TotalMark</td>
                                 <td>@(a.DueDate?.ToString("dd MMM yyyy") ?? "—")</td>
                                 <td>
                                     @if (days is null)
@@ -127,10 +127,10 @@
                         @foreach (var a in completed)
                         {
                             <tr>
-                                <td>@a.AssessmentName</td>
+                                <td>@a.Title</td>
                                 <td>@a.Subject</td>
                                 <td>@a.Type</td>
-                                <td>@a.TotalMarks</td>
+                                <td>@a.TotalMark</td>
                                 <td>@(a.DueDate?.ToString("dd MMM yyyy") ?? "—")</td>
                                 @if (canManageAssessments)
                                 {

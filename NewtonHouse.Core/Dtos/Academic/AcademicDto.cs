@@ -1,6 +1,5 @@
 ﻿#nullable disable
 using NewtonHouse.Core.Data;
-using NewtonHouse.Core.Models;
 using System.ComponentModel.DataAnnotations;
 
 namespace NewtonHouse.Core.Dtos.Academic;
@@ -16,17 +15,13 @@ public class GradeDto
 
 public class CreateGradeDto
 {
-    [Required, StringLength(20)]
-    public string GradeLevel { get; set; }
+    [Required, StringLength(10)] public string GradeLevel { get; set; }
 }
 
 public class UpdateGradeDto
 {
-    [Required]
-    public int GradeID { get; set; }
-
-    [Required, StringLength(20)]
-    public string GradeLevel { get; set; }
+    [Required] public int GradeID { get; set; }
+    [Required, StringLength(10)] public string GradeLevel { get; set; }
 }
 
 public class ClassDto
@@ -42,20 +37,14 @@ public class ClassDto
 
 public class CreateClassDto
 {
-    [Required]
-    public int GradeID { get; set; }
-
-    [Required, StringLength(20)]
-    public string ClassSymbol { get; set; }
-
+    [Required] public int GradeID { get; set; }
+    [Required, StringLength(10)] public string ClassSymbol { get; set; }
     public int? ClassTeacherStaffID { get; set; }
 }
 
 public class UpdateClassDto
 {
-    [Required, StringLength(20)]
-    public string ClassSymbol { get; set; }
-
+    [Required, StringLength(10)] public string ClassSymbol { get; set; }
     public int? ClassTeacherStaffID { get; set; }
 }
 
@@ -69,25 +58,18 @@ public class SubjectDto
 
 public class CreateSubjectDto
 {
-    [Required, StringLength(500)]
-    public string Description { get; set; }
-
-    [Required, StringLength(30)]
-    public string SubjectType { get; set; }
+    [Required, StringLength(150)] public string Description { get; set; }
+    [Required, StringLength(30)] public string SubjectType { get; set; } = "Core";
 }
 
 public class UpdateSubjectDto
 {
-    [Required]
-    public int SubjectID { get; set; }
-
-    [Required, StringLength(500)]
-    public string Description { get; set; }
-
-    [Required, StringLength(30)]
-    public string SubjectType { get; set; }
+    [Required] public int SubjectID { get; set; }
+    [Required, StringLength(150)] public string Description { get; set; }
+    [Required, StringLength(30)] public string SubjectType { get; set; }
 }
 
+// Maps to StudentSubject entity
 public class StudentSubjectDto
 {
     public int StudentID { get; set; }
@@ -100,11 +82,8 @@ public class StudentSubjectDto
 
 public class EnrollSubjectsRequest
 {
-    [Required]
-    public int StudentID { get; set; }
-
-    [Required, MinLength(1)]
-    public List<int> SubjectIDs { get; set; } = [];
+    [Required] public int StudentID { get; set; }
+    [Required, MinLength(1)] public List<int> SubjectIDs { get; set; } = [];
 }
 
 // =========== SECTION 3 — ATTENDANCE ===================
@@ -124,35 +103,35 @@ public class AttendanceRecordDto
 
 public class CreateAttendanceDto
 {
-    public int StudentID { get; set; }
-    public DateOnly AttendanceDate { get; set; }
-    public byte StatusID { get; set; }
-    public string Notes { get; set; }
+    [Required] public int StudentID { get; set; }
+    [Required] public DateOnly AttendanceDate { get; set; }
+    [Required] public byte StatusID { get; set; }
+    [StringLength(500)] public string Notes { get; set; }
     public int? RecordedByStaffID { get; set; }
 }
 
 public class UpdateAttendanceDto
 {
-    public int AttendanceID { get; set; }
-    public byte StatusID { get; set; }
-    public string Notes { get; set; }
+    [Required] public int AttendanceID { get; set; }
+    [Required] public byte StatusID { get; set; }
+    [StringLength(500)] public string Notes { get; set; }
 }
 
-// =========== SECTION 4 — ASSESSMENT TYPE / STATUS (LOOKUPS) ===================
+// =========== SECTION 4 — LOOKUPS (AssessmentType / AssessmentStatus) ===================
+// DB column is TypeID (not AssessmentTypeID)
 public class AssessmentTypeDto
 {
-    public byte AssessmentTypeID { get; set; }
+    public byte TypeID { get; set; }
     public string Code { get; set; }
     public string DisplayName { get; set; }
-    public short SortOrder { get; set; }
 }
 
+// DB column is StatusID (not AssessmentStatusID)
 public class AssessmentStatusDto
 {
-    public byte AssessmentStatusID { get; set; }
+    public byte StatusID { get; set; }
     public string Code { get; set; }
     public string DisplayName { get; set; }
-    public short SortOrder { get; set; }
 }
 
 // =========== SECTION 5 — ASSESSMENT (READ) ===================
@@ -170,7 +149,7 @@ public class AssessmentDto
     public decimal? TotalMark { get; set; }
     public decimal? Weight { get; set; }
     public int GradeID { get; set; }
-    public string GradeName { get; set; }
+    public string GradeLevel { get; set; }
     public int SubjectID { get; set; }
     public string SubjectName { get; set; }
     public int? CreatedByStaffID { get; set; }
@@ -193,61 +172,35 @@ public class AssessmentItemDto
 // =========== SECTION 6 — ASSESSMENT (CREATE / UPDATE) ===================
 public class CreateAssessmentDto
 {
-    [Required, StringLength(150)]
-    public string Title { get; set; }
-
-    [Required]
-    public byte AssessmentTypeID { get; set; }
-
+    [Required, StringLength(150)] public string Title { get; set; }
+    [Required] public byte AssessmentTypeID { get; set; }
     public byte AssessmentStatusID { get; set; } = AssessmentStatusCodes.Draft;
-
     public DateOnly? DueDate { get; set; }
 
-    [Range(0, 1000)]
-    public decimal? TotalMark { get; set; }
+    [Range(0, 1000)] public decimal? TotalMark { get; set; }
+    [Range(0, 100)] public decimal? Weight { get; set; }
 
-    [Range(0, 100)]
-    public decimal? Weight { get; set; }
-
-    [Required]
-    public int GradeID { get; set; }
-
-    [Required]
-    public int SubjectID { get; set; }
-
+    [Required] public int GradeID { get; set; }
+    [Required] public int SubjectID { get; set; }
     public int? CreatedByStaffID { get; set; }
 }
 
 public class UpdateAssessmentDto
 {
-    [Required]
-    public int AssessmentID { get; set; }
-
-    [Required, StringLength(150)]
-    public string Title { get; set; }
-
-    [Required]
-    public byte AssessmentTypeID { get; set; }
-
-    [Required]
-    public byte AssessmentStatusID { get; set; }
-
+    [Required] public int AssessmentID { get; set; }
+    [Required, StringLength(150)] public string Title { get; set; }
+    [Required] public byte AssessmentTypeID { get; set; }
+    [Required] public byte AssessmentStatusID { get; set; }
     public DateOnly? DueDate { get; set; }
 
-    [Range(0, 1000)]
-    public decimal? TotalMark { get; set; }
+    [Range(0, 1000)] public decimal? TotalMark { get; set; }
+    [Range(0, 100)] public decimal? Weight { get; set; }
 
-    [Range(0, 100)]
-    public decimal? Weight { get; set; }
-
-    [Required]
-    public int GradeID { get; set; }
-
-    [Required]
-    public int SubjectID { get; set; }
+    [Required] public int GradeID { get; set; }
+    [Required] public int SubjectID { get; set; }
 }
 
-// =========== SECTION 7 — ASSESSMENT RESULT / MARK ENTRY ===================
+// =========== SECTION 7 — ASSESSMENT RESULT ===================
 public class AssessmentResultDto
 {
     public int AssessmentResultID { get; set; }
@@ -281,7 +234,7 @@ public class TimetableDto
 {
     public int TimetableID { get; set; }
     public int GradeID { get; set; }
-    public string GradeName { get; set; }
+    public string GradeLevel { get; set; }
     public int SubjectID { get; set; }
     public string SubjectName { get; set; }
     public int? StaffID { get; set; }
@@ -290,26 +243,20 @@ public class TimetableDto
     public string LocationName { get; set; }
     public byte DayOfWeek { get; set; }
     public byte Period { get; set; }
+    public TimeOnly? StartTime { get; set; }
+    public TimeOnly? EndTime { get; set; }
 }
 
 public class CreateTimetableDto
 {
-    [Required]
-    public int GradeID { get; set; }
-
-    [Required]
-    public int SubjectID { get; set; }
-
-    [Required]
-    public int StaffID { get; set; }
-
+    [Required] public int GradeID { get; set; }
+    [Required] public int SubjectID { get; set; }
+    public int? StaffID { get; set; }                // nullable in DB
     public int? LocationID { get; set; }
-
-    [Required, Range(1, 7)]
-    public byte DayOfWeek { get; set; }
-
-    [Required, Range(1, 12)]
-    public byte Period { get; set; }
+    [Required, Range(1, 7)] public byte DayOfWeek { get; set; }
+    [Required, Range(1, 12)] public byte Period { get; set; }
+    public TimeOnly? StartTime { get; set; }
+    public TimeOnly? EndTime { get; set; }
 }
 
 // =========== SECTION 9 — HOMEWORK ===================
@@ -320,7 +267,7 @@ public class HomeworkDto
     public string Description { get; set; }
     public DateOnly? DueDate { get; set; }
     public int GradeID { get; set; }
-    public string GradeName { get; set; }
+    public string GradeLevel { get; set; }
     public int SubjectID { get; set; }
     public string SubjectName { get; set; }
     public int? StaffID { get; set; }
@@ -330,22 +277,22 @@ public class HomeworkDto
 
 public class CreateHomeworkDto
 {
-    public string Title { get; set; }
-    public string Description { get; set; }
+    [Required, StringLength(150)] public string Title { get; set; }
+    [StringLength(2000)] public string Description { get; set; }
     public DateOnly? DueDate { get; set; }
-    public int GradeID { get; set; }
-    public int SubjectID { get; set; }
+    [Required] public int GradeID { get; set; }
+    [Required] public int SubjectID { get; set; }
     public int? StaffID { get; set; }
 }
 
 public class UpdateHomeworkDto
 {
-    public int HomeworkID { get; set; }
-    public string Title { get; set; }
-    public string Description { get; set; }
+    [Required] public int HomeworkID { get; set; }
+    [Required, StringLength(150)] public string Title { get; set; }
+    [StringLength(2000)] public string Description { get; set; }
     public DateOnly? DueDate { get; set; }
-    public int GradeID { get; set; }
-    public int SubjectID { get; set; }
+    [Required] public int GradeID { get; set; }
+    [Required] public int SubjectID { get; set; }
 }
 
 // =========== SECTION 10 — STUDENT ACADEMIC TABS ===================
@@ -406,7 +353,7 @@ public class StudentPerformanceDto
 {
     public int StudentID { get; set; }
     public string StudentName { get; set; }
-    public string GradeName { get; set; }
+    public string GradeLevel { get; set; }
     public decimal? OverallAverage { get; set; }
     public List<SubjectPerformanceDto> Subjects { get; set; } = [];
 }
@@ -428,7 +375,7 @@ public class TeacherStudentDto
     public string SubjectName { get; set; }
     public int StudentID { get; set; }
     public string StudentName { get; set; }
-    public string GradeName { get; set; }
+    public string GradeLevel { get; set; }
     public double CurrentMark { get; set; }
 }
 
@@ -440,7 +387,7 @@ public class ReportCardSummaryDto
     public string StudentName { get; set; }
     public short AcademicYear { get; set; }
     public string Term { get; set; }
-    public string GradeName { get; set; }
+    public string GradeLevel { get; set; }
     public string ClassTeacherName { get; set; }
     public decimal? OverallAverage { get; set; }
     public string StatusCode { get; set; }
@@ -452,11 +399,11 @@ public class TeacherCommentSummaryDto
 {
     public int CommentID { get; set; }
     public string Comment { get; set; }
-    public DateOnly CommentDate { get; set; }
+    public DateTime CommentDate { get; set; }   // DB is DateTime, not DateOnly
     public string StaffName { get; set; }
 }
 
-// =========== SECTION 12 — SUBJECT TRENDS (PER TERM) ===================
+// =========== SECTION 12 — SUBJECT TRENDS ===================
 public class SubjectTrendDto
 {
     public string Subject { get; set; }

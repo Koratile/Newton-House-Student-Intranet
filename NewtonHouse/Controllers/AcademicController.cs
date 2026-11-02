@@ -302,7 +302,7 @@ public class AcademicController(ApiClient _api, ILogger<AcademicController> logg
     public async Task<IActionResult> CreateAssessment(int? studentId)
     {
         await PopulateAssessmentDropdownsAsync();
-        return View(new CreateAssessmentDto { AssessmentDate = DateOnly.FromDateTime(DateTime.Today) });
+        return View(new CreateAssessmentDto { DueDate = DateOnly.FromDateTime(DateTime.Today) });
     }
 
     [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = "HeadOfDepartment")]

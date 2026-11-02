@@ -47,7 +47,7 @@
                                 <td>@i.InvoiceNumber</td>
                                 <td>@i.FeeTypeName</td>
                                 <td>R @i.Amount.ToString("N2")</td>
-                                <td>R @i.Balance.ToString("N2")</td>
+                                <td>@((i.Balance ?? 0).ToString("C"))</td>
                                 <td>
                                     <span class="badge-ac @(isPaid ? "badge-green" : "badge-gold")">
                                         @i.StatusName

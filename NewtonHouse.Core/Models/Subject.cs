@@ -19,7 +19,7 @@ public partial class Subject
 
     public virtual ICollection<ReportCardSubject> ReportCardSubjects { get; set; } = new List<ReportCardSubject>();
 
-    public virtual StaffSubject StaffSubject { get; set; }
+    public virtual ICollection<StaffSubject> StaffSubjects { get; set; } = new List<StaffSubject>();
 
     public virtual ICollection<StudentSubject> StudentSubjects { get; set; } = new List<StudentSubject>();
 

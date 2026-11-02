@@ -102,7 +102,8 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
                         : $"{alloc.SubjectName} - {alloc.GroupName}",
                     StudentID = ss.StudentID,
                     StudentName = ss.Student.User.FullName,
-                    GradeName = ss.Student.Class.Grade.GradeLevel + " " + ss.Student.Class.ClassSymbol,
+                    // ✅ FIXED: GradeName → GradeLevel
+                    GradeLevel = ss.Student.Class.Grade.GradeLevel + " " + ss.Student.Class.ClassSymbol,
                     CurrentMark = _context.AssessmentResults
                         .Where(r => r.StudentID == ss.StudentID && r.Assessment.SubjectID == ss.SubjectID && r.Mark != null)
                         .Average(r => (double?)r.Mark) ?? 0
@@ -148,8 +149,15 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
     [HttpGet("assessment-types")]
     public async Task<ActionResult<ApiResponse<IEnumerable<AssessmentTypeDto>>>> GetAssessmentTypes()
     {
-        var types = await _context.AssessmentTypes.AsNoTracking().OrderBy(t => t.SortOrder)
-            .Select(t => new AssessmentTypeDto { AssessmentTypeID = t.TypeID, Code = t.Code, DisplayName = t.DisplayName, SortOrder = t.SortOrder }).ToListAsync();
+        // ✅ FIXED: AssessmentType has no SortOrder column, and DTO field is TypeID (not AssessmentTypeID)
+        var types = await _context.AssessmentTypes.AsNoTracking()
+            .OrderBy(t => t.DisplayName)
+            .Select(t => new AssessmentTypeDto
+            {
+                TypeID = t.TypeID,
+                Code = t.Code,
+                DisplayName = t.DisplayName
+            }).ToListAsync();
         return Ok(ApiResponse<IEnumerable<AssessmentTypeDto>>.Ok(types));
     }
 
@@ -163,7 +171,6 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
 
         var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
         var role = User.FindFirstValue(ClaimTypes.Role);
-        Console.WriteLine($"[API DEBUG] GetAssessments -> Role: {role}, UserID String: {userIdStr}");
 
         if ((User.IsInRole("Teacher") || User.IsInRole("HeadOfDepartment")) && int.TryParse(userIdStr, out var userId))
         {
@@ -176,13 +183,10 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
                     .Distinct()
                     .ToListAsync();
 
-                Console.WriteLine($"[API DEBUG] Staff found: {staff.StaffID}. Allocated Subjects: {string.Join(",", allocatedSubjectIds)}");
-
                 query = query.Where(a => allocatedSubjectIds.Contains(a.SubjectID));
             }
             else
             {
-                Console.WriteLine($"[API DEBUG] Staff record NOT FOUND for UserID {userId}");
                 return Ok(ApiResponse<IEnumerable<AssessmentDto>>.Ok(new List<AssessmentDto>()));
             }
         }
@@ -192,11 +196,13 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
             .Select(a => new AssessmentDto
             {
                 AssessmentID = a.AssessmentID,
+                // ✅ FIXED: AssessmentName → Title
                 Title = a.Title,
                 AssessmentTypeCode = a.AssessmentType.Code,
                 AssessmentStatusCode = a.AssessmentStatus.Code,
                 SubjectName = a.Subject.Description,
-                GradeName = a.Grade.GradeLevel,
+                // ✅ FIXED: GradeName → GradeLevel
+                GradeLevel = a.Grade.GradeLevel,
                 DueDate = a.DueDate,
                 TotalMark = a.TotalMark
             }).ToListAsync();
@@ -305,9 +311,21 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
     public async Task<ActionResult<ApiResponse<IEnumerable<MarkRecordDto>>>> GetStudentMarks(int studentId)
     {
         if (!await CallerMayAccessStudentAsync(studentId)) return Forbid();
+
+        // ✅ FIXED: AssessmentResult has no RecordedAt — use Assessment.CreatedAt
         var marks = await _context.AssessmentResults.AsNoTracking()
-            .Where(r => r.StudentID == studentId && r.Mark != null).OrderByDescending(r => r.RecordedAt)
-            .Select(r => new MarkRecordDto { ResultID = r.AssessmentResultID, Subject = r.Assessment.Subject.Description, AssessmentName = r.Assessment.Title, AssessmentType = r.Assessment.AssessmentType.Code, MarkObtained = r.Mark.Value, TotalMarks = r.Assessment.TotalMark ?? 0, DateRecorded = r.RecordedAt }).ToListAsync();
+            .Where(r => r.StudentID == studentId && r.Mark != null)
+            .OrderByDescending(r => r.Assessment.CreatedAt)
+            .Select(r => new MarkRecordDto
+            {
+                ResultID = r.AssessmentResultID,
+                Subject = r.Assessment.Subject.Description,
+                AssessmentName = r.Assessment.Title,
+                AssessmentType = r.Assessment.AssessmentType.Code,
+                MarkObtained = r.Mark.Value,
+                TotalMarks = r.Assessment.TotalMark ?? 0,
+                DateRecorded = r.Assessment.CreatedAt
+            }).ToListAsync();
         return Ok(ApiResponse<IEnumerable<MarkRecordDto>>.Ok(marks));
     }
 
@@ -407,7 +425,8 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
                 StudentID = r.StudentID,
                 Term = r.Term,
                 AcademicYear = r.AcademicYear,
-                GradeName = r.GradeName,
+                // ✅ FIXED: GradeName → GradeLevel (view column is GradeName, DTO is GradeLevel)
+                GradeLevel = r.GradeName,
                 OverallAverage = r.OverallAverage,
                 StatusCode = r.StatusCode,
                 PublishedAt = r.PublishedAt
@@ -429,7 +448,7 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
             {
                 CommentID = c.CommentID,
                 Comment = c.Comment,
-                CommentDate = DateOnly.FromDateTime(c.CommentDate),
+                CommentDate = c.CommentDate,
                 StaffName = c.Staff.User.FullName
             })
             .ToListAsync();
@@ -442,6 +461,7 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
     {
         if (!await CallerMayAccessStudentAsync(studentId)) return Forbid();
 
+        // ✅ FIXED: LearningSupportUpdateDto now uses its original shape again
         var notes = await _context.SupportNotes.AsNoTracking()
             .Where(n => n.StudentID == studentId)
             .OrderByDescending(n => n.CreatedAt)
@@ -450,9 +470,11 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
                 UpdateID = n.NoteID,
                 StudentID = n.StudentID,
                 Title = n.Category ?? "General",
+                CategoryID = 0,
                 CategoryName = n.Category ?? "General",
                 Update = n.Note,
-                SupportStaff = n.Staff.User.FullName,
+                NextSteps = null,
+                SupportStaff = n.Staff != null && n.Staff.User != null ? n.Staff.User.FullName : null,
                 DatePosted = n.CreatedAt
             })
             .ToListAsync();
@@ -513,12 +535,14 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
             {
                 TimetableID = t.TimetableID,
                 GradeID = t.GradeID,
-                GradeName = t.Grade.GradeLevel,
+                // ✅ FIXED: GradeName → GradeLevel
+                GradeLevel = t.Grade.GradeLevel,
                 SubjectID = t.SubjectID,
                 SubjectName = t.Subject.Description,
                 StaffID = t.StaffID,
                 StaffName = t.Staff.User.FullName,
                 LocationID = t.LocationID,
+                // ✅ FIXED: include LocationName (relies on new nav prop `Location`)
                 LocationName = t.Location != null ? t.Location.Name : null,
                 DayOfWeek = t.DayOfWeek,
                 Period = t.Period

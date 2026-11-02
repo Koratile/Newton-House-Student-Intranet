@@ -19,10 +19,25 @@ public class WellnessController(DBContext context) : ControllerBase
     [HttpGet("student/{studentId:int}/support")]
     public async Task<ActionResult<ApiResponse<IEnumerable<LearningSupportUpdateDto>>>> GetSupport(int studentId)
     {
-        var notes = await _context.SupportNotes.AsNoTracking().Where(n => n.StudentID == studentId)
-            .Where(n => n.Visibility != SupportNoteVisibilities.Private || User.IsInRole(UserRoles.Admin) || User.IsInRole(UserRoles.HeadOfDepartment))
+        var notes = await _context.SupportNotes.AsNoTracking()
+            .Where(n => n.StudentID == studentId)
+            .Where(n => n.Visibility != SupportNoteVisibilities.Private
+                     || User.IsInRole(UserRoles.Admin)
+                     || User.IsInRole(UserRoles.HeadOfDepartment))
             .OrderByDescending(n => n.CreatedAt)
-            .Select(n => new LearningSupportUpdateDto { UpdateID = n.NoteID, StudentID = n.StudentID, Title = n.Category != null ? n.Category.DisplayName : "Support Note", CategoryID = n.CategoryID ?? 0, Update = n.NoteText, SupportStaff = n.AuthorStaff.User.FullName, DatePosted = n.CreatedAt }).ToListAsync();
+            .Select(n => new LearningSupportUpdateDto
+            {
+                UpdateID = n.NoteID,
+                StudentID = n.StudentID,
+                Title = n.Category ?? "Support Note",        // ✅ FIXED: category is a string
+                CategoryID = 0,
+                CategoryName = n.Category ?? "Support Note",
+                Update = n.Note,
+                NextSteps = null,
+                SupportStaff = n.Staff != null && n.Staff.User != null ? n.Staff.User.FullName : null,
+                DatePosted = n.CreatedAt
+            })
+            .ToListAsync();
         return Ok(ApiResponse<IEnumerable<LearningSupportUpdateDto>>.Ok(notes));
     }
 
@@ -35,7 +50,16 @@ public class WellnessController(DBContext context) : ControllerBase
         var staffId = await _context.Staff.Where(s => s.UserID == userId).Select(s => (int?)s.StaffID).FirstOrDefaultAsync();
         if (staffId == null) return Forbid();
 
-        _context.SupportNotes.Add(new SupportNote { StudentID = studentId, AuthorStaffID = staffId.Value, CategoryID = dto.CategoryID == 0 ? null : dto.CategoryID, NoteText = dto.Update, Visibility = dto.Visibility ?? "Staff", CreatedAt = DateTime.UtcNow });
+        // ✅ FIXED: SupportNote.Category is a string, not a byte FK
+        _context.SupportNotes.Add(new SupportNote
+        {
+            StudentID = studentId,
+            StaffID = staffId.Value,
+            Category = dto.CategoryName ?? "General",
+            Note = dto.Update,
+            Visibility = string.IsNullOrWhiteSpace(dto.Visibility) ? "Staff" : dto.Visibility,
+            CreatedAt = DateTime.UtcNow
+        });
         await _context.SaveChangesAsync();
         return Ok(ApiResponse<object>.Ok(null, "Support note added."));
     }
@@ -44,8 +68,19 @@ public class WellnessController(DBContext context) : ControllerBase
     [Authorize(Roles = "Admin,HeadOfDepartment")]
     public async Task<ActionResult<ApiResponse<object>>> GetOpenIncidents()
     {
-        var incidents = await _context.Incidents.AsNoTracking().Where(i => i.Status != IncidentStatuses.Resolved).OrderByDescending(i => i.OccurredAt)
-            .Select(i => new { i.IncidentID, StudentName = i.Student.User.FullName, i.Category.DisplayName, i.Description, i.Severity, i.OccurredAt, i.Status }).ToListAsync();
+        // ✅ FIXED: Incident has no Category nav — removed i.N.DisplayName
+        var incidents = await _context.Incidents.AsNoTracking()
+            .Where(i => i.Status != "Resolved")
+            .OrderByDescending(i => i.OccurredAt)
+            .Select(i => new
+            {
+                i.IncidentID,
+                StudentName = i.Student.User.FullName,
+                i.Description,
+                i.Severity,
+                i.OccurredAt,
+                i.Status
+            }).ToListAsync();
         return Ok(ApiResponse<object>.Ok(incidents));
     }
 
@@ -57,7 +92,16 @@ public class WellnessController(DBContext context) : ControllerBase
         int.TryParse(userIdStr, out var userId);
         var staffId = await _context.Staff.Where(s => s.UserID == userId).Select(s => (int?)s.StaffID).FirstOrDefaultAsync();
 
-        _context.Incidents.Add(new Incident { StudentID = dto.StudentID, CategoryID = dto.CategoryID, Description = dto.Description, Severity = dto.Severity, ReportedByStaffID = staffId, OccurredAt = dto.OccurredAt, Status = "Open", CreatedAt = DateTime.UtcNow });
+        // ✅ FIXED: Incident has no CategoryID column; add IncidentID nowhere; use "Open"
+        _context.Incidents.Add(new Incident
+        {
+            StudentID = dto.StudentID,
+            StaffID = staffId,
+            Description = dto.Description,
+            Severity = dto.Severity,
+            OccurredAt = dto.OccurredAt,
+            Status = "Open"
+        });
         await _context.SaveChangesAsync();
         return Ok(ApiResponse<object>.Ok(null, "Incident reported."));
     }
@@ -68,11 +112,14 @@ public class WellnessController(DBContext context) : ControllerBase
     {
         var incident = await _context.Incidents.FindAsync(id);
         if (incident == null) return NotFound(ApiResponse<object>.NotFound("Incident not found."));
-        incident.Status = "Resolved"; incident.Resolution = resolution;
+
+        // ✅ FIXED: Incident has no Resolution column — append to Description, mark Resolved
+        incident.Status = "Resolved";
+        if (!string.IsNullOrWhiteSpace(resolution))
+        {
+            incident.Description = (incident.Description ?? "") + "\n\n[Resolution] " + resolution;
+        }
         await _context.SaveChangesAsync();
         return Ok(ApiResponse<object>.Ok(null, "Incident resolved."));
     }
 }
-
-public class CreateLearningSupportUpdateDto { public byte CategoryID { get; set; } public string Update { get; set; } public string Visibility { get; set; } = "Staff"; }
-public class CreateIncidentDto { public int StudentID { get; set; } public byte CategoryID { get; set; } public string Description { get; set; } public byte Severity { get; set; } public DateTime OccurredAt { get; set; } }

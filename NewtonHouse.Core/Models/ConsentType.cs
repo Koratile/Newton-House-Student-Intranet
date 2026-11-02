@@ -1,4 +1,5 @@
-﻿#nullable disable
+﻿
+#nullable disable
 using System;
 using System.Collections.Generic;
 
@@ -6,7 +7,7 @@ namespace NewtonHouse.Core.Models;
 
 public partial class ConsentType
 {
-    public byte ConsentTypeID { get; set; }
+    public int ConsentTypeID { get; set; }
 
     public string Code { get; set; }
 
@@ -18,5 +19,5 @@ public partial class ConsentType
 
     public short SortOrder { get; set; }
 
-    public virtual ICollection<StudentConsent> StudentConsents { get; set; } = [];
+    public virtual ICollection<StudentConsent> StudentConsents { get; set; } = new List<StudentConsent>();
 }

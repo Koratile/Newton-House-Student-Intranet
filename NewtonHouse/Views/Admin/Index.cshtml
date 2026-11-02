@@ -15,10 +15,13 @@
         .OrderBy(s => s.Description).ToList();
 
     var grades = (ViewBag.Grades as List<GradeDto> ?? new List<GradeDto>())
-        .OrderBy(g => g.GradeLevel).ThenBy(g => g.ClassSymbol).ToList();
+        .OrderBy(g => g.GradeLevel).ToList();
 
-    string GradeName(GradeDto g) => $"{g.GradeLevel} {g.ClassSymbol}".Trim();
+    string GradeName(GradeDto g) => g.GradeLevel;
     string StaffName(StaffDto s) => s.Fullname;
+
+    int classesWithoutTeacher = grades
+        .Sum(g => g.Classes?.Count(c => string.IsNullOrWhiteSpace(c.ClassTeacherName)) ?? 0);
 }
 
 <div class="dash-head">
@@ -37,8 +40,8 @@
 
 <div class="stat-row">
     <div class="stat-tile"><div class="n">@teachers.Count</div><div class="l">Teaching staff</div></div>
-    <div class="stat-tile"><div class="n">@grades.Count</div><div class="l">Classes</div></div>
-    <div class="stat-tile"><div class="n">@grades.Count(g => g.ClassTeacherStaffID is null)</div><div class="l">Classes without a teacher</div></div>
+    <div class="stat-tile"><div class="n">@grades.Sum(g => g.Classes?.Count ?? 0)</div><div class="l">Classes</div></div>
+    <div class="stat-tile"><div class="n">@classesWithoutTeacher</div><div class="l">Classes without a teacher</div></div>
     <div class="stat-tile"><div class="n">@subjects.Count</div><div class="l">Subjects</div></div>
 </div>
 
@@ -49,12 +52,17 @@
         <div class="dash-card-body">
             <form asp-action="AssignClassTeacher" method="post">
                 <div class="nh-field">
-                    <label class="nh-label" for="ct-grade">Class</label>
-                    <select id="ct-grade" name="gradeId" class="nh-input" required>
+                    <label class="nh-label" for="ct-class">Class</label>
+                    <select id="ct-class" name="classId" class="nh-input" required>
                         <option value="">Select a class&hellip;</option>
                         @foreach (var g in grades)
                         {
-                            <option value="@g.GradeID">@GradeName(g)@(string.IsNullOrWhiteSpace(g.ClassTeacherName) ? "" : $" (currently {g.ClassTeacherName})")</option>
+                            foreach (var c in (g.Classes ?? new List<ClassDto>()))
+                            {
+                                <option value="@c.ClassID">
+                                    @g.GradeLevel @c.ClassSymbol@(string.IsNullOrWhiteSpace(c.ClassTeacherName) ? "" : $" (currently {c.ClassTeacherName})")
+                                </option>
+                            }
                         }
                     </select>
                 </div>
@@ -101,9 +109,9 @@
                     </select>
                 </div>
                 <div class="nh-field">
-                    <label class="nh-label" for="al-grade">Class</label>
+                    <label class="nh-label" for="al-grade">Grade</label>
                     <select id="al-grade" name="gradeId" class="nh-input" required>
-                        <option value="">Select a class&hellip;</option>
+                        <option value="">Select a grade&hellip;</option>
                         @foreach (var g in grades)
                         {
                             <option value="@g.GradeID">@GradeName(g)</option>
@@ -138,7 +146,7 @@
     <section class="dash-card" aria-labelledby="classes-h">
         <h2 id="classes-h">Class Overview</h2>
         <div class="dash-card-body" style="max-height: 400px; overflow-y: auto;">
-            @if (!grades.Any())
+            @if (!grades.Any() || grades.All(g => g.Classes == null || !g.Classes.Any()))
             {
                 <p class="ac-muted">No classes have been set up yet.</p>
             }
@@ -155,20 +163,23 @@
                     <tbody>
                         @foreach (var g in grades)
                         {
-                            <tr>
-                                <td>@GradeName(g)</td>
-                                <td>
-                                    @if (string.IsNullOrWhiteSpace(g.ClassTeacherName))
-                                    {
-                                        <span class="badge-ac badge-gold">Not assigned</span>
-                                    }
-                                    else
-                                    {
-                                        @g.ClassTeacherName
-                                    }
-                                </td>
-                                <td>@g.StudentCount</td>
-                            </tr>
+                            foreach (var c in (g.Classes ?? new List<ClassDto>()))
+                            {
+                                <tr>
+                                    <td>@g.GradeLevel @c.ClassSymbol</td>
+                                    <td>
+                                        @if (string.IsNullOrWhiteSpace(c.ClassTeacherName))
+                                        {
+                                            <span class="badge-ac badge-gold">Not assigned</span>
+                                        }
+                                        else
+                                        {
+                                            @c.ClassTeacherName
+                                        }
+                                    </td>
+                                    <td>@c.StudentCount</td>
+                                </tr>
+                            }
                         }
                     </tbody>
                 </table>

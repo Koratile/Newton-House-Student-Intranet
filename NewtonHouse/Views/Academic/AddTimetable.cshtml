@@ -28,11 +28,14 @@
                 <div class="row">
                     <div class="col-md-6 mb-3">
                         <label asp-for="GradeID" class="nh-label">Grade / Class</label>
-                        <select asp-for="GradeID" class="nh-input" required>
-                            <option value="">-- Select Grade --</option>
-                            @foreach (var g in grades)
+                        <select asp-for="GradeID" class="form-select" id="gradeSelect">
+                            <option value="">— Select a class —</option>
+                            @foreach (var g in ViewBag.Grades as List<GradeDto>)
                             {
-                                <option value="@g.GradeID">@g.GradeLevel @g.ClassSymbol</option>
+                                @foreach (var c in g.Classes)
+                                {
+                                    <option value="@g.GradeID">@g.GradeLevel @c.ClassSymbol</option>
+                                }
                             }
                         </select>
                     </div>
