@@ -398,6 +398,7 @@ public class AcademicController(DBContext context, IAcademicsService academicsSe
                 StudentID = n.StudentID,
                 Title = n.Category != null ? n.Category.DisplayName : "Support Note",
                 CategoryID = n.CategoryID ?? 0,
+                CategoryName = n.Category != null ? n.Category.DisplayName : "General",
                 Update = n.NoteText,
                 SupportStaff = n.AuthorStaff.User.FullName,
                 DatePosted = n.CreatedAt
