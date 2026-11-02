@@ -1,7 +1,10 @@
 @using System.Text.Json
+@using System.Globalization
 @{
     var data = ViewBag.Data as JsonElement?;
     var totalMarks = data?.GetProperty("totalMarks").GetDecimal() ?? 100;
+    // Number boxes and JavaScript need "42.5", not "42,5" (South African number format).
+    var totalMarksText = totalMarks.ToString("0.##", CultureInfo.InvariantCulture);
     ViewData["Title"] = "Enter Marks";
 
     // Only Teachers and HODs can actually save marks
@@ -30,14 +33,14 @@
                     <thead>
                         <tr>
                             <th>Student</th>
-                            <th>Mark (out of @totalMarks)</th>
+                            <th>Mark (out of @totalMarksText)</th>
                         </tr>
                     </thead>
                     <tbody>
                         @foreach (var s in data.Value.GetProperty("students").EnumerateArray())
                         {
                             var mark = s.GetProperty("mark").ValueKind != JsonValueKind.Null
-                                ? s.GetProperty("mark").GetDecimal().ToString("0.##")
+                                ? s.GetProperty("mark").GetDecimal().ToString("0.##", CultureInfo.InvariantCulture)
                                 : "";
 
                             <tr>
@@ -48,7 +51,7 @@
                                            data-studentid="@s.GetProperty("studentID").GetInt32()"
                                            value="@mark"
                                            min="0"
-                                           max="@totalMarks"
+                                           max="@totalMarksText"
                                            step="0.5"
                                            style="max-width:120px"
                                     @(canEditMarks ? "" : "disabled") /> <!-- Disabled for Admin -->
@@ -60,8 +63,12 @@
 
                 @if (canEditMarks)
                 {
-                    <button type="button" onclick="saveMarks()" class="btn btn-primary mt-3">Save All Marks</button>
-                    <span id="saveStatus" class="text-muted ms-3"></span>
+                    @Html.AntiForgeryToken()
+                    <div class="d-flex align-items-center gap-3 mt-3">
+                        <button type="button" id="saveMarksBtn" class="btn btn-primary">Save All Marks</button>
+                        <a asp-action="MarkEntryList" class="btn btn-outline-secondary">Back to assessments</a>
+                        <span id="saveStatus" class="text-muted" role="status" aria-live="polite"></span>
+                    </div>
                 }
                 else
                 {
@@ -74,23 +81,77 @@
 
 @section Scripts {
     <script>
-        async function saveMarks() {
-            const marks = [...document.querySelectorAll('.mark-input')].map(input => ({
-                studentID: parseInt(input.dataset.studentid),
-                mark: input.value ? parseFloat(input.value) : null
-            }));
+        (function () {
+            const button = document.getElementById('saveMarksBtn');
+            if (!button) return; // read-only view or assessment not found
 
-            document.getElementById('saveStatus').textContent = 'Saving...';
+            const status = document.getElementById('saveStatus');
+            const saveUrl = '@Url.Action("SaveMarks", "Academic", new { assessmentId = (int)ViewBag.AssessmentID })';
+            const totalMarks = @totalMarksText;
 
-            // The AcademicController handles saving marks for Teachers/HODs
-            const res = await fetch(`/Academic/SaveMarks?assessmentId=@ViewBag.AssessmentID`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                body: `marksJson=${encodeURIComponent(JSON.stringify(marks))}`
+            function show(text, ok) {
+                status.textContent = text;
+                status.className = ok === true ? 'text-success' : ok === false ? 'text-danger' : 'text-muted';
+            }
+
+            button.addEventListener('click', async function () {
+                const inputs = [...document.querySelectorAll('.mark-input')];
+
+                // Check marks in the browser first so the teacher sees which box is wrong.
+                for (const input of inputs) {
+                    input.classList.remove('is-invalid');
+                    if (input.value === '') continue;
+                    const v = parseFloat(input.value);
+                    if (isNaN(v) || v < 0 || v > totalMarks) {
+                        input.classList.add('is-invalid');
+                        input.focus();
+                        show(`Marks must be between 0 and ${totalMarks}.`, false);
+                        return;
+                    }
+                }
+
+                // Property names must match MarkEntryItemDto exactly (StudentID, Mark):
+                // the controller's JSON reader is case-sensitive, so "studentID" was read as 0.
+                const marks = inputs.map(input => ({
+                    StudentID: parseInt(input.dataset.studentid, 10),
+                    Mark: input.value === '' ? null : parseFloat(input.value)
+                }));
+
+                const body = new URLSearchParams();
+                body.append('marksJson', JSON.stringify(marks));
+                body.append('__RequestVerificationToken',
+                    document.querySelector('input[name="__RequestVerificationToken"]')?.value ?? '');
+
+                button.disabled = true;
+                show('Saving…');
+
+                try {
+                    const res = await fetch(saveUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                        body: body
+                    });
+
+                    if (res.status === 401 || res.redirected) {
+                        show('Your session has expired. Please sign in again.', false);
+                        return;
+                    }
+
+                    const isJson = (res.headers.get('content-type') || '').includes('application/json');
+                    if (!res.ok || !isJson) {
+                        show(`Could not save marks (error ${res.status}). Please try again.`, false);
+                        return;
+                    }
+
+                    const data = await res.json();
+                    show(data.success ? 'Marks saved.' : (data.error || 'Could not save marks.'), !!data.success);
+                } catch (err) {
+                    console.error(err);
+                    show('Could not reach the server. Check your connection and try again.', false);
+                } finally {
+                    button.disabled = false;
+                }
             });
-
-            const data = await res.json();
-            document.getElementById('saveStatus').textContent = data.success ? '✅ Saved' : ('❌ ' + (data.error || 'Error'));
-        }
+        })();
     </script>
 }
