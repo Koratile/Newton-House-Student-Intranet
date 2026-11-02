@@ -19,7 +19,10 @@ public class OperationsController(DBContext context, IMapper mapper) : Controlle
 {
     private readonly DBContext _context = context;
     private readonly IMapper _mapper = mapper;
-    // =====================================CALENDAR EVENTS=======================================
+
+    // =====================================
+    // CALENDAR EVENTS
+    // =====================================
     [HttpGet("events")]
     public async Task<ActionResult<ApiResponse<IEnumerable<CalendarEvent>>>> GetEvents()
     {
@@ -33,7 +36,7 @@ public class OperationsController(DBContext context, IMapper mapper) : Controlle
     }
 
     [HttpPost("events")]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = "Admin,HeadOfDepartment")]
     public async Task<ActionResult<ApiResponse<CalendarEvent>>> CreateEvent([FromBody] CalendarEvent dto)
     {
         var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
@@ -48,6 +51,9 @@ public class OperationsController(DBContext context, IMapper mapper) : Controlle
         return Ok(ApiResponse<CalendarEvent>.Ok(dto, "Event created."));
     }
 
+    // =====================================
+    // NOTICES
+    // =====================================
     [HttpGet("notices")]
     public async Task<ActionResult<ApiResponse<IEnumerable<NoticeDto>>>> GetNotices()
     {
@@ -141,6 +147,9 @@ public class OperationsController(DBContext context, IMapper mapper) : Controlle
         return Ok(ApiResponse<object>.Ok(null, "Notice deleted."));
     }
 
+    // =====================================
+    // GALLERY / MEDIA
+    // =====================================
     [HttpGet]
     public async Task<ActionResult<ApiResponse<IEnumerable<MediaDto>>>> GetAll()
     {
@@ -153,7 +162,6 @@ public class OperationsController(DBContext context, IMapper mapper) : Controlle
         return Ok(ApiResponse<IEnumerable<MediaDto>>.Ok(_mapper.Map<List<MediaDto>>(list)));
     }
 
-    // GET: api/media/type/Document
     [HttpGet("type/{mediaType}")]
     public async Task<ActionResult<ApiResponse<IEnumerable<MediaDto>>>> GetByType(string mediaType)
     {

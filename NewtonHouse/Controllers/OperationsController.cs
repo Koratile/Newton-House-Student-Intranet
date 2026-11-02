@@ -383,25 +383,11 @@ public class OperationsController(ApiClient _api, ILogger<OperationsController> 
 
         // 1. Fetch Notices
         var notices = new List<NoticeDto>();
-        try
-        {
-            notices = await _api.GetAsync<List<NoticeDto>>("api/operations/notices") ?? [];
-        }
-        catch (HttpRequestException ex)
-        {
-            _logger.LogWarning(ex, "Calendar: notices could not be loaded");
-        }
+        try { notices = await _api.GetAsync<List<NoticeDto>>("api/operations/notices") ?? []; } catch { }
 
-        // 2. Fetch Custom Calendar Events
+        // 2. Fetch Custom Calendar Events (FIXED URL)
         var dbEvents = new List<CalendarEvent>();
-        try
-        {
-            dbEvents = await _api.GetAsync<List<CalendarEvent>>("api/events") ?? [];
-        }
-        catch (HttpRequestException ex)
-        {
-            _logger.LogWarning(ex, "Calendar: custom events could not be loaded");
-        }
+        try { dbEvents = await _api.GetAsync<List<CalendarEvent>>("api/operations/events") ?? []; } catch { }
 
         // 3. Fetch Assessments
         var assessments = new List<AssessmentItemDto>();
@@ -422,10 +408,7 @@ public class OperationsController(ApiClient _api, ILogger<OperationsController> 
                     assessments = overview?.UpcomingAssessments ?? [];
                 }
             }
-            catch (HttpRequestException ex)
-            {
-                _logger.LogWarning(ex, "Calendar: student assessments could not be loaded");
-            }
+            catch { }
         }
         else if (role == "Admin" || role == "Teacher" || role == "HeadOfDepartment")
         {
@@ -442,10 +425,7 @@ public class OperationsController(ApiClient _api, ILogger<OperationsController> 
                     Type = a.AssessmentTypeCode
                 }).ToList() ?? [];
             }
-            catch (HttpRequestException ex)
-            {
-                _logger.LogWarning(ex, "Calendar: global assessments could not be loaded");
-            }
+            catch { }
         }
 
         // 4. Build the final view model list
@@ -469,7 +449,7 @@ public class OperationsController(ApiClient _api, ILogger<OperationsController> 
             {
                 EventDate = e.EventDate.Date,
                 Title = e.Title,
-                EventType = e.EventType,
+                EventType = e.EventType ?? "Event",
                 Subtitle = string.IsNullOrWhiteSpace(e.Location) ? e.Subtitle : $"{e.Subtitle} ({e.Location})",
                 Color = string.IsNullOrWhiteSpace(e.Color) ? "#198754" : e.Color
             });
@@ -508,7 +488,8 @@ public class OperationsController(ApiClient _api, ILogger<OperationsController> 
 
         try
         {
-            await _api.PostAsync<CalendarEvent, object>("api/events", model);
+            // FIXED URL
+            await _api.PostAsync<CalendarEvent, object>("api/operations/events", model);
             TempData["Success"] = "Event added to the calendar.";
             return RedirectToAction(nameof(Calendar));
         }
