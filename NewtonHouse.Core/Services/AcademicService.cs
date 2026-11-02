@@ -61,12 +61,11 @@ public class AcademicsService(DBContext db) : IAcademicsService
 
         var assessment = new Assessment
         {
-            AssessmentName = dto.AssessmentName.Trim(),
+            Title = dto.AssessmentName.Trim(),
             AssessmentTypeID = dto.AssessmentTypeID,
             AssessmentStatusID = AssessmentStatusCodes.Draft,
-            AssessmentDate = dto.AssessmentDate,
             DueDate = dto.DueDate,
-            TotalMarks = dto.TotalMarks,
+            TotalMark = dto.TotalMarks,
             GradeID = dto.GradeID,
             SubjectID = dto.SubjectID,
             CreatedByStaffID = staff.StaffID,
@@ -122,8 +121,8 @@ public class AcademicsService(DBContext db) : IAcademicsService
 
         foreach (var item in dto.Marks)
         {
-            if (item.Mark.HasValue && (item.Mark.Value < 0 || item.Mark.Value > assessment.TotalMarks))
-                throw new InvalidOperationException($"Mark for Student {item.StudentID} is out of bounds (0 to {assessment.TotalMarks}).");
+            if (item.Mark.HasValue && (item.Mark.Value < 0 || item.Mark.Value > assessment.TotalMark))
+                throw new InvalidOperationException($"Mark for Student {item.StudentID} is out of bounds (0 to {assessment.TotalMark}).");
         }
 
         await using var tx = await _db.Database.BeginTransactionAsync();
