@@ -5,9 +5,9 @@
 | Arlo (Abby) Staples | ST10404431 | Lead developer |
 | Hashmira Govender | ST10437073 | Frontend developer |
 | Khumo Machoga | ST10396677 | Lead developer |
-| Meira John Daniels | ST10356144 | Documentation and Presentation |
-| Sonali Ramsumar | ST10029895 | Documentation |
-| Taahir Basson | ST10282092 | Chatbot|
+| Meira John Daniels | ST10356144 | Documentation and QA Tester |
+| Sonali Ramsumar | ST10029895 | Documentation and Frontend developer |
+| Taahir Basson | ST10282092 | Chatbot and mobile application|
 
 ##Documentation
 ## Documentation
@@ -19,12 +19,12 @@
 A centralised communication platform connecting parents, teachers, and students in a secure and collaborative environment.
 
 ## Key Features:
-- Parent, teacher and student dashboards - Includes attendance graph, timetable, upcoming assessments, latest notices, upcoming events and academic trends in a graph form.
-- Notice dashboard - Includes notices such as upcoming events, emergency alerts, general updates and teacher/admin specific notices such as meetings.
+- Parent and student dashboards - Includes attendance graph, timetable, upcoming assessments, latest notices, upcoming events and academic trends in a graph form.
+- Notice dashboard - Includes notices such as upcoming events, emergency alerts, general updates and teacher/admin specific notices such as meetings. Teachers and admin users can create notices about upcoming events, academic information, general school updates and urgent announcements and admin can modify and delete notices.
 - Academic Centre dashboard - Includes academic information such as subjects, marks, teachers, assessments, academic trends, report cards, teacher comments and learning support updates.
 - Contacts dashboard - Includes contact information for student support, teachers (emails), extra lessons, reception, principal, deputy principal, admissions, finance, aftercare, estate manager, drivers and emergency contacts.
 - Forms dashboard - Includes digital forms that allow parents to sign with a digital signature, excursions, tours, medical consent, productions, media consent, POPIA consent, school policies, indemnities and bus routes.
-- Maps dashboard - Includes information on parking, drop-off/Pick-up zones, sports fields, preparatory campus, high school/college campus, aftercare and hall.
+- Maps dashboard - Includes information and pinned locations for parking, drop-off/Pick-up zones, sports fields, preparatory campus, high school/college campus, aftercare and hall.
 - Gallery dashboard - Includes photo and video galleries, production trailers, sports highlights ad podcast episodes.
 - Side menu panel - Includes access to each dashboard
 
@@ -33,6 +33,7 @@ A centralised communication platform connecting parents, teachers, and students 
 - Teachers
 - Parents
 - Students
+- Head of Department
 
 ## Design (UI/UX):
 The websites layout was designed using the Newton House School website as inspiration and reference and was further refined based on feedback and recommendations gathered during meetings with the clients. The input gathered from these meetings helped the development team better align with expectations and requirements as it guided the build of the structure, navigation, visual design and user flow.
